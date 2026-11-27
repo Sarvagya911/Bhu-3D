@@ -115,7 +115,8 @@ Open **[http://127.0.0.1:8000](http://127.0.0.1:8000)** in your browser!
 2. In **Registry**, select that building, draw a convex unit, and enter its lower and upper elevations relative to the plinth. Click vertices around the perimeter in order.
 3. Review and approve the submitted unit using a staff account with the Django `cadastre.change_registrationapplication` permission. A superuser also has this permission.
 4. Submit another unit whose footprint intersects the first at the same elevation. Review the measured overlap and its red 3D overlay. Reject it with a reason, then submit corrected geometry for approval.
-5. Open the approved property's passport, verify through its QR link, or use the browser's print dialog to save it as a PDF.
+5. Open the approved property's passport, verify through its QR link, or use the browser's print dialog to save it as a PDF. A reviewer can revoke the passport with a reason. The same verification URL will show its revoked status.
+6. Download parcel GeoJSON from the registration review page to use the saved footprints in a GIS viewer. Unit features include the recorded elevation bounds.
 
 The registry works with straight-sided convex extrusions. Coordinates use WGS84 and a parcel-local approximate metric projection. The overlap check uses the recorded mean-sea-level elevations. Legacy units without usable footprints block approval when their elevation ranges overlap. The passport is a prototype record, with a SHA-256 integrity check against the stored snapshot. Its QR needs a server address reachable by the scanning device.
 
@@ -125,7 +126,9 @@ Run the comprehensive unit and integration test suite:
 ```bash
 python manage.py test
 ```
-All 10 tests verify 2D ULPIN generation, 3D ULPIN encoding/decoding, checksum calculation, volumetric views, and REST API endpoints.
+The suite covers identifier generation, checksum validation, geometry and conflict detection, review permissions, GeoJSON export, and the passport lifecycle.
+
+To measure a conflict scan on 1,000 synthetic units, run `python3 manage.py benchmark_registry` against a migrated local database.
 
 ---
 

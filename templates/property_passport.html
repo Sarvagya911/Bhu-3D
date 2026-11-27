@@ -13,7 +13,9 @@
 <article class="mx-auto my-8 max-w-3xl space-y-5 rounded-lg border border-slate-700 p-6">
     <h1 class="text-3xl font-bold">Bhu3D property passport</h1>
     <p>Prototype record. This passport does not confer legal ownership or represent a government-issued certificate.</p>
-    {% if intact %}
+    {% if revoked_at %}
+        <p role="alert">This passport was revoked on {{ revoked_at }}.</p>
+    {% elif intact %}
         <p>Approved registration · Record integrity verified · Version {{ snapshot.version }}</p>
         <dl class="grid grid-cols-2 gap-3">
             <dt>Proposed identifier</dt><dd class="break-all">{{ snapshot.identifier }}</dd>
@@ -37,7 +39,7 @@
 </article>
 {% endblock %}
 {% block extra_scripts %}
-{% if intact %}
+{% if intact and not revoked_at %}
 <script>
 if (typeof QRCode === 'function') {
     const url = JSON.parse(document.getElementById('passport-url').textContent);

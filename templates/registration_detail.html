@@ -3,6 +3,7 @@
 {% block content %}
 <section class="mx-auto max-w-5xl space-y-5 px-4 py-8">
     <a class="text-amber-300 underline" href="{% url 'registry' %}">Property registry</a>
+    <a class="ml-4 text-amber-300 underline" href="{% url 'export_parcel_geojson' application.building.parcel_id %}">Download parcel GeoJSON</a>
     <h1 class="text-3xl font-bold">{{ application.building.name }} · {{ application.unit_number }}</h1>
     <p>{{ application.get_state_display }} · {{ application.get_unit_type_display }}</p>
     {% if error %}<p role="alert" class="text-rose-300">{{ error }}</p>{% endif %}
@@ -29,9 +30,18 @@
     <ol class="space-y-2">
         <li>Submitted {{ application.submitted_at }}</li>
         {% if application.reviewed_at %}<li>{{ application.get_state_display }} {{ application.reviewed_at }}{% if application.review_note %} · {{ application.review_note }}{% endif %}</li>{% endif %}
+        {% if application.passport_revoked_at %}<li>Passport revoked {{ application.passport_revoked_at }} · {{ application.passport_revocation_reason }}</li>{% endif %}
     </ol>
     {% if application.state == "APPROVED" %}
         <a class="text-amber-300 underline" href="{% url 'property_passport' application.reference %}">Open property passport</a>
+        {% if can_review and not application.passport_revoked_at %}
+        <form method="post" class="space-y-3">
+            {% csrf_token %}
+            <label class="block" for="revocation-note">Reason for revocation</label>
+            <textarea class="block w-full rounded border border-slate-700 bg-slate-900 p-2" id="revocation-note" name="note" maxlength="2000" rows="2" required></textarea>
+            <button class="rounded border border-rose-400 px-4 py-2 text-rose-300" name="action" value="revoke">Revoke passport</button>
+        </form>
+        {% endif %}
     {% elif application.state == "PENDING" and can_review %}
         <form method="post" class="space-y-3">
             {% csrf_token %}

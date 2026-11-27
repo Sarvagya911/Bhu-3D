@@ -77,7 +77,7 @@ def review(application, user, approve, note):
             raise ValidationError('This building already contains a unit with that number.')
         identifier = generate_3d_ulpin(
             building.parcel.ulpin_2d, application.floor_number, 'R' + application.reference.hex[:5],
-            application.lower, application.upper, application.unit_type,
+            application.lower, application.upper, application.unit_type, signed_elevation=True,
         )
         if VerticalPropertyUnit.objects.filter(ulpin_3d=identifier).exists():
             raise ValidationError('The generated identifier is already in use. Submit a new application.')
@@ -107,3 +107,13 @@ def review(application, user, approve, note):
     else:
         application.state = RegistrationApplication.State.REJECTED
     application.save()
+
+
+def revoke_passport(application, user, reason):
+    updated = RegistrationApplication.objects.filter(
+        pk=application.pk, state=RegistrationApplication.State.APPROVED, passport_revoked_at__isnull=True,
+    ).update(
+        passport_revoked_at=timezone.now(), passport_revoked_by=user, passport_revocation_reason=reason,
+    )
+    if not updated:
+        raise ValidationError('Only an approved, active passport can be revoked.')

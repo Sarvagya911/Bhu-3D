@@ -2,6 +2,7 @@ import json
 from math import isfinite
 from django.shortcuts import render, get_object_or_404, redirect
 from django.http import JsonResponse
+from django import forms
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Sum, Count, Avg
@@ -11,7 +12,7 @@ from django.contrib.auth.decorators import user_passes_test
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from .geometry import AREA_TOLERANCE, area as polygon_area, intersection, project_ring
+from .geometry import AREA_TOLERANCE, area as polygon_area, intersection, project_ring, validate_bounds
 from .models import (
     CadastralZone,
     LandParcel,
@@ -28,6 +29,7 @@ from .ulpin_engine import (
     STRATA_LABELS,
     STATE_CODES,
     compute_luhn36_checksum,
+    sanitize_unit_code,
 )
 
 
@@ -147,12 +149,19 @@ def ulpin_generator_view(request):
     
     if request.method == 'POST' and 'generate_single' in request.POST:
         parcel_id = request.POST.get('parcel_id')
-        floor_num = int(request.POST.get('floor_number', 1))
         unit_no = request.POST.get('unit_number', '101')
-        z_min = float(request.POST.get('z_min', 3.0))
-        z_max = float(request.POST.get('z_max', 6.2))
         unit_type = request.POST.get('unit_type', 'RESIDENTIAL_3BHK')
-        
+        try:
+            floor_num = int(request.POST.get('floor_number', 1))
+            z_min = float(request.POST.get('z_min', 3.0))
+            z_max = float(request.POST.get('z_max', 6.2))
+            validate_generator_input(floor_num, unit_no, z_min, z_max)
+        except (ValueError, ValidationError):
+            messages.error(request, 'Enter a valid floor, unit reference and elevation range.')
+            return render(request, 'ulpin_generator.html', {
+                'parcels': parcels, 'state_codes': STATE_CODES,
+            }, status=400)
+
         parcel = get_object_or_404(LandParcel, id=parcel_id)
         ulpin_3d = generate_3d_ulpin(
             base_2d_ulpin=parcel.ulpin_2d,
@@ -160,7 +169,8 @@ def ulpin_generator_view(request):
             unit_identifier=unit_no,
             z_min_meters=z_min,
             z_max_meters=z_max,
-            unit_type=unit_type
+            unit_type=unit_type,
+            signed_elevation=True,
         )
         
         parsed = parse_3d_ulpin(ulpin_3d)
@@ -176,41 +186,6 @@ def ulpin_generator_view(request):
             'parsed': parsed,
         }
         
-        # Save to DB if requested
-        if request.POST.get('save_to_db') == 'yes':
-            building = parcel.buildings.first()
-            if not building:
-                building = BuildingStructure.objects.create(
-                    parcel=parcel,
-                    name=f"Structure on {parcel.khasra_survey_no}",
-                    footprint_geojson=parcel.boundary_geojson,
-                    ground_elevation_msl=210.0,
-                    total_floors_above_ground=max(1, floor_num),
-                    total_height_m=max(z_max, 10.0)
-                )
-                
-            unit_obj, created = VerticalPropertyUnit.objects.get_or_create(
-                ulpin_3d=ulpin_3d,
-                defaults={
-                    'building': building,
-                    'unit_number': unit_no,
-                    'strata_type': parsed['strata_code'],
-                    'floor_number': floor_num,
-                    'floor_name': f"Floor {floor_num}",
-                    'unit_type': unit_type,
-                    'z_min_meters': z_min,
-                    'z_max_meters': z_max,
-                    'carpet_area_sqm': 85.0,
-                    'built_up_area_sqm': 110.0,
-                    'volume_cubic_meters': round(110.0 * (z_max - z_min), 2),
-                    'status': 'REGISTERED',
-                    'property_tax_status': 'PAID',
-                    'market_valuation_inr': 7500000.0,
-                }
-            )
-            messages.success(request, f"3D ULPIN '{ulpin_3d}' generated and registered successfully in Cadastre!")
-            return redirect('bhu_aadhaar_card', ulpin_3d=ulpin_3d)
-
     context = {
         'parcels': parcels,
         'state_codes': STATE_CODES,
@@ -593,6 +568,14 @@ def api_parcel_3d_data(request, parcel_id):
     return JsonResponse(response_data)
 
 
+def validate_generator_input(floor, unit, lower, upper):
+    if not -99 <= floor <= 99 or not isinstance(unit, str) or len(unit) > 32:
+        raise ValidationError('Invalid floor or unit reference.')
+    if len(sanitize_unit_code(unit)) < 2 or not -999 <= lower <= 999 or not -999 <= upper <= 999:
+        raise ValidationError('Invalid unit reference or elevation range.')
+    validate_bounds(lower, upper)
+
+
 def api_generate_ulpin_3d(request):
     """
     REST API to calculate 3D ULPIN on the fly (authorized officers only).
@@ -603,27 +586,32 @@ def api_generate_ulpin_3d(request):
         return JsonResponse({'error': 'POST method required'}, status=405)
         
     try:
-        data = json.loads(request.body)
-    except Exception:
-        data = request.POST
-        
-    base_ulpin = data.get('base_2d_ulpin')
-    floor = int(data.get('floor_number', 0))
-    unit_id = data.get('unit_identifier', 'U01')
-    z_min = float(data.get('z_min_meters', 0.0))
-    z_max = float(data.get('z_max_meters', 3.0))
-    unit_type = data.get('unit_type', '')
-    
-    if not base_ulpin:
-        return JsonResponse({'error': 'base_2d_ulpin is required'}, status=400)
-        
+        data = json.loads(request.body) if request.content_type == 'application/json' else request.POST
+        if not hasattr(data, 'get'):
+            raise ValueError
+        base_ulpin = data.get('base_2d_ulpin')
+        floor = int(data.get('floor_number', 0))
+        unit_id = data.get('unit_identifier', 'U01')
+        z_min = float(data.get('z_min_meters', 0.0))
+        z_max = float(data.get('z_max_meters', 3.0))
+        unit_type = data.get('unit_type', '')
+        if not isinstance(base_ulpin, str) or not isinstance(unit_type, str):
+            raise ValueError
+        base_ulpin = base_ulpin.strip()
+        if len(base_ulpin) != 14 or not base_ulpin.isascii() or not base_ulpin.isalnum():
+            raise ValueError
+        validate_generator_input(floor, unit_id, z_min, z_max)
+    except (TypeError, ValueError, OverflowError, ValidationError):
+        return JsonResponse({'error': 'Enter a valid parcel identifier, floor, unit reference and elevation range.'}, status=400)
+
     ulpin_3d = generate_3d_ulpin(
         base_2d_ulpin=base_ulpin,
         floor_number=floor,
         unit_identifier=unit_id,
         z_min_meters=z_min,
         z_max_meters=z_max,
-        unit_type=unit_type
+        unit_type=unit_type,
+        signed_elevation=True,
     )
     
     parsed = parse_3d_ulpin(ulpin_3d)
@@ -652,3 +640,35 @@ def api_verify_ulpin(request, ulpin_3d):
             'tax_status': unit.property_tax_status,
         } if unit else None
     })
+
+
+class BatchScheduleForm(forms.Form):
+    parcel = forms.ModelChoiceField(queryset=LandParcel.objects.all())
+    floors = forms.IntegerField(min_value=1, max_value=40)
+    basements = forms.IntegerField(min_value=0, max_value=5)
+    units = forms.IntegerField(min_value=1, max_value=12)
+    height = forms.FloatField(min_value=0.1, max_value=99)
+
+
+@officer_required
+def api_batch_schedule(request):
+    form = BatchScheduleForm(request.GET)
+    if not form.is_valid():
+        return JsonResponse({'error': 'Select a parcel and enter valid floor, unit and height values.'}, status=400)
+    data = form.cleaned_data
+    rows = []
+    floors = list(range(-data['basements'], 0)) + list(range(1, data['floors'] + 1))
+    for floor in floors:
+        lower = (floor if floor < 0 else floor - 1) * data['height']
+        upper = lower + data['height']
+        for index in range(1, data['units'] + 1):
+            unit = f'B{abs(floor)}P{index:02}' if floor < 0 else f'F{floor:02}U{index:02}'
+            ulpin = generate_3d_ulpin(data['parcel'].ulpin_2d, floor, unit, lower, upper, signed_elevation=True)
+            parsed = parse_3d_ulpin(ulpin)
+            if not parsed.get('valid'):
+                return JsonResponse({'error': 'The parcel reference is incompatible with the proposed batch format.'}, status=400)
+            rows.append([
+                ulpin, f'Basement {abs(floor)}' if floor < 0 else f'Floor {floor}',
+                unit, parsed['strata_code'], f'{lower:.2f} m to {upper:.2f} m', parsed['checksum'],
+            ])
+    return JsonResponse({'rows': rows})

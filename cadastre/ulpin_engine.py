@@ -122,14 +122,21 @@ def determine_strata_code(floor_number: int, unit_type: str = "") -> str:
         return STRATA_SUPERSTRUCTURE
 
 
-def encode_z_extent(z_min: float, z_max: float) -> str:
+def encode_z_extent(z_min: float, z_max: float, *, signed: bool = False) -> str:
     """
     Encodes vertical bounds (z_min, z_max) into 4-char string.
     e.g. 15.0 to 18.2 -> Z1518
     """
+    if signed or z_max >= 99.5:
+        def encode(value):
+            centimetres = round(value * 100)
+            return f"{'N' if centimetres < 0 else 'P'}{abs(centimetres):06d}"
+
+        return f"Z{encode(z_min)}{encode(z_max)}"
     z_min_int = max(0, int(round(z_min)))
     z_max_int = max(z_min_int, int(round(z_max)))
     return f"Z{z_min_int:02d}{z_max_int:02d}"
+
 
 
 def sanitize_unit_code(unit_identifier: str) -> str:
@@ -157,7 +164,9 @@ def generate_3d_ulpin(
     unit_identifier: str,
     z_min_meters: float,
     z_max_meters: float,
-    unit_type: str = ""
+    unit_type: str = "",
+    *,
+    signed_elevation: bool = False,
 ) -> str:
     """
     Generates full 3D ULPIN:
@@ -168,7 +177,7 @@ def generate_3d_ulpin(
     strata = determine_strata_code(floor_number, unit_type)
     floor_code = format_floor_code(floor_number)
     unit_code = sanitize_unit_code(unit_identifier)
-    z_code = encode_z_extent(z_min_meters, z_max_meters)
+    z_code = encode_z_extent(z_min_meters, z_max_meters, signed=signed_elevation)
     
     # Body before checksum
     payload = f"{base_clean}-{strata}-{floor_code}-{unit_code}-{z_code}"
@@ -181,7 +190,7 @@ def parse_3d_ulpin(ulpin_3d: str) -> dict:
     """
     Parses a 3D ULPIN into its constituent cadastral components.
     """
-    pattern = r'^([0-9A-Z]{14})-(V[1-4])-([BGF][0-9]{2}|TER)-([0-9A-Z]{2,6})-(Z[0-9]{4})-([0-9A-Z]{2})$'
+    pattern = r'^([0-9A-Z]{14})-(V[1-4])-([BGF][0-9]{2}|TER)-([0-9A-Z]{2,6})-(Z(?:[0-9]{4}|[NP][0-9]{6}[NP][0-9]{6}))-([0-9A-Z]{2})$'
     match = re.match(pattern, ulpin_3d.strip().upper())
     
     if not match:
@@ -205,8 +214,11 @@ def parse_3d_ulpin(ulpin_3d: str) -> dict:
     payload = f"{base}-{strata}-{floor}-{unit}-{z_code}"
     expected_chk = compute_luhn36_checksum(payload)
     
-    z_min = float(z_code[1:3])
-    z_max = float(z_code[3:5])
+    if len(z_code) == 5:
+        z_min, z_max = float(z_code[1:3]), float(z_code[3:5])
+    else:
+        z_min = int(z_code[2:8]) / (-100 if z_code[1] == 'N' else 100)
+        z_max = int(z_code[9:15]) / (-100 if z_code[8] == 'N' else 100)
     
     return {
         'valid': (chk == expected_chk),

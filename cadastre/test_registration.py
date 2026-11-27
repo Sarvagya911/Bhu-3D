@@ -112,3 +112,66 @@ class RegistryWorkflowTests(TestCase):
         self.assertEqual(building.footprint_coords, [list(vertex) for vertex in boundary])
         self.assertEqual(building.ground_elevation_msl, 0)
         self.assertFalse(building.units.exists())
+
+    def test_passport_revocation_preserves_audit_and_invalidates_qr_target(self):
+        path = self.submit('A', rectangle(77.0001, 28.0001, 0.0002, 0.0002))
+        self.client.force_login(self.reviewer)
+        self.assertEqual(self.client.post(path, {'action': 'approve'}).status_code, 302)
+        self.assertContains(self.client.post(path, {'action': 'revoke'}), 'Provide a reason')
+        self.client.force_login(self.surveyor)
+        self.assertEqual(self.client.post(path, {'action': 'revoke', 'note': 'Correction'}).status_code, 403)
+        self.client.force_login(self.reviewer)
+        self.assertEqual(self.client.post(path, {'action': 'revoke', 'note': 'Correction'}).status_code, 302)
+        self.assertContains(self.client.post(path, {'action': 'revoke', 'note': 'Changed'}), 'Only an approved')
+        application = RegistrationApplication.objects.get(unit_number='A')
+        self.assertEqual(application.passport_revoked_by, self.reviewer)
+        self.assertEqual(application.passport_revocation_reason, 'Correction')
+        self.assertContains(self.client.get(path), 'Correction')
+        self.client.logout()
+        public = self.client.get(reverse('property_passport', args=[application.reference]))
+        self.assertContains(public, 'This passport was revoked')
+        self.assertNotContains(public, 'Record integrity verified')
+        self.assertNotContains(public, 'Correction')
+        self.assertIn('no-store', public['Cache-Control'])
+
+    def test_batch_schedule_uses_real_checksums_and_allows_zero_basements(self):
+        from .ulpin_engine import parse_3d_ulpin
+
+        url = reverse('api_batch_schedule')
+        params = {'parcel': self.building.parcel_id, 'floors': 2, 'basements': 0, 'units': 12, 'height': 3.2}
+        self.assertEqual(self.client.get(url, params).status_code, 302)
+        self.client.force_login(self.surveyor)
+        response = self.client.get(url, params)
+        self.assertEqual(response.status_code, 200)
+        identifiers = [row[0] for row in response.json()['rows']]
+        self.assertEqual(len(set(identifiers)), 24)
+        self.assertTrue(all(parse_3d_ulpin(identifier)['valid'] for identifier in identifiers))
+        tall = self.client.get(url, {**params, 'height': 51}).json()['rows']
+        self.assertEqual(parse_3d_ulpin(tall[-1][0])['z_max_approx_m'], 102)
+        basement = self.client.get(url, {**params, 'basements': 1}).json()['rows'][0]
+        self.assertEqual(parse_3d_ulpin(basement[0])['z_min_approx_m'], -3.2)
+
+    def test_geojson_download_includes_public_geometry_and_closes_rings(self):
+        path = self.submit('A', list(reversed(rectangle(77.0001, 28.0001, 0.0002, 0.0002))))
+        self.client.force_login(self.reviewer)
+        self.assertEqual(self.client.post(path, {'action': 'approve'}).status_code, 302)
+        self.client.logout()
+        response = self.client.get(reverse('export_parcel_geojson', args=[self.building.parcel_id]))
+        self.assertEqual(response['Content-Type'], 'application/geo+json')
+        data = json.loads(response.content)
+        self.assertEqual(data['skipped_geometries'], 0)
+        self.assertEqual([item['properties']['kind'] for item in data['features']], ['parcel', 'building', 'unit'])
+        ring = data['features'][-1]['geometry']['coordinates'][0]
+        self.assertEqual(ring[0], ring[-1])
+        self.assertGreater(ring[1][0], ring[0][0])
+        self.assertNotContains(response, 'surveyor')
+
+    def test_generator_preview_cannot_register_units_without_review(self):
+        self.client.force_login(self.surveyor)
+        response = self.client.post(reverse('ulpin_generator'), {
+            'generate_single': '1', 'save_to_db': 'yes', 'parcel_id': self.building.parcel_id,
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(self.building.units.exists())
+        response = self.client.post(reverse('api_generate_ulpin_3d'), [], content_type='application/json')
+        self.assertEqual(response.status_code, 400)

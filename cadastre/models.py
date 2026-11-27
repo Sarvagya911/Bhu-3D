@@ -187,10 +187,10 @@ class VerticalPropertyUnit(models.Model):
 
     def save(self, *args, **kwargs):
         # Auto-calculate MSL if not set
-        if self.building and self.building.ground_elevation_msl:
-            if not self.z_min_msl:
+        if self.building_id:
+            if self.z_min_msl is None:
                 self.z_min_msl = round(self.building.ground_elevation_msl + self.z_min_meters, 2)
-            if not self.z_max_msl:
+            if self.z_max_msl is None:
                 self.z_max_msl = round(self.building.ground_elevation_msl + self.z_max_meters, 2)
         
         # Auto-compute volume if not provided
@@ -325,3 +325,8 @@ class RegistrationApplication(models.Model):
     reviewed_at = models.DateTimeField(null=True)
     passport = models.JSONField(default=dict, blank=True)
     passport_digest = models.CharField(max_length=64, blank=True)
+    passport_revoked_at = models.DateTimeField(null=True, blank=True)
+    passport_revoked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name='+',
+    )
+    passport_revocation_reason = models.TextField(blank=True)

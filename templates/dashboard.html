@@ -340,35 +340,40 @@
                     return;
                 }
                 
+                const escapeText = value => {
+                    const node = document.createElement('span');
+                    node.textContent = value ?? '';
+                    return node.innerHTML;
+                };
                 container.innerHTML = `
                     <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 font-mono">
                         <span class="text-[10px] text-slate-500 uppercase font-sans block">1. 2D Base ULPIN</span>
-                        <span class="text-sm font-bold text-amber-400">${p.base_2d_ulpin}</span>
+                        <span class="text-sm font-bold text-amber-400">${escapeText(p.base_2d_ulpin)}</span>
                         <span class="text-[10px] text-slate-400 block mt-1 font-sans">14-Digit Land Cadastre</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 font-mono">
                         <span class="text-[10px] text-slate-500 uppercase font-sans block">2. Strata Domain</span>
-                        <span class="text-sm font-bold text-purple-400">${p.strata_code}</span>
-                        <span class="text-[10px] text-slate-400 block mt-1 font-sans">${p.strata_label}</span>
+                        <span class="text-sm font-bold text-purple-400">${escapeText(p.strata_code)}</span>
+                        <span class="text-[10px] text-slate-400 block mt-1 font-sans">${escapeText(p.strata_label)}</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 font-mono">
                         <span class="text-[10px] text-slate-500 uppercase font-sans block">3. Floor Code</span>
-                        <span class="text-sm font-bold text-blue-400">${p.floor_code}</span>
+                        <span class="text-sm font-bold text-blue-400">${escapeText(p.floor_code)}</span>
                         <span class="text-[10px] text-slate-400 block mt-1 font-sans">Vertical Strata Tier</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 font-mono">
                         <span class="text-[10px] text-slate-500 uppercase font-sans block">4. Unit Identifier</span>
-                        <span class="text-sm font-bold text-emerald-400">${p.unit_code}</span>
+                        <span class="text-sm font-bold text-emerald-400">${escapeText(p.unit_code)}</span>
                         <span class="text-[10px] text-slate-400 block mt-1 font-sans">Volumetric Sub-Parcel</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 font-mono">
                         <span class="text-[10px] text-slate-500 uppercase font-sans block">5. Z-Bounds Code</span>
-                        <span class="text-sm font-bold text-orange-400">${p.z_code}</span>
+                        <span class="text-sm font-bold text-orange-400">${escapeText(p.z_code)}</span>
                         <span class="text-[10px] text-slate-400 block mt-1 font-sans">~${p.z_min_approx_m || 0}m to ${p.z_max_approx_m || 0}m</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 font-mono">
                         <span class="text-[10px] text-slate-500 uppercase font-sans block">6. Parity Checksum</span>
-                        <span class="text-sm font-bold ${p.checksum_valid ? 'text-emerald-400' : 'text-rose-400'}">${p.checksum} (${p.checksum_valid ? 'VALID ✓' : 'INVALID ✗'})</span>
+                        <span class="text-sm font-bold ${p.checksum_valid ? 'text-emerald-400' : 'text-rose-400'}">${escapeText(p.checksum)} (${p.checksum_valid ? 'VALID ✓' : 'INVALID ✗'})</span>
                         <span class="text-[10px] text-slate-400 block mt-1 font-sans">Luhn-36 Verification</span>
                     </div>
                 `;

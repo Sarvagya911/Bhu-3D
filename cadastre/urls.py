@@ -1,5 +1,5 @@
 from django.urls import path
-from . import registry_views, views
+from . import geojson, registry_views, views
 
 urlpatterns = [
     path('registry/', registry_views.registry, name='registry'),
@@ -15,6 +15,9 @@ urlpatterns = [
     path('officer-login/', views.officer_login_view, name='officer_login'),
     path('officer-logout/', views.officer_logout_view, name='officer_logout'),
     
+    path('parcels/<int:parcel_id>/geojson/', geojson.export_parcel, name='export_parcel_geojson'),
+    path('api/batch-schedule/', views.api_batch_schedule, name='api_batch_schedule'),
+
     # API endpoints
     path('api/parcels/<int:parcel_id>/3d-data/', views.api_parcel_3d_data, name='api_parcel_3d_data'),
     path('api/generate-ulpin-3d/', views.api_generate_ulpin_3d, name='api_generate_ulpin_3d'),

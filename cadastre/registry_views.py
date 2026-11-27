@@ -1,11 +1,12 @@
 from django import forms
+from django.views.decorators.cache import never_cache
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, OperationalError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
 from .models import RegistrationApplication
-from .registration import digest, inspect, review
+from .registration import digest, inspect, review, revoke_passport
 from .views import officer_required
 
 
@@ -59,11 +60,14 @@ def detail(request, reference):
             raise PermissionDenied
         action = request.POST.get('action')
         note = request.POST.get('note', '').strip()
-        if action not in {'approve', 'reject'} or len(note) > 2000 or (action == 'reject' and not note):
-            error = 'Choose an action and provide a reason for rejection. Limit notes to 2,000 characters.'
+        if action not in {'approve', 'reject', 'revoke'} or len(note) > 2000 or (action != 'approve' and not note):
+            error = 'Provide a reason for rejection or revocation. Limit notes to 2,000 characters.'
         else:
             try:
-                review(application, request.user, action == 'approve', note)
+                if action == 'revoke':
+                    revoke_passport(application, request.user, note)
+                else:
+                    review(application, request.user, action == 'approve', note)
             except ValidationError as exc:
                 error = exc.messages[0]
             except IntegrityError:
@@ -84,12 +88,14 @@ def detail(request, reference):
     })
 
 
+@never_cache
 @require_http_methods(['GET'])
 def passport(request, reference):
     application = get_object_or_404(
         RegistrationApplication, reference=reference, state=RegistrationApplication.State.APPROVED,
     )
     return render(request, 'property_passport.html', {
+        'revoked_at': application.passport_revoked_at,
         'snapshot': application.passport, 'digest': application.passport_digest,
         'intact': digest(application.passport) == application.passport_digest,
         'verification_url': request.build_absolute_uri(request.path),
