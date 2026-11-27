@@ -1,7 +1,12 @@
 from django.urls import path
-from . import geojson, registry_views, views
+from . import geojson, registry_views, views, workspace
 
 urlpatterns = [
+    path('workspace/', workspace.page, name='workspace'),
+    path('api/workspace/parcels/', workspace.data, name='workspace_data'),
+    path('api/workspace/parcels/<int:parcel_id>/buildings/', workspace.building_endpoint, name='workspace_building'),
+    path('api/workspace/parcels/new/', workspace.parcel_endpoint, name='workspace_new_parcel'),
+    path('api/workspace/parcels/<int:parcel_id>/', workspace.parcel_endpoint, name='workspace_parcel'),
     path('registry/', registry_views.registry, name='registry'),
     path('registry/<uuid:reference>/', registry_views.detail, name='registration_detail'),
     path('passport/<uuid:reference>/', registry_views.passport, name='property_passport'),

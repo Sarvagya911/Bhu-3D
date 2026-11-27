@@ -12,3 +12,17 @@ Django owns templates, authentication, forms, persistence and the application AP
 | Extensions | Analytics, production spatial indexes, imports, and reviewed automation. | Metrics come from persisted data. Benchmark at least 1,000 units and measure before reporting results. |
 
 Use a projected metric CRS and a shared vertical datum for each conflict comparison. Compare horizontal polygon intersection area and positive vertical interval overlap. Preserve legacy units with missing geometry and label them as unauditable until surveyed. Treat generated identifiers and passports as proposed records.
+
+## Geographic workspace and data versioning
+
+MapLibre GL JS renders the OpenFreeMap street style and our Django-supplied GeoJSON overlays in the same viewport. The no-basemap mode preserves parcel, building and unit overlays when tiles are unavailable. Satellite is opt-in through the licensed XYZ provider settings in `.env.example`. Three.js remains the unit inspection and registered-conflict viewer, including for negative elevations that the map extrusion layer cannot represent.
+
+The workspace stores WGS84 coordinate rings and computes parcel area and perimeter in a local tangent approximation using WGS84 ellipsoid radii. Django validates the simple convex footprint, nearby parcel overlaps and containment of existing buildings or measured units. Parcel and building edits use optimistic version checks and append geometry snapshots. Unit amendments use the existing approval transaction and maintain their stable database unit identity. Approved amendments issue new proposed identifiers and mark the former passport as superseded. Ownership changes recorded in Django admin append protected audit events.
+
+### PostGIS evaluation
+
+Keep SQLite as the default and retain the analytic fixture suite. Pilot PostgreSQL on a separate database with PostGIS, the GeoDjango native libraries and a psycopg adapter. Backfill indexed SRID 4326 polygon fields using a staging migration, flagging invalid and missing legacy geometry without changing passport snapshots. Use a spatial index to narrow candidates before exact intersections in an appropriate local metric CRS. Store relative and datum elevations separately and retain the interval intersection and tolerance rules for the vertical dimension. Compare both backends against the same fixtures and benchmark distribution before any cutover. Evaluate transaction contention, query plans and rollback with a local copy before making spatial fields authoritative.
+
+- [GeoDjango installation requirements](https://docs.djangoproject.com/en/dev/ref/contrib/gis/install/)
+- [PostGIS setup](https://docs.djangoproject.com/en/dev/ref/contrib/gis/install/postgis/)
+- [OpenFreeMap integration](https://openfreemap.org/quick_start/)

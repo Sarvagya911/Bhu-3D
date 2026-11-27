@@ -310,7 +310,12 @@ class RegistrationApplication(models.Model):
 
     reference = models.UUIDField(default=uuid4, unique=True, editable=False)
     building = models.ForeignKey(BuildingStructure, on_delete=models.PROTECT, related_name='applications')
-    unit = models.OneToOneField(VerticalPropertyUnit, null=True, blank=True, on_delete=models.PROTECT)
+    unit = models.ForeignKey(
+        VerticalPropertyUnit, null=True, blank=True, on_delete=models.PROTECT, related_name='registration_versions',
+    )
+    previous = models.ForeignKey(
+        'self', null=True, blank=True, on_delete=models.PROTECT, related_name='amendments',
+    )
     submitted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
     reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name='+')
     unit_number = models.CharField(max_length=32)
@@ -330,3 +335,44 @@ class RegistrationApplication(models.Model):
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name='+',
     )
     passport_revocation_reason = models.TextField(blank=True)
+
+
+class ParcelRevision(models.Model):
+    parcel = models.ForeignKey(LandParcel, on_delete=models.PROTECT, related_name='revisions')
+    version = models.PositiveIntegerField()
+    snapshot = models.JSONField()
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['version']
+        constraints = [
+            models.UniqueConstraint(fields=['parcel', 'version'], name='unique_parcel_revision'),
+        ]
+
+
+class BuildingRevision(models.Model):
+    building = models.ForeignKey(BuildingStructure, on_delete=models.PROTECT, related_name='geometry_revisions')
+    version = models.PositiveIntegerField()
+    snapshot = models.JSONField()
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['version']
+        constraints = [
+            models.UniqueConstraint(fields=['building', 'version'], name='unique_building_revision'),
+        ]
+
+
+class OwnershipEvent(models.Model):
+    unit = models.ForeignKey(VerticalPropertyUnit, on_delete=models.PROTECT, related_name='ownership_events')
+    ownership_id = models.PositiveBigIntegerField()
+    action = models.CharField(max_length=10)
+    before = models.JSONField(null=True)
+    after = models.JSONField(null=True)
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-recorded_at', '-id']

@@ -31,10 +31,28 @@
         <li>Submitted {{ application.submitted_at }}</li>
         {% if application.reviewed_at %}<li>{{ application.get_state_display }} {{ application.reviewed_at }}{% if application.review_note %} · {{ application.review_note }}{% endif %}</li>{% endif %}
         {% if application.passport_revoked_at %}<li>Passport revoked {{ application.passport_revoked_at }} · {{ application.passport_revocation_reason }}</li>{% endif %}
+        {% for version in versions %}
+        <li><a class="text-amber-300 underline" href="{% url 'registration_detail' version.reference %}">Version {{ version.passport.version }}</a> · {{ version.reviewed_at }}</li>
+        {% endfor %}
     </ol>
+    {% if ownership_events %}
+    <section class="space-y-2">
+        <h2 class="text-xl font-semibold">Ownership history</h2>
+        {% for event in ownership_events %}
+        <details class="border-b border-slate-700 py-2">
+            <summary>{{ event.action }} · {{ event.recorded_at }} · {{ event.author.get_username }}</summary>
+            {% if event.before %}<p>Before · {{ event.before.owner }} · {{ event.before.share }}% · {{ event.before.deed }}</p>{% endif %}
+            {% if event.after %}<p>After · {{ event.after.owner }} · {{ event.after.share }}% · {{ event.after.deed }}</p>{% endif %}
+        </details>
+        {% endfor %}
+    </section>
+    {% endif %}
     {% if application.state == "APPROVED" %}
         <a class="text-amber-300 underline" href="{% url 'property_passport' application.reference %}">Open property passport</a>
-        {% if can_review and not application.passport_revoked_at %}
+        {% if not successor %}
+        <a class="ml-4 text-amber-300 underline" href="{% url 'registry' %}?amend={{ application.reference }}">Amend property</a>
+        {% endif %}
+        {% if can_review and not application.passport_revoked_at and not successor %}
         <form method="post" class="space-y-3">
             {% csrf_token %}
             <label class="block" for="revocation-note">Reason for revocation</label>

@@ -24,16 +24,20 @@ def inspect(application):
     for boundary, label in ((parcel.boundary_coords, 'parcel'), (building.footprint_coords, 'building')):
         if footprint_area - area(intersection(ring, project(boundary))) > AREA_TOLERANCE:
             raise ValidationError(f'The unit extends beyond the {label} boundary.')
+    schedule = building.geometry_revisions.last()
+    if schedule and schedule.snapshot.get('basement_heights') is not None:
+        if application.lower < -sum(schedule.snapshot['basement_heights']):
+            raise ValidationError('The unit extends below the recorded basement schedule.')
     if application.upper > min(building.total_height_m, parcel.sanctioned_max_height_m):
         raise ValidationError('The unit exceeds the recorded height limit.')
     lower = building.ground_elevation_msl + application.lower
     upper = building.ground_elevation_msl + application.upper
     units = VerticalPropertyUnit.objects.filter(building__parcel=parcel).exclude(
-        pk=application.unit_id
+        pk=application.unit_id or (application.previous.unit_id if application.previous_id else None)
     ).select_related('building')
     conflicts = []
     missing = 0
-    for unit in units:
+    for unit in units.iterator(chunk_size=1000):
         origin = unit.building.ground_elevation_msl
         bottom = unit.z_min_msl if unit.z_min_msl is not None else origin + unit.z_min_meters
         top = unit.z_max_msl if unit.z_max_msl is not None else origin + unit.z_max_meters
@@ -73,7 +77,10 @@ def review(application, user, approve, note):
         if evidence['conflicts'] or evidence['missing']:
             raise ValidationError('Resolve overlaps and missing legacy footprints before approval.')
         building = application.building
-        if building.units.filter(unit_number__iexact=application.unit_number).exists():
+        previous = application.previous
+        if previous and previous.amendments.filter(state=RegistrationApplication.State.APPROVED).exists():
+            raise ValidationError('A newer property version was already approved. Start from the latest version.')
+        if building.units.exclude(pk=previous.unit_id if previous else None).filter(unit_number__iexact=application.unit_number).exists():
             raise ValidationError('This building already contains a unit with that number.')
         identifier = generate_3d_ulpin(
             building.parcel.ulpin_2d, application.floor_number, 'R' + application.reference.hex[:5],
@@ -81,7 +88,7 @@ def review(application, user, approve, note):
         )
         if VerticalPropertyUnit.objects.filter(ulpin_3d=identifier).exists():
             raise ValidationError('The generated identifier is already in use. Submit a new application.')
-        unit = VerticalPropertyUnit.objects.create(
+        fields = dict(
             building=building, ulpin_3d=identifier, unit_number=application.unit_number,
             floor_number=application.floor_number, floor_name=f'Floor {application.floor_number}',
             strata_type=determine_strata_code(application.floor_number, application.unit_type),
@@ -91,10 +98,17 @@ def review(application, user, approve, note):
             volume_cubic_meters=evidence['area'] * (application.upper - application.lower),
             unit_footprint_geojson=json.dumps(application.footprint),
         )
+        if previous:
+            unit = previous.unit
+            for field, value in fields.items():
+                setattr(unit, field, value)
+            unit.save()
+        else:
+            unit = VerticalPropertyUnit.objects.create(**fields)
         application.unit = unit
         application.state = RegistrationApplication.State.APPROVED
         application.passport = {
-            'reference': str(application.reference), 'identifier': identifier, 'version': 1,
+            'reference': str(application.reference), 'identifier': identifier, 'version': previous.passport.get('version', 1) + 1 if previous else 1,
             'building': building.name, 'parcel': building.parcel.ulpin_2d, 'unit': unit.unit_number,
             'classification': unit.get_unit_type_display(), 'footprint': application.footprint,
             'horizontal_crs': 'EPSG:4326', 'vertical_datum': 'Recorded mean sea level',

@@ -176,3 +176,11 @@ Bhu-3D/
 - **Ministry of Rural Development:** Fulfilling Problem Statement Serial No. 11 for modernizing land administration beyond 2D boundaries.
 - **Department of Land Resources (DoLR):** Extending DILRMP Bhu-Aadhaar to vertical apartment units, condominiums, and subterranean assets.
 - **Ease of Doing Business & Transparent Real Estate:** Eliminating fraudulent double-mortgaging of apartments through unambiguous volumetric 3D ULPIN title records.
+
+## Spatial workspace
+
+Open `/workspace/` or select **Workspace** in the navigation. Find an existing parcel by reference or address, or enter coordinates as latitude, longitude. Use the 3D button to pitch the map and show above-ground building and unit extrusions. The property studio retains basement and section inspection. The inspector lists buildings and measured units and links to parcel GeoJSON, the studio and registry.
+
+Staff with the Django change-parcel permission can draw and revise boundaries. Staff who also have change-building permission can generate buildings and edit their footprints and storey schedules. Use the history selector to compare saved outlines. Amend an approved unit from its registration detail page to submit a new version. Its earlier passport remains accessible and shows that it has been superseded.
+
+Set both `BHU3D_SATELLITE_TILES` and `BHU3D_SATELLITE_ATTRIBUTION` to enable a licensed XYZ satellite basemap. OpenFreeMap is the default street layer and the no-basemap option keeps your saved geometry visible independently of tile availability.

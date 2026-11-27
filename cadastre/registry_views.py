@@ -2,6 +2,7 @@ from django import forms
 from django.views.decorators.cache import never_cache
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, OperationalError
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
@@ -25,23 +26,46 @@ class ApplicationForm(forms.ModelForm):
 @officer_required
 @require_http_methods(['GET', 'POST'])
 def registry(request):
-    form = ApplicationForm(request.POST if request.method == 'POST' else None)
+    previous = None
+    if request.GET.get('amend'):
+        try:
+            previous = get_object_or_404(RegistrationApplication, reference=request.GET['amend'],
+                                         state=RegistrationApplication.State.APPROVED, unit__isnull=False)
+        except ValidationError as error:
+            raise PermissionDenied from error
+        if previous.submitted_by_id != request.user.pk and not request.user.has_perm('cadastre.change_registrationapplication'):
+            raise PermissionDenied
+        if previous.amendments.filter(state=RegistrationApplication.State.APPROVED).exists():
+            return redirect('registration_detail', reference=previous.reference)
+    initial = {'building': request.GET.get('building')}
+    if previous:
+        initial = {field: getattr(previous, field) for field in ApplicationForm.Meta.fields}
+        initial['building'] = previous.building_id
+    form = ApplicationForm(request.POST if request.method == 'POST' else None, initial=initial)
+    if previous:
+        form.fields['building'].disabled = True
+    preview = request.method == 'POST' and request.POST.get('preview') == '1'
     if request.method == 'POST' and form.is_valid():
         application = form.save(commit=False)
         application.submitted_by = request.user
+        application.previous = previous
         try:
-            inspect(application)
+            evidence = inspect(application)
         except ValidationError as error:
             form.add_error(None, error)
         else:
+            if preview:
+                return JsonResponse(evidence)
             application.save()
             return redirect('registration_detail', reference=application.reference)
+    if preview:
+        return JsonResponse({'error': ' '.join(str(message) for errors in form.errors.values() for message in errors)}, status=400)
     applications = RegistrationApplication.objects.select_related('building').order_by('-submitted_at')
     if not request.user.has_perm('cadastre.change_registrationapplication'):
         applications = applications.filter(submitted_by=request.user)
     footprints = {building.pk: building.footprint_coords for building in form.fields['building'].queryset}
     return render(request, 'registry.html', {
-        'form': form, 'applications': applications[:100], 'footprints': footprints,
+        'form': form, 'applications': applications[:100], 'footprints': footprints, 'previous': previous,
     })
 
 
@@ -85,7 +109,17 @@ def detail(request, reference):
         error = error or exc.messages[0]
     return render(request, 'registration_detail.html', {
         'application': application, 'evidence': evidence, 'error': error, 'can_review': can_review,
+        'successor': successor(application),
+        'ownership_events': application.unit.ownership_events.all()[:100]
+        if application.unit_id and request.user.has_perm('cadastre.view_propertyownership') else (),
+        'versions': application.unit.registration_versions.filter(
+            state=RegistrationApplication.State.APPROVED
+        ).order_by('reviewed_at') if application.unit_id else (),
     })
+
+
+def successor(application):
+    return application.amendments.filter(state=RegistrationApplication.State.APPROVED).first()
 
 
 @never_cache
@@ -96,6 +130,7 @@ def passport(request, reference):
     )
     return render(request, 'property_passport.html', {
         'revoked_at': application.passport_revoked_at,
+        'successor': successor(application),
         'snapshot': application.passport, 'digest': application.passport_digest,
         'intact': digest(application.passport) == application.passport_digest,
         'verification_url': request.build_absolute_uri(request.path),

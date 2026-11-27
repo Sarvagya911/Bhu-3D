@@ -484,12 +484,19 @@ def parcel_builder_view(request):
 # REST API Endpoints for Three.js & Client Integrations
 # -----------------------------------------------------------------------------
 
+def footprint_xy(coordinates, parcel):
+    try:
+        return project_ring(coordinates, parcel.centroid_lng, parcel.centroid_lat)
+    except ValidationError:
+        return None
+
+
 def unit_footprint_xy(unit, parcel):
     try:
-        return project_ring(json.loads(unit.unit_footprint_geojson or 'null'),
-                            parcel.centroid_lng, parcel.centroid_lat)
-    except (ValueError, ValidationError):
+        ring = json.loads(unit.unit_footprint_geojson or 'null')
+    except ValueError:
         return None
+    return footprint_xy(ring, parcel)
 
 
 def api_parcel_3d_data(request, parcel_id):
@@ -497,13 +504,17 @@ def api_parcel_3d_data(request, parcel_id):
     Returns 3D meshes and volumetric coordinates for Three.js rendering.
     """
     can_view_private = request.user.is_active and request.user.is_staff
-    related = ['buildings__units']
+    related = ['buildings__units', 'buildings__geometry_revisions']
     if can_view_private:
         related.extend(['buildings__units__ownerships', 'buildings__units__disputes'])
     parcel = get_object_or_404(LandParcel.objects.prefetch_related(*related), id=parcel_id)
 
     buildings_data = []
-    for bldg in parcel.buildings.all():
+    buildings = list(parcel.buildings.all())
+    ground = min((building.ground_elevation_msl for building in buildings), default=0)
+    for bldg in buildings:
+        revisions = list(bldg.geometry_revisions.all())
+        schedule = revisions[-1].snapshot if revisions else {}
         units_data = []
         for u in bldg.units.all():
             owner = u.ownerships.first() if can_view_private else None
@@ -540,6 +551,10 @@ def api_parcel_3d_data(request, parcel_id):
             'name': bldg.name,
             'structure_type': bldg.get_structure_type_display(),
             'footprint_coords': bldg.footprint_coords,
+            'footprint_xy': footprint_xy(bldg.footprint_coords, parcel),
+            'base_y': bldg.ground_elevation_msl - ground,
+            'floor_heights': schedule.get('floor_heights'),
+            'basement_heights': schedule.get('basement_heights'),
             'ground_elevation_msl': bldg.ground_elevation_msl,
             'total_floors': bldg.total_floors_above_ground,
             'basement_levels': bldg.basement_levels,
@@ -560,6 +575,7 @@ def api_parcel_3d_data(request, parcel_id):
             'total_area_sqm': parcel.total_area_sqm,
             'centroid': [parcel.centroid_lng, parcel.centroid_lat],
             'boundary': parcel.boundary_coords,
+            'boundary_xy': footprint_xy(parcel.boundary_coords, parcel),
             'sanctioned_max_height_m': parcel.sanctioned_max_height_m,
             'sanctioned_far': parcel.sanctioned_far,
         },

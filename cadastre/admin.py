@@ -1,10 +1,12 @@
 from django.contrib import admin
+from django.db import transaction
 from .models import (
     CadastralZone,
     LandParcel,
     BuildingStructure,
     VerticalPropertyUnit,
     PropertyOwnership,
+    OwnershipEvent,
     EncumbranceDispute,
     SpatialEncroachmentLog,
 )
@@ -41,6 +43,49 @@ class PropertyOwnershipAdmin(admin.ModelAdmin):
     list_display = ('owner_name', 'unit', 'owner_type', 'ownership_share_pct', 'registered_deed_no', 'registration_date')
     search_fields = ('owner_name', 'unit__ulpin_3d', 'registered_deed_no', 'identity_masked')
     list_filter = ('owner_type',)
+
+    @staticmethod
+    def snapshot(record):
+        return {
+            'owner': record.owner_name, 'type': record.owner_type, 'share': record.ownership_share_pct,
+            'deed': record.registered_deed_no, 'date': record.registration_date.isoformat(),
+            'authority': record.registration_authority, 'primary': record.is_primary_owner,
+        }
+
+    @transaction.atomic
+    def save_model(self, request, obj, form, change):
+        old_record = PropertyOwnership.objects.get(pk=obj.pk) if change else None
+        before = self.snapshot(old_record) if old_record else None
+        super().save_model(request, obj, form, change)
+        after = self.snapshot(obj)
+        if old_record and old_record.unit_id != obj.unit_id:
+            OwnershipEvent.objects.create(
+                unit=old_record.unit, ownership_id=obj.pk, action='Removed', before=before, author=request.user,
+            )
+            before = None
+        if before != after:
+            OwnershipEvent.objects.create(
+                unit=obj.unit, ownership_id=obj.pk, action='Updated' if before else 'Added',
+                before=before, after=after, author=request.user,
+            )
+
+    def record_removal(self, request, record):
+        OwnershipEvent.objects.create(
+            unit=record.unit, ownership_id=record.pk, action='Removed',
+            before=self.snapshot(record), author=request.user,
+        )
+
+    @transaction.atomic
+    def delete_model(self, request, obj):
+        self.record_removal(request, obj)
+        super().delete_model(request, obj)
+
+    @transaction.atomic
+    def delete_queryset(self, request, queryset):
+        for record in queryset.iterator():
+            self.record_removal(request, record)
+        super().delete_queryset(request, queryset)
+
 
 
 @admin.register(EncumbranceDispute)

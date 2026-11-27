@@ -15,6 +15,9 @@
     <p>Prototype record. This passport does not confer legal ownership or represent a government-issued certificate.</p>
     {% if revoked_at %}
         <p role="alert">This passport was revoked on {{ revoked_at }}.</p>
+    {% elif successor %}
+        <p role="status">This passport was superseded. <a class="underline" href="{% url 'property_passport' successor.reference %}">Open the next version</a>.</p>
+        <p>Archived proposed identifier {{ snapshot.identifier }} · Version {{ snapshot.version }}</p>
     {% elif intact %}
         <p>Approved registration · Record integrity verified · Version {{ snapshot.version }}</p>
         <dl class="grid grid-cols-2 gap-3">
@@ -39,7 +42,7 @@
 </article>
 {% endblock %}
 {% block extra_scripts %}
-{% if intact and not revoked_at %}
+{% if intact and not revoked_at and not successor %}
 <script>
 if (typeof QRCode === 'function') {
     const url = JSON.parse(document.getElementById('passport-url').textContent);

@@ -1,0 +1,26 @@
+:root{color-scheme:dark;--bg:#111820;--panel:#171f29;--text:#e8eef5;--muted:#9aabba;--line:#32404e;--accent:#75e1bd;--accent-text:#10251e}
+:root[data-theme=light]{color-scheme:light;--bg:#e8eef1;--panel:#f8fafc;--text:#182532;--muted:#475a69;--line:#b9c6cf;--accent:#087654;--accent-text:#fff}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,sans-serif;display:grid;min-height:100dvh;grid-template-rows:58px 1fr 34px}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+button,input,select{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:7px 9px;min-width:0}
+button{cursor:pointer}button:disabled{cursor:default;opacity:.55}button:hover:not(:disabled),button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.topbar{display:flex;gap:12px;align-items:center;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{font-size:22px;font-weight:750;letter-spacing:-.04em;color:var(--text)}.brand span{color:var(--accent)}
+#search-form{display:flex;gap:5px;max-width:520px;flex:1;margin-inline:auto}#search{width:100%}
+.layout{display:grid;grid-template-columns:212px minmax(0,1fr) 290px;min-height:0}.layout.nav-hidden{grid-template-columns:minmax(0,1fr) 290px}.nav-hidden #navigation{display:none}
+aside{background:var(--panel);padding:15px;overflow:auto;min-width:0;max-height:calc(100dvh - 92px)}
+nav{display:grid;gap:4px}nav a{padding:8px;color:var(--text)}nav a[aria-current=page]{background:var(--bg);color:var(--accent);border-left:2px solid var(--accent)}
+h2{margin:16px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}aside label{display:block;margin:8px 0}aside label input:not([type=checkbox]),aside select{width:100%}
+#results{list-style:none;padding:0;margin:0}#results button{width:100%;text-align:left;margin-bottom:5px;overflow-wrap:anywhere}
+.viewport{position:relative;min-height:420px;background:#202b31}.tools{position:absolute;top:12px;left:12px;display:flex;gap:5px;flex-wrap:wrap;max-width:calc(100% - 75px);z-index:1}#map{position:absolute;inset:0}
+#map-notice,#measure-output{position:absolute;left:12px;bottom:28px;background:var(--panel);padding:5px 8px;margin:0;max-width:80%;border-radius:4px}#measure-output{bottom:62px}
+.inspector{border-left:1px solid var(--line)}.inspector h3{overflow-wrap:anywhere;margin:8px 0}.inspector a{display:block;margin:7px 0}.inspector dl{display:grid;grid-template-columns:auto 1fr;gap:5px 12px}.inspector dd{margin:0;overflow-wrap:anywhere}
+.actions{display:flex;gap:5px;flex-wrap:wrap}#vertices{display:grid;gap:5px}.vertex-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:center;gap:4px}.vertex-row input,.vertex-row button{padding:4px;font-size:11px}.primary{background:var(--accent);color:var(--accent-text);font-weight:650}#edit-error{color:#e77967}
+footer{display:flex;gap:18px;align-items:center;padding:5px 14px;border-top:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:12px}footer span:last-child{margin-left:auto}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.vertex{padding:0;min-width:22px;min-height:22px;background:#fff;color:#14232e;border:2px solid #087654;border-radius:12px}
+@media(max-width:1000px){.layout{grid-template-columns:164px minmax(0,1fr) 230px}.layout.nav-hidden{grid-template-columns:minmax(0,1fr) 230px}}
+@media(max-width:750px){body{display:block}.topbar{position:sticky;top:0;z-index:3}.layout,.layout.nav-hidden{display:flex;flex-direction:column}.viewport{order:-1;min-height:56dvh}.inspector{border-top:1px solid var(--line)}aside{max-height:none}#navigation{max-height:32dvh}footer{flex-wrap:wrap;gap:6px}.topbar button{font-size:12px}}
+.properties{list-style:none;padding:0}.properties button{display:block;text-align:left;width:100%;margin:4px 0}.inspector button{margin:3px 3px 3px 0}

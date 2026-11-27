@@ -175,3 +175,67 @@ class RegistryWorkflowTests(TestCase):
         self.assertFalse(self.building.units.exists())
         response = self.client.post(reverse('api_generate_ulpin_3d'), [], content_type='application/json')
         self.assertEqual(response.status_code, 400)
+
+    def test_approved_amendment_preserves_history_and_supersedes_passport(self):
+        path = self.submit('A', rectangle(77.0001, 28.0001, 0.0002, 0.0002))
+        self.client.force_login(self.reviewer)
+        self.assertEqual(self.client.post(path, {'action': 'approve'}).status_code, 302)
+        original = RegistrationApplication.objects.get(unit_number='A')
+        amend_url = reverse('registry') + f'?amend={original.reference}'
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(amend_url).status_code, 403)
+        self.client.force_login(self.surveyor)
+        self.assertContains(self.client.get(amend_url), 'Amend A')
+        response = self.client.post(amend_url, {
+            'unit_number': 'A', 'floor_number': -1, 'unit_type': 'BASEMENT_PARKING',
+            'footprint': json.dumps(rectangle(77.0001, 28.0001, 0.0003, 0.0002)), 'lower': -6, 'upper': -1,
+        })
+        self.assertEqual(response.status_code, 302)
+        amendment_path = response.url
+        self.assertContains(self.client.get(amendment_path), 'No overlap found')
+        self.client.force_login(self.reviewer)
+        self.assertEqual(self.client.post(amendment_path, {'action': 'approve'}).status_code, 302)
+        amendment = original.amendments.get()
+        self.assertEqual(amendment.unit_id, original.unit_id)
+        self.assertEqual(amendment.passport['version'], 2)
+        self.assertNotEqual(amendment.passport['footprint'], original.passport['footprint'])
+        self.assertContains(self.client.get(amendment_path), 'Version 1')
+        self.assertContains(self.client.get(amendment_path), 'Version 2')
+        self.client.logout()
+        self.assertContains(self.client.get(reverse('property_passport', args=[original.reference])), 'superseded')
+        self.assertContains(self.client.get(reverse('property_passport', args=[amendment.reference])), 'Record integrity verified')
+
+    def test_admin_records_ownership_history_without_public_disclosure(self):
+        from django.contrib.admin import AdminSite
+        from django.test import RequestFactory
+
+        from .admin import PropertyOwnershipAdmin
+        from .models import PropertyOwnership
+
+        path = self.submit('A', rectangle(77.0001, 28.0001, 0.0002, 0.0002))
+        self.client.force_login(self.reviewer)
+        self.assertEqual(self.client.post(path, {'action': 'approve'}).status_code, 302)
+        application = RegistrationApplication.objects.get(unit_number='A')
+        admin = PropertyOwnershipAdmin(PropertyOwnership, AdminSite())
+        request = RequestFactory().post('/admin/')
+        request.user = self.reviewer
+        owner = PropertyOwnership(unit=application.unit, owner_name='Synthetic owner', owner_type='JOINT',
+                                  contact_email='synthetic@example.invalid', identity_masked='Demo only')
+        admin.save_model(request, owner, None, False)
+        owner.ownership_share_pct = 50
+        admin.save_model(request, owner, None, True)
+        joint = PropertyOwnership(unit=application.unit, owner_name='Second synthetic owner', owner_type='JOINT',
+                                  ownership_share_pct=50)
+        admin.save_model(request, joint, None, False)
+        from .registration import inspect
+        self.assertEqual(inspect(application)['conflicts'], [])
+        admin.delete_model(request, owner)
+        events = list(application.unit.ownership_events.values_list('action', flat=True))
+        self.assertEqual(events, ['Removed', 'Added', 'Updated', 'Added'])
+        self.assertContains(self.client.get(path), 'Ownership history')
+        self.client.force_login(self.surveyor)
+        self.assertNotContains(self.client.get(path), 'Synthetic owner')
+        self.client.logout()
+        public = self.client.get(reverse('property_passport', args=[application.reference]))
+        self.assertNotContains(public, 'Synthetic owner')
+        self.assertNotContains(public, 'synthetic@example.invalid')

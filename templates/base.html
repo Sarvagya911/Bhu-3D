@@ -94,6 +94,7 @@
                     <a href="{% url 'dashboard' %}" class="px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 {% if request.resolver_match.url_name == 'dashboard' %}bg-slate-800 text-amber-400 border border-amber-500/30{% else %}text-slate-300 hover:text-white hover:bg-slate-800/60{% endif %}">
                         <i class="fa-solid fa-chart-pie text-xs"></i> Dashboard
                     </a>
+                    <a href="{% url 'workspace' %}" class="px-3 py-2 text-sm font-semibold text-emerald-300">Workspace</a>
                     <a href="{% url 'explorer_3d' %}" class="px-3.5 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-gradient-to-r from-amber-600/20 to-orange-600/20 text-amber-300 border border-amber-500/40 hover:from-amber-600/30 hover:to-orange-600/30 shadow-sm">
                         <i class="fa-solid fa-cube text-amber-400 animate-pulse"></i> 3D Cadastre Explorer
                     </a>

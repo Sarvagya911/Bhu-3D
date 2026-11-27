@@ -161,6 +161,15 @@
                 <p class="text-[10px] text-slate-400">Separates vertical floors along Z-axis to inspect internal volumetric parcels.</p>
             </div>
 
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 space-y-2 pointer-events-auto">
+                <label for="unitOpacity" class="block text-xs font-semibold">Unit opacity</label>
+                <input id="unitOpacity" type="range" min="10" max="100" value="100" oninput="applyStudioDisplay()" class="w-full custom-slider">
+                <label class="block text-xs"><input id="sectionEnabled" type="checkbox" onchange="applyStudioDisplay()"> Horizontal section</label>
+                <label for="sectionHeight" class="block text-xs">Section height (m)</label>
+                <input id="sectionHeight" type="number" step="0.1" value="5" oninput="applyStudioDisplay()" class="w-full bg-slate-950 border border-slate-700 p-1 rounded">
+                <p class="text-[10px] text-slate-400">Units without measured footprints use schematic geometry.</p>
+            </div>
+
             <!-- Floor Slicing Slider Box -->
             <div class="bg-slate-900/90 backdrop-blur border border-slate-800 rounded-xl p-4 shadow-xl space-y-2 pointer-events-auto">
                 <div class="flex items-center justify-between text-xs">
@@ -291,6 +300,7 @@
     // -------------------------------------------------------------------------
     let scene, camera, renderer, controls;
     let unitMeshes = [];
+    let buildingOutlines = [];
     let groundGroup, buildingGroup;
     let parcelData = null;
     let currentColorMode = 'strata';
@@ -302,7 +312,7 @@
     let floorLevels = [];
 
     const activeParcelId = "{{ active_parcel.id }}";
-    const selectedUnitId = "{{ selected_unit_id }}";
+    const selectedUnitId = "{{ selected_unit_id|escapejs }}";
 
     // Palette mappings
     const STRATA_COLORS = {
@@ -354,6 +364,7 @@
         renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
         renderer.setSize(width, height);
         renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.localClippingEnabled = true;
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         container.appendChild(renderer.domElement);
@@ -412,6 +423,7 @@
             groundGroup.remove(groundGroup.children[0]);
         }
         unitMeshes = [];
+        buildingOutlines = [];
         floorLevels = [];
 
         fetch(`/api/parcels/${parcelId}/3d-data/`)
@@ -421,6 +433,22 @@
                 renderCadastralGround(data.parcel);
                 renderBuildingsAndUnits(data.buildings);
                 populateFloorSelect(data.buildings);
+                applyStudioDisplay();
+                const bounds = new THREE.Box3().setFromObject(buildingGroup);
+                if (!bounds.isEmpty()) {
+                    const center = bounds.getCenter(new THREE.Vector3());
+                    const radius = bounds.getBoundingSphere(new THREE.Sphere()).radius;
+                    if (radius > 0) {
+                        const angle = THREE.MathUtils.degToRad(camera.fov / 2);
+                        const distance = radius / Math.sin(angle) * Math.max(1, 1 / camera.aspect);
+                        controls.target.copy(center);
+                        camera.position.copy(center).addScaledVector(new THREE.Vector3(1, .65, 1.25).normalize(), distance);
+                        camera.far = Math.max(1000, distance + radius * 4);
+                        camera.updateProjectionMatrix();
+                        controls.maxDistance = Math.max(250, distance * 4);
+                        controls.update();
+                    }
+                }
                 document.getElementById('activeUnitCount').innerText = `${unitMeshes.length} Units`;
                 
                 // If a specific unit was requested, select it
@@ -452,13 +480,8 @@
 
         // Cadastral 2D Surface Boundary Box
         const boundaryGeo = new THREE.BufferGeometry();
-        const pts = [
-            new THREE.Vector3(-22, 0.05, -22),
-            new THREE.Vector3(22, 0.05, -22),
-            new THREE.Vector3(22, 0.05, 22),
-            new THREE.Vector3(-22, 0.05, 22),
-            new THREE.Vector3(-22, 0.05, -22)
-        ];
+        const ring = parcel.boundary_xy || [[-22, 22], [22, 22], [22, -22], [-22, -22]];
+        const pts = [...ring, ring[0]].map(([east, north]) => new THREE.Vector3(east, .05, -north));
         boundaryGeo.setFromPoints(pts);
         const boundaryMat = new THREE.LineBasicMaterial({ color: 0xd97706, linewidth: 2 });
         const boundaryLine = new THREE.Line(boundaryGeo, boundaryMat);
@@ -469,11 +492,44 @@
         const subBoxEdges = new THREE.EdgesGeometry(subBoxGeo);
         const subBoxLine = new THREE.LineSegments(subBoxEdges, new THREE.LineBasicMaterial({ color: 0x4c1d95, transparent: true, opacity: 0.35 }));
         subBoxLine.position.set(0, -7, 0);
-        groundGroup.add(subBoxLine);
+        if (!parcel.boundary_xy) groundGroup.add(subBoxLine);
+        else { subBoxEdges.dispose(); subBoxLine.material.dispose(); }
+        subBoxGeo.dispose();
+    }
+
+    function renderBuildingOutline(building) {
+        const ring = building.footprint_xy;
+        if (!ring) return;
+        const vertices = [];
+        const base = building.base_y;
+        const roof = base + building.total_height_m;
+        let level = base;
+        const levels = [base, roof];
+        for (const height of (building.floor_heights || []).slice(0, -1)) {
+            level += height;
+            levels.push(level);
+        }
+        level = base;
+        for (const depth of building.basement_heights || []) {
+            level -= depth;
+            levels.push(level);
+        }
+        ring.forEach(([east, north], index) => {
+            const [nextEast, nextNorth] = ring[(index + 1) % ring.length];
+            for (const floor of levels) vertices.push(east, floor, -north, nextEast, floor, -nextNorth);
+            vertices.push(east, level, -north, east, roof, -north);
+        });
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+        const material = new THREE.LineBasicMaterial({color: 0x7a9db5, transparent: true, opacity: .55});
+        const outline = new THREE.LineSegments(geometry, material);
+        buildingOutlines.push(outline);
+        buildingGroup.add(outline);
     }
 
     function renderBuildingsAndUnits(buildings) {
         buildings.forEach((bldg) => {
+            renderBuildingOutline(bldg);
             const units = bldg.units;
             // Group units by floor
             const byFloor = {};
@@ -483,7 +539,7 @@
             });
 
             const floorKeys = Object.keys(byFloor).map(Number).sort((a, b) => a - b);
-            floorLevels = floorKeys;
+            floorLevels = [...new Set([...floorLevels, ...floorKeys])].sort((a, b) => a - b);
 
             floorKeys.forEach((flr) => {
                 const flrUnits = byFloor[flr];
@@ -496,7 +552,7 @@
                 flrUnits.forEach((u, idx) => {
                     // Height and elevation
                     const h = u.footprint_xy ? u.z_max - u.z_min : Math.max(1.8, u.height);
-                    const centerY = u.z_min + (h / 2);
+                    const centerY = bldg.base_y + u.z_min + (h / 2);
 
                     // Grid arrangement of units on floor
                     let w = totalW - 1.5;
@@ -618,11 +674,12 @@
         const btn = document.getElementById('btn-xray');
         if (isXRay) {
             btn.className = "px-2.5 py-1 rounded bg-indigo-500/30 text-indigo-300 border border-indigo-500 font-medium transition flex items-center gap-1.5";
-            unitMeshes.forEach(m => m.material.opacity = 0.35);
+
         } else {
             btn.className = "px-2.5 py-1 rounded bg-slate-800 text-slate-300 border border-slate-700 hover:text-white transition flex items-center gap-1.5";
-            unitMeshes.forEach(m => m.material.opacity = m.userData.unit.strata_type === 'V1' ? 0.75 : 0.88);
+
         }
+        applyStudioDisplay();
     }
 
     function toggleWireframe() {
@@ -651,6 +708,32 @@
             if (st === 'V4' && !v4) visible = false;
             mesh.visible = visible;
         });
+    }
+
+    function applyStudioDisplay() {
+        const enabled = document.getElementById('sectionEnabled').checked;
+        const elevation = document.getElementById('sectionHeight').valueAsNumber;
+        const clipping = enabled && Number.isFinite(elevation) ? [new THREE.Plane(new THREE.Vector3(0, -1, 0), elevation)] : [];
+        const opacity = Number(document.getElementById('unitOpacity').value) / 100;
+        buildingOutlines.forEach(outline => {
+            outline.material.clippingPlanes = clipping;
+            outline.material.needsUpdate = true;
+        });
+        unitMeshes.forEach(mesh => {
+            const nominal = isXRay ? .35 : mesh.userData.unit.strata_type === 'V1' ? .75 : .88;
+            mesh.material.opacity = Math.min(opacity, nominal);
+            mesh.material.clippingPlanes = clipping;
+            mesh.material.needsUpdate = true;
+            const edges = mesh.userData.wireframeLine.material;
+            edges.clippingPlanes = clipping;
+            edges.needsUpdate = true;
+        });
+    }
+
+    function visibleUnitHits() {
+        return raycaster.intersectObjects(unitMeshes.filter(mesh => mesh.visible)).filter(hit =>
+            !hit.object.material.clippingPlanes?.some(plane => plane.distanceToPoint(hit.point) < 0)
+        );
     }
 
     function updateExplodedView(val) {
@@ -718,7 +801,7 @@
         mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
 
         raycaster.setFromCamera(mouse, camera);
-        const intersects = raycaster.intersectObjects(unitMeshes.filter(m => m.visible));
+        const intersects = visibleUnitHits();
 
         const tooltip = document.getElementById('unitTooltip');
 
@@ -757,7 +840,7 @@
 
     function onMouseClick(event) {
         raycaster.setFromCamera(mouse, camera);
-        const intersects = raycaster.intersectObjects(unitMeshes.filter(m => m.visible));
+        const intersects = visibleUnitHits();
 
         if (intersects.length > 0) {
             selectUnit(intersects[0].object);

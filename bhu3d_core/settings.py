@@ -144,3 +144,9 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+# Optional licensed raster service. Enable only with a supplied attribution.
+BHU3D_SATELLITE = {
+    'tiles': environ.get('BHU3D_SATELLITE_TILES', ''),
+    'attribution': environ.get('BHU3D_SATELLITE_ATTRIBUTION', ''),
+}
