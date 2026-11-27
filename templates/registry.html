@@ -1,6 +1,20 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}Property Registry | Bhu3D{% endblock %}
+{% block extra_head %}
+<style>
+.volume-vertex {
+    position: absolute; z-index: 1; width: 20px; height: 20px; border-radius: 50%;
+    transform: translate(-50%, -50%); cursor: grab; touch-action: none;
+}
+.volume-vertex::after {
+    content: ""; display: block; width: 8px; height: 8px; margin: auto;
+    border-radius: 50%; background: #fde68a; box-shadow: 0 0 0 1px #0f172a;
+}
+.volume-vertex:active { cursor: grabbing; }
+.volume-vertex:focus-visible { outline: 2px solid #fde68a; }
+</style>
+{% endblock %}
 {% block content %}
 <section class="mx-auto max-w-5xl space-y-6 px-4 py-8">
     <h1 class="text-3xl font-bold">Property registry</h1>
@@ -38,7 +52,7 @@
             </fieldset>
             <button type="button" id="preview-unit" class="rounded border border-slate-600 px-3 py-2">Check conflicts</button>
             <p id="preview-result" role="status" class="text-sm"></p>
-            <div id="draft-volume-preview" class="h-72 overflow-hidden rounded border border-slate-700" aria-label="Interactive 3D draft and conflicts" hidden></div>
+            <div id="draft-volume-preview" class="relative h-72 overflow-hidden rounded border border-slate-700" aria-label="Interactive 3D draft and conflicts" hidden></div>
             <button class="rounded bg-amber-400 px-4 py-2 font-semibold text-slate-950">Submit application</button>
         </form>
         <section>

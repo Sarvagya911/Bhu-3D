@@ -24,16 +24,18 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Studio | Tested | Concave polygons, holes, multipolygons, composite geometries, persistent records, authorization and validation. |
 | Studio | In progress | Editable floors and layouts, elevation adjustment, continuous validation. |
 | Studio | Browser verified | Orthographic view, side preset, saved-property hierarchy and isolation. |
-| Studio | In progress | Direct 3D vertex manipulation in registry drafts. Backend validation tested and preview rendered in browser. Pointer drag still needs browser verification. |
+| Studio | Browser verified | Direct 3D pointer dragging on simple draft rings, with exact coordinate undo and redo and refreshed validation. |
+| Studio | Implemented | Accessible 3D vertex handles and arrow-key nudging. |
 | Studio | Implemented | Fullscreen and camera shortcuts. |
-| Studio | Not started | edge selection and editing, insertion/deletion in 3D, gizmos, edge snapping, numeric dimensions, geometry translation, building and property duplication, shared spaces, orientation cube and annotations. |
+| Studio | Not started | Edge selection and editing, insertion/deletion in 3D, gizmos, edge snapping, numeric dimensions, geometry translation, building and property duplication, shared spaces, orientation cube and annotations. |
 | Registry | Tested | Stable internal unit identity, human-readable proposed identifiers, parent/building links, checksums, uniqueness, duplicate prevention, serialized registration, signed basement elevations, multi-floor records, classifications, registration and amendment, historical identifiers and verification. |
 | Registry | In progress | Ownership audit, lifecycle management and provenance. |
 | Registry | Not started | Rights and restrictions, supporting documents and spatial accuracy metadata. |
 | Lifecycle | Tested | Property boundary amendments, immutable passport history, predecessor/successor amendments, ownership events, transactional approval and current approval serialization. |
 | Lifecycle | Browser verified | Same-building subdivision and merger proposals, independent approval, source and successor passport navigation and persistence on reload. |
 | Lifecycle | Tested | Extruded volume conservation, gap and overlap rejection, rollback, stale proposals, preservation of unit identities and historical identifiers, and protection of recorded rights. |
-| Lifecycle | Not started | Rights transfer and building-level restructuring, graphical subdivision, and simultaneous approval integration tests on PostGIS. |
+| Lifecycle | Not started | Rights transfer and building-level restructuring, graphical subdivision. |
+| Lifecycle | Blocked | Simultaneous approval integration tests on PostGIS require a running PostGIS instance. |
 | Rights | In progress | Joint ownership records and exclusive conflict representation. |
 | Rights | Not started | Separate legal interests, common areas, shared access, easements, utility and parking rights, configurable restrictions and compatibility rules. Review and document ISO 19152 principles and legal limitations. |
 | Shield | Tested | Exclusive intersections, parcel overlap validation, building boundaries, invalid topology, bad elevation intervals, containment, supported volume computation, touching boundaries and height restrictions. |
@@ -45,10 +47,11 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Vision | In progress | Noise reduction, irregular-room coverage, quality indicators and evaluation precision/recall. |
 | Vision | Not started | Multiple level alignment, OCR, interior void extraction, door handling, multi-floor reconstruction, composite generation, and practical DXF/IFC/CAD/BIM investigation. |
 | Verify | Browser verified | Public pages, QR, integrity checks, versioning, revocation, supersession, historical verification, privacy, snapshots, location reference, elevations and area/volume. |
-| Verify | In progress | Professional PDF presentation, lineage and passport 3D preview. |
+| Verify | In progress | Professional PDF presentation and passport 3D preview. |
+| Verify | Browser verified | Source and replacement passport lineage. |
 | Timeline | Browser verified | Historical parcel/building editing and amendment/supersession workflows. |
 | Timeline | Tested | Historical volumes in passport snapshots, registration events and ownership change history. |
-| Timeline | Not started | Rights history, subdivision/merger chronology, interactive time selection, historical 3D visualization and before/after overlays. |
+| Timeline | Not started | Rights history, unified restructuring chronology, interactive time selection, historical 3D visualization and before/after overlays. |
 | AI | Not started | Permission-aware natural-language search and queries, disputed locale listing, exclusive overlaps, unverified commercial properties, height violations, version comparison, rejection explanation, missing documents, ownership summaries, map/studio results, document extraction, inconsistencies, recommendations, uncertainty, deterministic fallback, configurable providers and injection defenses. |
 | Analytics | In progress | Persisted counts, classifications, verification and status. |
 | Analytics | Not started | Trends, conflict distribution/severity, heatmaps, utilization, density, vertical development, historical growth, processing time, volume statistics, spatial analysis and report exports. |
@@ -75,7 +78,8 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Security | Not started | Rate limiting, dependency scans, backup protection, full access-control security audit and AI prompt-injection testing. |
 | Testing | Tested | Existing suite, unit/integration/API/SQLite/authorization tests and geometry fixtures for convex/concave, holes, multipolygons, composite/overlapping components, adjacent/vertical separation, underground and invalid input. |
 | Testing | Browser verified | Selected geographic, registry, Three.js, passport and floor-plan workflows with recorded evidence in PROGRESS.md. |
-| Testing | Not started | Comprehensive browser suite, accessibility, concurrency, cross-parcel, shared rights, numerical precision, subdivision, merger and conservation tests. |
+| Testing | Not started | Comprehensive browser suite, accessibility, concurrency, cross-parcel, shared rights, expanded numerical precision cases. |
+| Testing | Tested | Subdivision, merger and volume conservation regressions. |
 | Benchmarks | Tested | SQLite synthetic scan timing at 1,000/10,000/100,000 units and independently labelled examples. |
 | Benchmarks | Not started | Diverse labelled sets including no-conflict, dense, simultaneous, irregular, composite, shared and concurrent cases. Report precision, recall, FP/FN, median/P95, memory, query and renderer latency, and independently labelled floor-plan accuracy. |
 | Demo | Tested | Repeatable synthetic parcels, towers, underground, concave geometries, registration, amendments, pending and conflicts. |
@@ -102,4 +106,4 @@ Each row applies to every named requirement. Tested and Browser verified require
 
 The definition of done covers the complete path from workspace and parcel location/drawing through floor-plan correction, building and composite modelling, rights, identification, conflict review, passport issuance, amendments/subdivision/merge, historical inspection, copilot, analytics, interoperable export and verified production deployment. Completion requires real persistent data, documented limitations and evidence for each workflow.
 
-The next studio verification is a successful pointer drag followed by undo and redo in a live browser. Then implement transactional subdivision and merging with geometry conservation, identifier lineage, and passport supersession tests.
+Studio pointer dragging and history, and transactional subdivision and merger, are verified. Continue the open rows in priority order, starting with legal interests, cross-parcel conflicts, and conflict investigation.

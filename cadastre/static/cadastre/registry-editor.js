@@ -30,7 +30,9 @@
         lower.value = state.lower;
         upper.value = state.upper;
         componentIndex = state.componentIndex;
+        const refreshPreview = !viewport.hidden;
         input.dispatchEvent(new Event('input', {bubbles: true}));
+        if (refreshPreview) checkVolume();
     }
 
     function recordEdit() {
@@ -325,9 +327,12 @@
                 input.value = JSON.stringify(result.edited_footprint);
                 drawInput();
             }
+            const focusedVertex = viewport.contains(document.activeElement)
+                ? [...viewport.querySelectorAll('.volume-vertex')].indexOf(document.activeElement) : -1;
             clearPreview();
             viewport.hidden = false;
             disposePreview = renderVolumePreview(viewport, result, (index, east, north) => checkVolume({index, east, north}));
+            viewport.querySelectorAll('.volume-vertex')[focusedVertex]?.focus({preventScroll: true});
             const collisions = result.conflicts.map(item => `${item.unit}: ${item.volume.toFixed(2)} m³ overlap`);
             output.textContent = `Proposed volume ${result.volume.toFixed(2)} m³. ` + (collisions.length ? collisions.join(' · ') : 'No overlap among measured units.') +
                 (result.missing ? ` ${result.missing} legacy units could not be checked.` : '') +

@@ -1,5 +1,7 @@
 # Bhu3D implementation progress
 
+Entries are chronological. Earlier limitations describe their milestone and may be superseded by later entries or the [current roadmap](MASTER_ROADMAP.md).
+
 - The Django foundation and repository audit are committed on the development branch.
 - The parcel builder accepts convex WGS84 parcel and building boundaries and computes parcel area when a boundary is provided. Legacy auto-generation remains available for demo records.
 - Staff can draw unit footprints, submit them to the registry, and inspect calculated polygon intersections and overlapping elevations. The review page shows conflict volumes in Three.js. Approval recomputes conflicts within a transaction. Reviewers can reject a conflict with a recorded reason and the surveyor can submit corrected geometry.
@@ -85,3 +87,12 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
   vertical subdivision, merger, authorization, gaps, overlaps, rollback,
   stale proposals, and protection of recorded ownership. Actual concurrent
   execution and PostGIS remain unverified. No new performance measurements.
+
+## Direct 3D editing verification
+
+- 3D draft handles are projected focusable controls with larger hit targets and
+  keyboard nudging. Undo and redo refresh the visible validation and preview.
+- Live browser QA used the isolated SQLite fixture. A pointer drag moved a
+  vertex, Undo restored the original coordinate JSON exactly, and Redo restored
+  the moved coordinate JSON exactly. The refreshed preview reported 1,061.78 m³.
+  The browser reported no console errors. The draft was not submitted.

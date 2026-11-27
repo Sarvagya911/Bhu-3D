@@ -36,7 +36,11 @@ function renderVolumePreview(container, evidence, onMove) {
         orbit.target.copy(center);
         camera.position.copy(center).addScaledVector(new THREE.Vector3(1, 0.85, 1.25), radius * 3);
         orbit.update();
-        const render = () => renderer.render(scene, camera);
+        let placeHandles = () => {};
+        const render = () => {
+            renderer.render(scene, camera);
+            placeHandles();
+        };
         const resize = () => {
             const width = Math.max(container.clientWidth, 1);
             const height = Math.max(container.clientHeight, 1);
@@ -49,61 +53,81 @@ function renderVolumePreview(container, evidence, onMove) {
             const {points, height} = evidence.vertex_editor;
             const ray = new THREE.Raycaster();
             const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -height);
-            const handles = points.map(([east, north]) => {
-                const mesh = new THREE.Mesh(
-                    new THREE.SphereGeometry(Math.max(.06, radius * .018), 10, 8),
-                    new THREE.MeshBasicMaterial({color: 0xfde68a, depthTest: false}),
-                );
-                mesh.position.set(east, height, -north);
-                mesh.renderOrder = 5;
-                group.add(mesh);
-                return mesh;
-            });
             const canvas = renderer.domElement;
+            const handles = points.map(([east, north], index) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'volume-vertex';
+                button.setAttribute('aria-label', `Move vertex ${index + 1} (arrow keys)`);
+                container.append(button);
+                return {button, position: new THREE.Vector3(east, height, -north)};
+            });
+            placeHandles = () => {
+                for (const {button, position} of handles) {
+                    const point = position.clone().project(camera);
+                    button.hidden = point.z < -1 || point.z > 1 || Math.abs(point.x) > 1 || Math.abs(point.y) > 1;
+                    button.style.left = `${50 + point.x * 50}%`;
+                    button.style.top = `${50 - point.y * 50}%`;
+                }
+            };
             let active;
             function aim(event) {
                 const rect = canvas.getBoundingClientRect();
                 ray.setFromCamera(new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1,
                     1 - (event.clientY - rect.top) / rect.height * 2), camera);
+                return ray.ray.intersectPlane(plane, new THREE.Vector3());
             }
-            canvas.addEventListener('pointerdown', event => {
-                if (event.button !== 0) return;
-                aim(event);
-                const hit = ray.intersectObjects(handles)[0];
-                if (!hit) return;
-                event.stopImmediatePropagation();
-                active = {mesh: hit.object, original: hit.object.position.clone(), id: event.pointerId,
-                    startX: event.clientX, startY: event.clientY};
-                orbit.enabled = false;
-                canvas.setPointerCapture(event.pointerId);
-            }, true);
-            canvas.addEventListener('pointermove', event => {
-                if (active?.id !== event.pointerId) return;
-                aim(event);
-                const point = ray.ray.intersectPlane(plane, new THREE.Vector3());
-                if (point) { active.mesh.position.copy(point); render(); }
+            handles.forEach((handle, index) => {
+                const {button, position} = handle;
+                button.addEventListener('keydown', event => {
+                    const direction = {ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+                        ArrowUp: [0, 1], ArrowDown: [0, -1]}[event.key];
+                    if (!direction) return;
+                    event.preventDefault();
+                    const step = event.shiftKey ? 1 : 0.1;
+                    onMove(index, position.x + direction[0] * step, -position.z + direction[1] * step);
+                });
+                button.addEventListener('pointerdown', event => {
+                    if (event.button !== 0 || active) return;
+                    const start = aim(event);
+                    if (!start) return;
+                    active = {handle, index, start, original: position.clone(), id: event.pointerId,
+                        startX: event.clientX, startY: event.clientY};
+                    orbit.enabled = false;
+                    button.setPointerCapture(event.pointerId);
+                });
             });
-            canvas.addEventListener('pointerup', event => {
-                if (active?.id !== event.pointerId) return;
-                const {mesh, original, startX, startY} = active;
+            function finishDrag() {
+                const gesture = active;
                 active = null;
                 orbit.enabled = true;
-                aim(event);
-                const moved = ray.ray.intersectPlane(plane, new THREE.Vector3());
-                mesh.position.copy(original);
+                gesture.handle.position.copy(gesture.original);
                 render();
-                if (moved && Math.hypot(event.clientX - startX, event.clientY - startY) >= 2) {
-                    onMove(handles.indexOf(mesh), moved.x, -moved.z);
-                }
-            });
-            canvas.addEventListener('lostpointercapture', () => {
-                if (active) {
-                    active.mesh.position.copy(active.original);
-                    active = null;
-                    orbit.enabled = true;
-                    render();
-                }
-            });
+                return gesture;
+            }
+
+            for (const {button, position} of handles) {
+                button.addEventListener('pointermove', event => {
+                    if (active?.id !== event.pointerId) return;
+                    const point = aim(event);
+                    if (point) {
+                        position.copy(active.original).add(point.sub(active.start));
+                        render();
+                    }
+                });
+                button.addEventListener('pointerup', event => {
+                    if (active?.id !== event.pointerId) return;
+                    const {index, original, start, startX, startY} = finishDrag();
+                    const point = aim(event);
+                    if (point && Math.hypot(event.clientX - startX, event.clientY - startY) >= 2) {
+                        const moved = original.add(point.sub(start));
+                        onMove(index, moved.x, -moved.z);
+                    }
+                });
+                button.addEventListener('lostpointercapture', () => {
+                    if (active?.handle.button === button) finishDrag();
+                });
+            }
         }
         const observer = new ResizeObserver(resize);
         observer.observe(container);
@@ -117,7 +141,7 @@ function renderVolumePreview(container, evidence, onMove) {
                 object.material?.dispose();
             });
             renderer.dispose();
-            renderer.domElement.remove();
+            container.replaceChildren();
         };
     } catch {
         container.textContent = '3D preview unavailable. Spatial measurements are listed alongside it.';
