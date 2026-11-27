@@ -1,7 +1,7 @@
 import json
 from django.shortcuts import render, get_object_or_404, redirect
 from django.http import JsonResponse
-from django.views.decorators.csrf import csrf_exempt
+from django.db import transaction
 from django.db.models import Sum, Count, Avg
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
@@ -332,6 +332,7 @@ def public_search_view(request):
 
 
 @officer_required
+@transaction.atomic
 def parcel_builder_view(request):
     """
     Surveyor / Administrator 3D Parcel & Vertical Strata Creator.
@@ -537,7 +538,6 @@ def api_parcel_3d_data(request, parcel_id):
     return JsonResponse(response_data)
 
 
-@csrf_exempt
 def api_generate_ulpin_3d(request):
     """
     REST API to calculate 3D ULPIN on the fly (authorized officers only).
