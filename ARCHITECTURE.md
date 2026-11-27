@@ -50,3 +50,23 @@ replacement union. It separately integrates replacement overlap. Each limit is
 tool supports a single building and excludes sources with recorded ownership,
 undivided land shares, encumbrances or title restrictions until a rights
 transfer workflow exists.
+
+## Conflict scope and spatial interests
+
+Registry conflict review compares active property units in a parcel-local
+horizontal CRS and uses stored MSL elevations where available. Other parcels
+are considered within the supported local latitude window. An external
+footprint must intersect the proposal horizontally before metric intersection
+is attempted. This scan does not establish national coverage or use a spatial
+index. The registry, restructuring and workspace mutations share the existing
+cadastral write lock so different parcels cannot concurrently approve an
+overlap through those workflows. Direct database and legacy import writes
+remain outside that lock.
+
+Spatial interests attach to an approved registration version and a referenced
+instrument. Every interest volume must fit inside its host volume. Two shared
+interests may occupy the same space. An exclusive interest conflicts with any
+other active interest on the same host when their volumes intersect. Active
+interests block amendments and restructuring until resolved. Recorded geometry,
+actor and revocation history are retained. This policy models prototype
+occupancy rules and does not adjudicate the validity of the instrument.

@@ -405,3 +405,70 @@ class RestructuringTests(RegistryFixture):
         verification = self.client.get(reverse('api_verify_ulpin', args=[self.source.passport['identifier']])).json()
         self.assertTrue(verification['is_superseded'])
         self.assertFalse(verification['is_registered_in_cadastre'])
+
+
+class CrossParcelConflictTests(RegistryFixture):
+    def test_cross_parcel_overlap_blocks_approval_at_same_msl_only(self):
+        from .models import VerticalPropertyUnit
+
+        footprint = rectangle(77.0002, 28.0002, 0.0001, 0.0001)
+        adjacent_parcel = LandParcel.objects.create(
+            ulpin_2d='07DL0149021843', khasra_survey_no='NEIGHBOR', zone=self.building.parcel.zone,
+            address='Legacy overlapping boundary', total_area_sqm=10000,
+            centroid_lng=77.0007, centroid_lat=28.0007,
+            boundary_geojson=json.dumps(rectangle(77.0002, 28.0002, .001, .001)),
+        )
+        building = BuildingStructure.objects.create(
+            parcel=adjacent_parcel, name='Neighbor', footprint_geojson=adjacent_parcel.boundary_geojson,
+            ground_elevation_msl=self.building.ground_elevation_msl - 3,
+        )
+        unit = VerticalPropertyUnit.objects.create(
+            building=building, unit_number='Neighbor', z_min_meters=0, z_max_meters=2,
+            carpet_area_sqm=100, built_up_area_sqm=100, volume_cubic_meters=200,
+            unit_footprint_geojson=json.dumps(footprint),
+        )
+        path = self.submit('Applicant', footprint)
+        page = self.client.get(path)
+        self.assertContains(page, 'Cross-parcel')
+        conflict, = page.context['evidence']['conflicts']
+        self.assertTrue(conflict['cross_parcel'])
+        self.assertEqual(conflict['unit'], unit.ulpin_3d)
+        self.assertAlmostEqual(conflict['volume'], conflict['other_volume'])
+        self.client.force_login(self.reviewer)
+        self.assertContains(self.client.post(path, {'action': 'approve'}), 'Resolve overlaps')
+        unit.z_min_msl = self.building.ground_elevation_msl - 1
+        unit.z_max_msl = unit.z_min_msl + 2
+        unit.save(update_fields=['z_min_msl', 'z_max_msl'])
+        self.assertEqual(self.client.post(path, {'action': 'approve'}).status_code, 302)
+
+
+class SpatialInterestTests(RegistryFixture):
+    def test_shared_interests_revoke_with_history_and_exclusive_overlap_is_blocked(self):
+        footprint = rectangle(77.0001, 28.0001, 0.0002, 0.0002)
+        detail = self.submit('Host', footprint)
+        self.client.force_login(self.reviewer)
+        self.assertEqual(self.client.post(detail, {'action': 'approve'}).status_code, 302)
+        host = RegistrationApplication.objects.get(unit_number='Host')
+        path = reverse('spatial_interests', args=[host.reference])
+        values = {'action': 'record', 'kind': 'EASEMENT', 'instrument_reference': 'TEST-1',
+                  'footprint': json.dumps(footprint), 'lower': -5, 'upper': -2}
+        self.client.force_login(self.surveyor)
+        self.assertEqual(self.client.get(path).status_code, 403)
+        self.assertEqual(self.client.post(path, values).status_code, 403)
+        self.client.force_login(self.reviewer)
+        self.assertContains(self.client.post(path, {**values, 'lower': -7}), 'within the approved')
+        self.assertEqual(self.client.post(path, values).status_code, 302)
+        self.assertEqual(self.client.post(path, {**values, 'kind': 'ACCESS', 'instrument_reference': 'TEST-2'}).status_code, 302)
+        exclusive = {**values, 'kind': 'PARKING', 'exclusive': 'on', 'instrument_reference': 'TEST-3'}
+        self.assertContains(self.client.post(path, exclusive), 'incompatible interest')
+        self.assertEqual(host.spatial_interests.count(), 2)
+        for interest in host.spatial_interests.all():
+            self.assertEqual(self.client.post(path, {
+                'action': 'revoke', 'reference': interest.reference, 'reason': 'Synthetic retirement',
+            }).status_code, 302)
+        self.assertEqual(self.client.post(path, exclusive).status_code, 302)
+        self.assertContains(self.client.get(path), 'Synthetic retirement')
+        self.assertEqual(host.spatial_interests.count(), 3)
+        passport = reverse('property_passport', args=[host.reference])
+        self.client.logout()
+        self.assertNotContains(self.client.get(passport), 'TEST-3')

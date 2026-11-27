@@ -15,14 +15,23 @@
             <h2 class="text-xl font-semibold">Spatial review</h2>
             <p>Footprint {{ evidence.area|floatformat:2 }} m² · Elevation {{ evidence.bottom|floatformat:2 }} to {{ evidence.top|floatformat:2 }} m MSL</p>
             {% if evidence.missing %}<p class="text-amber-300">{{ evidence.missing }} unit{{ evidence.missing|pluralize }} at this elevation cannot be checked because their footprints are missing or invalid.</p>{% endif %}
+            {% if evidence.conflicts or evidence.previous_sections %}
+            <label for="volume-comparison" class="block">Compare geometry</label>
+            <select id="volume-comparison" class="max-w-full bg-slate-900 p-2">
+                <option value="all">All observed intersections</option>
+                {% if evidence.previous_sections %}<option value="previous">Previous approved boundary</option>{% endif %}
+                {% for conflict in evidence.conflicts %}<option value="{{ forloop.counter0 }}">{{ conflict.unit }}</option>{% endfor %}
+            </select>
+            <p id="comparison-summary" role="status"></p>
+            {% endif %}
             <ul class="space-y-2">
                 {% for conflict in evidence.conflicts %}
-                <li class="text-rose-300">{{ conflict.unit }} overlaps {{ conflict.area|floatformat:2 }} m² projected overlap and {{ conflict.volume|floatformat:2 }} m³ in volume. Exclusive volume conflict · blocks approval.</li>
+                <li class="text-rose-300">{{ conflict.unit }} overlaps {{ conflict.area|floatformat:2 }} m² projected overlap and {{ conflict.volume|floatformat:2 }} m³ in volume. Exclusive volume conflict · blocks approval.{% if conflict.cross_parcel %} Cross-parcel · {{ conflict.parcel }}.{% endif %}</li>
                 {% empty %}
                 <li>No overlap found among units with usable geometry.</li>
                 {% endfor %}
             </ul>
-            <p class="text-sm text-slate-300">Blue shows the proposed volume. Red shows intersecting volumes.</p>
+            <p class="text-sm text-slate-300">Blue shows the proposed volume. Red shows intersection geometry. Amber shows the selected comparison volume.</p>
         </section>
     </div>
     {{ evidence|json_script:"spatial-evidence" }}
@@ -53,6 +62,9 @@
     {% endif %}
     {% if application.state == "APPROVED" %}
         <a class="text-amber-300 underline" href="{% url 'property_passport' application.reference %}">Open property passport</a>
+        {% if perms.cadastre.view_spatialinterest %}
+        <a class="ml-4 text-amber-300 underline" href="{% url 'spatial_interests' application.reference %}">Spatial interests</a>
+        {% endif %}
         {% if lineage_successors %}
         <p>This property was superseded through subdivision or merger.</p>
         {% if can_review or application.unit.superseded_by.submitted_by_id == request.user.pk %}
@@ -87,8 +99,32 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="{% static 'cadastre/volume-preview.js' %}"></script>
 <script>
-renderVolumePreview(document.getElementById('conflict-preview'),
-                    JSON.parse(document.getElementById('spatial-evidence').textContent));
+const preview = document.getElementById('conflict-preview');
+const evidence = JSON.parse(document.getElementById('spatial-evidence').textContent);
+const comparison = document.getElementById('volume-comparison');
+const summary = document.getElementById('comparison-summary');
+let dispose;
+function compare() {
+    dispose?.();
+    preview.replaceChildren();
+    const selection = comparison?.value || 'all';
+    const selected = evidence.conflicts[Number(selection)];
+    const data = {...evidence};
+    if (selection === 'previous') {
+        data.conflicts = [];
+        data.comparison_sections = evidence.previous_sections;
+        summary.textContent = 'Previous approved boundary in amber.';
+    } else if (selected) {
+        data.conflicts = [selected];
+        data.comparison_sections = selected.other_sections;
+        summary.textContent = `${selected.unit} · ${selected.other_volume.toFixed(2)} m³ registered · ${selected.volume.toFixed(2)} m³ intersection`;
+    } else if (summary) {
+        summary.textContent = `${evidence.conflicts.length} observed intersections.`;
+    }
+    dispose = renderVolumePreview(preview, data);
+}
+comparison?.addEventListener('change', compare);
+compare();
 </script>
 {% endif %}
 {% endblock %}

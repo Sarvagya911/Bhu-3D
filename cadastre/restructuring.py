@@ -10,6 +10,7 @@ from .geometry import project_geometry
 from .models import LandParcel, PropertyRestructuring, RegistrationApplication, VerticalPropertyUnit
 from .registration import digest, review
 from .volumes import build_volume
+from .workspace import reserve_parcel_writes
 
 MAX_PROPERTIES = 8
 CONSERVATION_TOLERANCE_M3 = 0.001
@@ -28,7 +29,7 @@ def validate_sources(sources, kind):
                 or source.amendments.filter(state=RegistrationApplication.State.APPROVED).exists()):
             raise ValidationError('Every source must be a current approved property with an intact, active passport.')
         unit = source.unit
-        if (unit.ownerships.exists() or unit.disputes.exists() or unit.undivided_share_land_pct
+        if (source.spatial_interests.filter(revoked_at__isnull=True).exists() or unit.ownerships.exists() or unit.disputes.exists() or unit.undivided_share_land_pct
                 or unit.status != 'REGISTERED'):
             raise ValidationError('Sources with recorded rights, encumbrances or title restrictions require a separate rights review.')
 
@@ -60,6 +61,7 @@ def check_conservation(sources, results, building):
 
 @transaction.atomic
 def review_restructuring(operation, reviewer, approve, note):
+    reserve_parcel_writes()
     LandParcel.objects.filter(pk=operation.building.parcel_id).update(total_area_sqm=F('total_area_sqm'))
     operation.refresh_from_db()
     if operation.state != RegistrationApplication.State.PENDING:

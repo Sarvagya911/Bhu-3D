@@ -36,12 +36,15 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Lifecycle | Tested | Extruded volume conservation, gap and overlap rejection, rollback, stale proposals, preservation of unit identities and historical identifiers, and protection of recorded rights. |
 | Lifecycle | Not started | Rights transfer and building-level restructuring, graphical subdivision. |
 | Lifecycle | Blocked | Simultaneous approval integration tests on PostGIS require a running PostGIS instance. |
-| Rights | In progress | Joint ownership records and exclusive conflict representation. |
-| Rights | Not started | Separate legal interests, common areas, shared access, easements, utility and parking rights, configurable restrictions and compatibility rules. Review and document ISO 19152 principles and legal limitations. |
+| Rights | Browser verified | Restricted recording, shared easement and access coexistence, incompatible exclusive overlap rejection, and retained revocation history. |
+| Rights | Tested | Host volume containment, recorded common-area, access, easement, utility, parking and restriction categories, private instrument references and authorization. |
+| Rights | Not started | Configurable restrictions, rights transfer and interests spanning multiple host properties. Review and document ISO 19152 principles and legal limitations. |
 | Shield | Tested | Exclusive intersections, parcel overlap validation, building boundaries, invalid topology, bad elevation intervals, containment, supported volume computation, touching boundaries and height restrictions. |
 | Shield | Browser verified | Property identifiers, interactive overlap volume/geometry, reviewer comments and approval/rejection resolution. |
-| Shield | In progress | Duplicate geometry classification, severity, validation-rule context, proposed/approved comparisons and historical resolutions. |
-| Shield | Not started | Cross-parcel volume conflicts, rights conflicts, configured setbacks, floor area ratio, detection of unauthorized construction, indexed candidate filtering, side-by-side investigation, isolation and before/after comparison. |
+| Shield | Browser verified | Nearby cross-parcel exclusive overlap detection in a common CRS and MSL frame, comparison overlay, and approval blocking. |
+| Shield | Implemented | Overlay of the previous approved boundary. |
+| Shield | In progress | Duplicate geometry classification, severity, validation-rule context and historical resolutions. |
+| Shield | Not started | Cross-parcel indexed coverage, cross-host rights conflicts, configured setbacks, floor area ratio, detection of unauthorized construction, indexed candidate filtering and synchronized side-by-side investigation. |
 | Vision | Browser verified | PNG/JPEG, preprocessing, closed wall and room boundary detection, surveyed alignment, scale/rotation calibration, editable candidates and mandatory human correction. |
 | Vision | Tested | PDF page selection, file validation and independently labelled synthetic room IoU. |
 | Vision | In progress | Noise reduction, irregular-room coverage, quality indicators and evaluation precision/recall. |
@@ -51,7 +54,7 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Verify | Browser verified | Source and replacement passport lineage. |
 | Timeline | Browser verified | Historical parcel/building editing and amendment/supersession workflows. |
 | Timeline | Tested | Historical volumes in passport snapshots, registration events and ownership change history. |
-| Timeline | Not started | Rights history, unified restructuring chronology, interactive time selection, historical 3D visualization and before/after overlays. |
+| Timeline | Not started | Unified rights and restructuring chronology, interactive time selection, historical 3D visualization and before/after overlays. |
 | AI | Not started | Permission-aware natural-language search and queries, disputed locale listing, exclusive overlaps, unverified commercial properties, height violations, version comparison, rejection explanation, missing documents, ownership summaries, map/studio results, document extraction, inconsistencies, recommendations, uncertainty, deterministic fallback, configurable providers and injection defenses. |
 | Analytics | In progress | Persisted counts, classifications, verification and status. |
 | Analytics | Not started | Trends, conflict distribution/severity, heatmaps, utilization, density, vertical development, historical growth, processing time, volume statistics, spatial analysis and report exports. |
@@ -78,8 +81,8 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Security | Not started | Rate limiting, dependency scans, backup protection, full access-control security audit and AI prompt-injection testing. |
 | Testing | Tested | Existing suite, unit/integration/API/SQLite/authorization tests and geometry fixtures for convex/concave, holes, multipolygons, composite/overlapping components, adjacent/vertical separation, underground and invalid input. |
 | Testing | Browser verified | Selected geographic, registry, Three.js, passport and floor-plan workflows with recorded evidence in PROGRESS.md. |
-| Testing | Not started | Comprehensive browser suite, accessibility, concurrency, cross-parcel, shared rights, expanded numerical precision cases. |
-| Testing | Tested | Subdivision, merger and volume conservation regressions. |
+| Testing | Not started | Comprehensive browser suite, accessibility, concurrency, expanded numerical precision cases. |
+| Testing | Tested | Subdivision, merger, volume conservation, cross-parcel and spatial interest regressions. |
 | Benchmarks | Tested | SQLite synthetic scan timing at 1,000/10,000/100,000 units and independently labelled examples. |
 | Benchmarks | Not started | Diverse labelled sets including no-conflict, dense, simultaneous, irregular, composite, shared and concurrent cases. Report precision, recall, FP/FN, median/P95, memory, query and renderer latency, and independently labelled floor-plan accuracy. |
 | Demo | Tested | Repeatable synthetic parcels, towers, underground, concave geometries, registration, amendments, pending and conflicts. |

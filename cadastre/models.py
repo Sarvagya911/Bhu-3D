@@ -414,3 +414,32 @@ class OwnershipEvent(models.Model):
 
     class Meta:
         ordering = ['-recorded_at', '-id']
+
+
+class SpatialInterest(models.Model):
+    """A recorded non-title interest in part of an approved property volume."""
+
+    class Kind(models.TextChoices):
+        COMMON_AREA = 'COMMON_AREA', 'Common area'
+        ACCESS = 'ACCESS', 'Shared access'
+        EASEMENT = 'EASEMENT', 'Easement'
+        UTILITY = 'UTILITY', 'Utility'
+        PARKING = 'PARKING', 'Parking'
+        RESTRICTION = 'RESTRICTION', 'Restriction'
+
+    reference = models.UUIDField(default=uuid4, unique=True, editable=False)
+    registration = models.ForeignKey(RegistrationApplication, on_delete=models.PROTECT, related_name='spatial_interests')
+    kind = models.CharField(max_length=11, choices=Kind.choices)
+    instrument_reference = models.CharField(max_length=120)
+    exclusive = models.BooleanField(default=False)
+    footprint = models.JSONField()
+    lower = models.FloatField()
+    upper = models.FloatField()
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
+    recorded_at = models.DateTimeField(auto_now_add=True)
+    revoked_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name='+')
+    revoked_at = models.DateTimeField(null=True)
+    revocation_reason = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ['-recorded_at', 'pk']

@@ -3,15 +3,17 @@ import json
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Q
 from django.utils import timezone
 
-from .geometry import AREA_TOLERANCE, polygon_parts, project_geometry
+from .geometry import AREA_TOLERANCE, geographic_geometry, polygon_parts, project_geometry
 from shapely import union_all
+from shapely.geometry import shape
 
-from .volumes import build_volume, intersect_volumes, is_composite, volume_of
+from .volumes import build_volume, horizontal_footprint, intersect_volumes, is_composite, volume_of
 from .models import LandParcel, RegistrationApplication, VerticalPropertyUnit
 from .ulpin_engine import determine_strata_code, generate_3d_ulpin
+from .workspace import reserve_parcel_writes
 
 
 def inspect(application):
@@ -20,6 +22,9 @@ def inspect(application):
 
     def project(ring):
         return project_geometry(ring, parcel.centroid_lng, parcel.centroid_lat)
+
+    def project_neighbour(footprint):
+        return project_geometry(footprint, parcel.centroid_lng, parcel.centroid_lat, extent=6000)
 
     origin = building.ground_elevation_msl
     proposed = build_volume(application.footprint, application.lower, application.upper, project, origin)
@@ -36,35 +41,68 @@ def inspect(application):
         raise ValidationError('The unit exceeds the recorded height limit.')
     lower = building.ground_elevation_msl + application.lower
     upper = building.ground_elevation_msl + application.upper
-    units = VerticalPropertyUnit.objects.filter(building__parcel=parcel, superseded_by__isnull=True).exclude(
-        pk=application.unit_id or (application.previous.unit_id if application.previous_id else None)
-    ).select_related('building')
+    search = shape(horizontal_footprint(application.footprint, application.lower, application.upper))
+    units = VerticalPropertyUnit.objects.filter(
+        Q(building__parcel=parcel) | Q(building__parcel__centroid_lat__range=(
+            parcel.centroid_lat - 0.04, parcel.centroid_lat + 0.04,
+        )),
+        Q(z_min_msl__lt=upper) | Q(z_min_msl__isnull=True),
+        Q(z_max_msl__gt=lower) | Q(z_max_msl__isnull=True),
+        superseded_by__isnull=True,
+    ).exclude(pk=application.unit_id or (application.previous.unit_id if application.previous_id else None)
+              ).select_related('building__parcel').order_by()
     conflicts = []
     missing = 0
+    nearby_buildings = {}
     for unit in units.iterator(chunk_size=1000):
-        origin = unit.building.ground_elevation_msl
-        bottom = unit.z_min_msl if unit.z_min_msl is not None else origin + unit.z_min_meters
-        top = unit.z_max_msl if unit.z_max_msl is not None else origin + unit.z_max_meters
+        other_origin = unit.building.ground_elevation_msl
+        bottom = unit.z_min_msl if unit.z_min_msl is not None else other_origin + unit.z_min_meters
+        top = unit.z_max_msl if unit.z_max_msl is not None else other_origin + unit.z_max_meters
         if top <= lower or bottom >= upper:
             continue
+        external = unit.building.parcel_id != parcel.pk
         try:
             footprint = json.loads(unit.unit_footprint_geojson or 'null')
+            if external:
+                outline = shape(horizontal_footprint(footprint, unit.z_min_meters, unit.z_max_meters))
+                if not search.intersects(outline):
+                    continue
+            projection = project_neighbour if external else project
             if is_composite(footprint):
-                other = build_volume(footprint, unit.z_min_meters, unit.z_max_meters, project,
+                other = build_volume(footprint, unit.z_min_meters, unit.z_max_meters, projection,
                                      bottom - unit.z_min_meters)
             else:
-                other = build_volume(footprint, bottom, top, project)
+                other = build_volume(footprint, bottom, top, projection)
         except (ValueError, ValidationError):
-            missing += 1
+            if external and unit.building_id not in nearby_buildings:
+                try:
+                    outline = geographic_geometry(unit.building.footprint_coords)
+                except ValidationError:
+                    try:
+                        outline = geographic_geometry(unit.building.parcel.boundary_coords)
+                    except ValidationError:
+                        outline = None
+                nearby_buildings[unit.building_id] = outline is None or search.intersects(outline)
+            if not external or nearby_buildings[unit.building_id]:
+                missing += 1
             continue
         conflict = intersect_volumes(proposed, other)
         if conflict:
-            conflict['unit'] = unit.ulpin_3d
+            conflict.update(unit=unit.ulpin_3d, parcel=unit.building.parcel.ulpin_2d,
+                            cross_parcel=external, other_sections=[band.as_dict() for band in other],
+                            other_volume=volume_of(other))
             conflicts.append(conflict)
+    previous_sections = []
+    if application.previous_id:
+        previous = application.previous
+        old_origin = previous.passport.get('lower', origin + previous.lower) - previous.lower
+        previous_sections = [band.as_dict() for band in build_volume(
+            previous.footprint, previous.lower, previous.upper, project, old_origin,
+        )]
     polygons = polygon_parts(ring)
     return {'ring': polygons[0][0], 'polygons': polygons, 'bottom': lower, 'top': upper, 'area': footprint_area,
             'sections': [band.as_dict() for band in proposed], 'volume': volume_of(proposed),
-            'conflicts': conflicts, 'missing': missing}
+            'conflicts': conflicts, 'missing': missing, 'previous_sections': previous_sections}
 
 
 def digest(snapshot):
@@ -73,7 +111,8 @@ def digest(snapshot):
 
 @transaction.atomic
 def review(application, user, approve, note):
-    # Serialize approvals for the same parcel before checking for conflicts.
+    # Registry and workspace writes share a lock because overlaps can cross parcel boundaries.
+    reserve_parcel_writes()
     LandParcel.objects.filter(pk=application.building.parcel_id).update(
         total_area_sqm=F('total_area_sqm')
     )
@@ -93,6 +132,8 @@ def review(application, user, approve, note):
             state=RegistrationApplication.State.APPROVED
         ).exists()):
             raise ValidationError('A newer property version was already approved. Start from the latest version.')
+        if previous and previous.spatial_interests.filter(revoked_at__isnull=True).exists():
+            raise ValidationError('Resolve active spatial interests before changing the registered property.')
         if building.units.filter(superseded_by__isnull=True, unit_number__iexact=application.unit_number).exclude(
             pk=previous.unit_id if previous else None
         ).exists():
@@ -140,6 +181,7 @@ def review(application, user, approve, note):
 
 @transaction.atomic
 def revoke_passport(application, user, reason):
+    reserve_parcel_writes()
     LandParcel.objects.filter(pk=application.building.parcel_id).update(total_area_sqm=F('total_area_sqm'))
     updated = RegistrationApplication.objects.filter(
         pk=application.pk, state=RegistrationApplication.State.APPROVED, passport_revoked_at__isnull=True,

@@ -26,6 +26,9 @@ function renderVolumePreview(container, evidence, onMove) {
         evidence.conflicts.forEach(conflict => conflict.sections.forEach(
             part => prism(part.polygons, part.bottom, part.top, 0xfb7185, 0.65)
         ));
+        (evidence.comparison_sections || []).forEach(
+            part => prism(part.polygons, part.bottom, part.top, 0xfbbf24, 0.16)
+        );
         const bounds = new THREE.Box3().setFromObject(group);
         const center = bounds.getCenter(new THREE.Vector3());
         const radius = bounds.getBoundingSphere(new THREE.Sphere()).radius;

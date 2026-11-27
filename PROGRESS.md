@@ -96,3 +96,21 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
   vertex, Undo restored the original coordinate JSON exactly, and Redo restored
   the moved coordinate JSON exactly. The refreshed preview reported 1,061.78 m³.
   The browser reported no console errors. The draft was not submitted.
+
+## Cross-parcel conflict review and spatial interests
+
+- Nearby cross-parcel volumes now use a shared projection and recorded MSL for
+  exclusive conflict checks. The reviewer can isolate an individual conflict
+  and compare the full registered volume and actual intersection. Amendments
+  can overlay their previous approved boundary.
+- Browser QA on isolated SQLite rendered the selected external conflict at
+  1,308.04 m³ and confirmed approval was blocked. Browser QA also recorded
+  overlapping shared interests, blocked an overlapping exclusive grant and
+  verified the retained revocation history. No console errors were reported.
+- The 46-test Django suite passed. Tests cover cross-parcel same-datum overlap
+  and vertical separation, incompatible interests, containment, permission
+  checks and public passport redaction. Live PostGIS remains unavailable.
+- Three SQLite scans at each of 1,000, 10,000 and 100,000 synthetic units gave
+  median 111.53, 402.57 and 3,398.20 ms. Maxima were 129.00, 406.64 and
+  3,512.00 ms. Each scan had one labelled overlap, found every time, with no
+  false positives. Most larger-fixture units were vertically separated.
