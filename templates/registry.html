@@ -12,10 +12,11 @@
             {{ form.as_div }}
             <fieldset class="space-y-2">
                 <legend class="font-semibold">Draw the unit footprint</legend>
-                <p id="editor-help" class="text-sm text-slate-300">Select a building, then click inside its outline to add ordered vertices. You can also enter coordinates directly in the footprint field.</p>
-                <svg id="footprint-editor" viewBox="0 0 360 240" class="w-full rounded bg-slate-950" aria-label="Building footprint drawing area" aria-describedby="editor-help">
+                <p id="editor-help" class="text-sm text-slate-300">Select a building, then click to add ordered vertices and drag the handles to adjust them. You can also enter coordinates directly in the footprint field.</p>
+                <svg id="footprint-editor" viewBox="0 0 360 240" class="w-full rounded bg-slate-950" style="touch-action: none" aria-label="Building footprint drawing area" aria-describedby="editor-help">
                     <path fill-rule="evenodd" id="building-outline" fill="#1e293b" stroke="#94a3b8"></path>
                     <path fill-rule="evenodd" id="unit-outline" fill="#38bdf840" stroke="#38bdf8" stroke-width="2"></path>
+                    <g id="footprint-handles"></g>
                 </svg>
                 <div class="flex flex-wrap gap-2">
                     <button type="button" id="add-component" class="rounded border border-slate-600 px-3 py-1">Add elevation component</button>
@@ -28,7 +29,10 @@
                     <label>Upper (m) <input type="number" id="component-upper" step="any"></label>
                 </div>
                 <p id="component-message" role="status" class="text-sm text-slate-300"></p>
-                <button type="button" id="undo-vertex" class="rounded border border-slate-600 px-3 py-1">Undo vertex</button>
+                <button type="button" id="undo-vertex" class="rounded border border-slate-600 px-3 py-1">Undo drawing edit</button>
+                <button type="button" id="redo-vertex" class="rounded border border-slate-600 px-3 py-1">Redo drawing edit</button>
+                <label><input type="checkbox" id="snap-building" checked> Snap to building vertices</label>
+                <label><input type="checkbox" id="snap-grid"> Snap to local 1 m grid</label>
                 <button type="button" id="clear-vertices" class="rounded border border-slate-600 px-3 py-1">Clear</button>
             </fieldset>
             <button type="button" id="preview-unit" class="rounded border border-slate-600 px-3 py-2">Check conflicts</button>
@@ -58,210 +62,5 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="{% static 'cadastre/volume-preview.js' %}"></script>
-<script>
-(() => {
-    const buildings = JSON.parse(document.getElementById('building-footprints').textContent);
-    const select = document.getElementById('id_building');
-    const input = document.getElementById('id_footprint');
-    const editor = document.getElementById('footprint-editor');
-    const buildingOutline = document.getElementById('building-outline');
-    const unitOutline = document.getElementById('unit-outline');
-    const componentSelect = document.getElementById('volume-component');
-    const componentLower = document.getElementById('component-lower');
-    const componentUpper = document.getElementById('component-upper');
-    const message = document.getElementById('component-message');
-    const lower = document.getElementById('id_lower');
-    const upper = document.getElementById('id_upper');
-    let frame;
-    let componentIndex = 0;
-
-    function readInput() {
-        try { return JSON.parse(input.value); }
-        catch { return null; }
-    }
-
-    function components(value) {
-        return value?.type === 'CompositeVolume' && Array.isArray(value.components) &&
-            value.components.length > 0 && value.components.every(section => section && typeof section === 'object')
-            ? value.components : null;
-    }
-
-    function writeComponents(sections) {
-        input.value = JSON.stringify({type: 'CompositeVolume', components: sections});
-        if (sections.every(section => Number.isFinite(section.lower) && Number.isFinite(section.upper))) {
-            lower.value = Math.min(...sections.map(section => section.lower));
-            upper.value = Math.max(...sections.map(section => section.upper));
-        }
-        input.dispatchEvent(new Event('input', {bubbles: true}));
-    }
-
-    function readVertices() {
-        try {
-            const value = readInput();
-            const ring = components(value)?.[componentIndex]?.footprint ?? value;
-            if (Array.isArray(ring) && ring.every(point =>
-                Array.isArray(point) && point.length === 2 && point.every(Number.isFinite)
-            )) return ring;
-        } catch {
-            // A partially typed JSON ring can be completed in the text field.
-        }
-        return [];
-    }
-
-    function draw(value, polygon) {
-        const rings = Array.isArray(value) ? [value] : value?.type === 'Polygon'
-            ? value.coordinates : value?.type === 'MultiPolygon' ? value.coordinates.flat() : [];
-        const path = frame && Array.isArray(rings) ? rings.filter(ring => Array.isArray(ring) &&
-            ring.length && ring.every(point => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite))
-        ).map(ring => 'M' + ring.map(([lng, lat]) =>
-            [180 + (lng - frame.lng) * frame.xScale, 120 - (lat - frame.lat) * frame.yScale].join(',')
-        ).join(' L') + ' Z').join(' ') : '';
-        polygon.setAttribute('d', path);
-    }
-
-    function loadBuilding() {
-        const value = buildings[select.value];
-        const ring = Array.isArray(value) ? value : value?.type === 'Polygon'
-            ? value.coordinates.flat() : value?.type === 'MultiPolygon' ? value.coordinates.flat(2) : [];
-        frame = null;
-        if (ring.length >= 3 && ring.every(point =>
-            Array.isArray(point) && point.length === 2 && point.every(Number.isFinite)
-        )) {
-            const east = ring.map(point => point[0]);
-            const north = ring.map(point => point[1]);
-            const west = Math.min(...east);
-            const south = Math.min(...north);
-            const width = Math.max(...east) - west;
-            const height = Math.max(...north) - south;
-            const cosine = Math.cos(south * Math.PI / 180);
-            const scale = Math.min(320 / (width * cosine), 200 / height);
-            if (width > 0 && height > 0) {
-                frame = {lng: west + width / 2, lat: south + height / 2, xScale: scale * cosine, yScale: scale};
-            }
-        }
-        draw(value, buildingOutline);
-        drawInput();
-    }
-
-    function drawInput() {
-        const value = readInput();
-        const sections = components(value);
-        document.getElementById('component-controls').hidden = !sections;
-        document.getElementById('remove-component').hidden = !sections || sections.length === 1;
-        if (!sections) {
-            draw(value, unitOutline);
-            return;
-        }
-        componentIndex = Math.min(componentIndex, sections.length - 1);
-        componentSelect.replaceChildren(...sections.map((item, index) => new Option(
-            `Component ${index + 1} · ${item.lower ?? '—'} to ${item.upper ?? '—'} m`, index
-        )));
-        componentSelect.value = componentIndex;
-        const active = sections[componentIndex];
-        componentLower.value = active.lower ?? '';
-        componentUpper.value = active.upper ?? '';
-        draw(active.footprint, unitOutline);
-    }
-
-    componentSelect.addEventListener('change', () => {
-        componentIndex = Number(componentSelect.value);
-        drawInput();
-    });
-    [componentLower, componentUpper].forEach(field => field.addEventListener('change', () => {
-        const sections = components(readInput());
-        if (!sections) return;
-        sections[componentIndex][field === componentLower ? 'lower' : 'upper'] =
-            Number.isFinite(field.valueAsNumber) ? field.valueAsNumber : null;
-        writeComponents(sections);
-    }));
-    document.getElementById('add-component').addEventListener('click', () => {
-        const value = readInput();
-        let sections = components(value);
-        if (!sections) {
-            if (value && (!Number.isFinite(lower.valueAsNumber) || !Number.isFinite(upper.valueAsNumber))) {
-                message.textContent = 'Enter the lower and upper elevation for the first footprint.';
-                return;
-            }
-            sections = value ? [{lower: lower.valueAsNumber, upper: upper.valueAsNumber, footprint: value}] : [];
-        }
-        if (sections.length >= 16) { message.textContent = 'A volume can have up to 16 components.'; return; }
-        const start = sections.at(-1)?.upper ?? 0;
-        sections.push({lower: start, upper: start + 3, footprint: []});
-        componentIndex = sections.length - 1;
-        message.textContent = 'Draw the selected component and check its elevations.';
-        writeComponents(sections);
-    });
-    document.getElementById('remove-component').addEventListener('click', () => {
-        const sections = components(readInput());
-        if (sections?.length > 1) {
-            sections.splice(componentIndex, 1);
-            componentIndex = Math.max(0, componentIndex - 1);
-            writeComponents(sections);
-        }
-    });
-
-    function writeVertices(ring) {
-        const sections = components(readInput());
-        if (sections) {
-            sections[componentIndex].footprint = ring;
-            writeComponents(sections);
-            return;
-        }
-        input.value = ring.length ? JSON.stringify(ring) : '';
-        input.dispatchEvent(new Event('input', {bubbles: true}));
-        draw(ring, unitOutline);
-    }
-
-    editor.addEventListener('click', event => {
-        const value = readInput();
-        const active = components(value)?.[componentIndex]?.footprint ?? value;
-        if (!frame || (active && !Array.isArray(active))) return;
-        const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(editor.getScreenCTM().inverse());
-        const ring = readVertices();
-        if (ring.length >= 128) return;
-        const lng = frame.lng + (point.x - 180) / frame.xScale;
-        const lat = frame.lat - (point.y - 120) / frame.yScale;
-        writeVertices([...ring, [Number(lng.toFixed(9)), Number(lat.toFixed(9))]]);
-    });
-    select.addEventListener('change', loadBuilding);
-    input.addEventListener('input', drawInput);
-    document.getElementById('undo-vertex').addEventListener('click', () => { const ring = readVertices(); if (ring.length) writeVertices(ring.slice(0, -1)); });
-    document.getElementById('clear-vertices').addEventListener('click', () => writeVertices([]));
-    const preview = document.getElementById('preview-unit');
-    const output = document.getElementById('preview-result');
-    const form = preview.form;
-    let query;
-    let disposePreview;
-    const viewport = document.getElementById('draft-volume-preview');
-    function clearPreview() {
-        disposePreview?.();
-        disposePreview = null;
-        viewport.replaceChildren();
-        viewport.hidden = true;
-    }
-    form.addEventListener('input', () => { query?.abort(); output.textContent = ''; clearPreview(); });
-    preview.addEventListener('click', async () => {
-        query?.abort();
-        const controller = new AbortController();
-        query = controller;
-        const payload = new FormData(form);
-        payload.set('preview', '1');
-        output.textContent = 'Checking stored volumes…';
-        try {
-            const response = await fetch(location.href, {method: 'POST', body: payload, signal: controller.signal});
-            const result = await response.json();
-            if (!response.ok) throw new Error(result.error);
-            clearPreview();
-            viewport.hidden = false;
-            disposePreview = renderVolumePreview(viewport, result);
-            const collisions = result.conflicts.map(item => `${item.unit}: ${item.volume.toFixed(2)} m³ overlap`);
-            output.textContent = `Proposed volume ${result.volume.toFixed(2)} m³. ` + (collisions.length ? collisions.join(' · ') : 'No overlap among measured units.') +
-                (result.missing ? ` ${result.missing} legacy units could not be checked.` : '');
-        } catch (error) {
-            if (error.name !== 'AbortError') output.textContent = error.message;
-        }
-    });
-    loadBuilding();
-})();
-</script>
+<script src="{% static 'cadastre/registry-editor.js' %}"></script>
 {% endblock %}

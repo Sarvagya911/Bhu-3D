@@ -46,3 +46,8 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
 - Browser QA on a scratch SQLite copy created a stepped property with two different footprints, verified the 762.90 m³ draft preview, approved the application, verified the passport integrity and opened the saved unit in the 3D explorer. No console errors were reported in those checks.
 - All 38 Django tests passed, including the original 32. Exact synthetic cases cover 112 m³ union volume, 28 m³ composite overlap, interior voids, adjacent height boundaries, an invalid envelope, passport payload and 3D/GeoJSON export.
 - Editing remains a section-by-section footprint workflow with interactive 3D preview. Direct 3D vertex manipulation, snapping, subdivision and merging, shared legal rights, multi-floor plan management and broader extraction benchmarks remain pending. The local PostGIS pilot is still unverified.
+
+## Registry footprint editing
+
+- Registry ring drawing now supports draggable handles, building-vertex snapping, an optional approximate local 1 m grid, and undo/redo for drawing and component controls. Hold Alt to bypass snapping. Polygon and multipolygon GeoJSON remain editable in the footprint field.
+- Browser QA verified vertex creation, dragging, building-corner snapping, undo and redo. All 38 Django tests passed. Direct manipulation of the 3D mesh and the remaining lifecycle and floor-plan items are still pending.
