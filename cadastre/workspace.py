@@ -1,5 +1,4 @@
 import json
-from math import cos, hypot, radians, sin
 
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -10,7 +9,7 @@ from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_safe
 
-from .geometry import AREA_TOLERANCE, METRES_PER_DEGREE, area, edges, intersection, project_ring
+from .geometry import AREA_TOLERANCE, geographic_geometry, geojson_geometry, project_geometry
 from .models import BuildingRevision, BuildingStructure, CadastralZone, LandParcel, ParcelRevision
 from .ulpin_engine import generate_2d_base_ulpin
 
@@ -25,14 +24,11 @@ def snapshot(parcel):
 
 
 def feature(kind, key, ring, **properties):
-    if not isinstance(ring, list) or len(ring) < 3 or not all(
-        isinstance(point, list) and len(point) == 2 and all(
-            type(value) in (float, int) and -180 <= value <= 180 for value in point
-        ) and -85 <= point[1] <= 85 for point in ring
-    ):
+    try:
+        geometry = geojson_geometry(ring)
+    except ValidationError:
         return None
-    closed = ring if ring[0] == ring[-1] else ring + ring[:1]
-    return {'type': 'Feature', 'id': f'{kind}-{key}', 'geometry': {'type': 'Polygon', 'coordinates': [closed]},
+    return {'type': 'Feature', 'id': f'{kind}-{key}', 'geometry': geometry,
             'properties': {'kind': kind, 'id': key, **properties}}
 
 
@@ -94,29 +90,19 @@ def parcel_data(parcel):
 
 
 def measured_ring(ring):
-    if not isinstance(ring, list) or not 3 <= len(ring) <= 129:
-        raise ValidationError('Draw at least three vertices (maximum 128).')
-    points = ring[:-1] if ring[0] == ring[-1] else ring
-    if not all(isinstance(p, list) and len(p) == 2 and all(type(v) in (int, float) for v in p)
-               and -180 <= p[0] <= 180 and -85 <= p[1] <= 85 for p in points):
-        raise ValidationError('Use valid WGS84 longitude and latitude coordinates.')
-    center = [sum(p[i] for p in points) / len(points) for i in (0, 1)]
-    metric = project_ring(points, *center)
-    latitude = radians(center[1])
-    eccentricity = 0.00669437999014
-    prime_vertical = 6378137 / (1 - eccentricity * sin(latitude) ** 2) ** 0.5
-    meridional = 6378137 * (1 - eccentricity) / (1 - eccentricity * sin(latitude) ** 2) ** 1.5
-    local = [(radians(x - center[0]) * prime_vertical * cos(latitude), radians(y - center[1]) * meridional)
-             for x, y in points]
-    return points, center, metric, area(local), sum(hypot(b[0] - a[0], b[1] - a[1]) for a, b in edges(local))
+    geographic = geographic_geometry(ring)
+    center = [geographic.centroid.x, geographic.centroid.y]
+    points = (ring[:-1] if ring[0] == ring[-1] else ring) if isinstance(ring, list) else geojson_geometry(ring)
+    metric = project_geometry(points, *center)
+    return points, center, metric, metric.area, metric.length
 
 
 def check_containment(ring, candidate, center, message):
     try:
-        points = project_ring(ring, *center)
+        points = project_geometry(ring, *center)
     except ValidationError as error:
         raise ValidationError(message) from error
-    if area(points) - area(intersection(points, candidate)) > AREA_TOLERANCE:
+    if points.difference(candidate).area > AREA_TOLERANCE:
         raise ValidationError(message)
 
 
@@ -145,16 +131,10 @@ def save_geometry(payload, user, parcel_id):
         centroid_lat__range=(center[1] - 0.04, center[1] + 0.04),
     ).exclude(pk=parcel_id):
         try:
-            # Project nearby rings in a common frame. Farther candidates cannot intersect
-            # because validated rings are limited to 2 km around their own centroid.
-            other_ring = project_ring(other.boundary_coords, other.centroid_lng, other.centroid_lat)
+            other_ring = project_geometry(other.boundary_coords, *center, extent=9000)
         except ValidationError:
             continue
-        scale = cos(radians(center[1])) / cos(radians(other.centroid_lat))
-        dx = (other.centroid_lng - center[0]) * METRES_PER_DEGREE * cos(radians(center[1]))
-        dy = (other.centroid_lat - center[1]) * METRES_PER_DEGREE
-        shifted = [(x * scale + dx, y + dy) for x, y in other_ring]
-        if area(intersection(metric, shifted)) > AREA_TOLERANCE:
+        if metric.intersection(other_ring).area > AREA_TOLERANCE:
             raise ValidationError(f'The boundary overlaps parcel {other.ulpin_2d}.')
     if parcel:
         for building in parcel.buildings.prefetch_related('units'):
@@ -252,12 +232,12 @@ def save_building(parcel_id, payload, user):
         raise ValidationError('The floor schedule exceeds the parcel height limit.')
     points, _, _, _, _ = measured_ring(payload.get('ring'))
     center = (parcel.centroid_lng, parcel.centroid_lat)
-    metric = project_ring(points, *center)
-    boundary = project_ring(parcel.boundary_coords, *center)
+    metric = project_geometry(points, *center)
+    boundary = project_geometry(parcel.boundary_coords, *center)
     check_containment(points, boundary, center, 'The building must fit inside the parcel.')
     for other in parcel.buildings.exclude(pk=identifier):
-        obstacle = project_ring(other.footprint_coords, *center)
-        if area(intersection(metric, obstacle)) > AREA_TOLERANCE:
+        obstacle = project_geometry(other.footprint_coords, *center)
+        if metric.intersection(obstacle).area > AREA_TOLERANCE:
             raise ValidationError('The footprint intersects another building in this parcel.')
     if building:
         for unit in building.units.all():

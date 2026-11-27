@@ -239,3 +239,32 @@ class RegistryWorkflowTests(TestCase):
         public = self.client.get(reverse('property_passport', args=[application.reference]))
         self.assertNotContains(public, 'Synthetic owner')
         self.assertNotContains(public, 'synthetic@example.invalid')
+
+    def test_polygon_holes_and_multipart_registration_round_trip(self):
+        outer = rectangle(77.0001, 28.0001, 0.0004, 0.0004)
+        hole = rectangle(77.0002, 28.0002, 0.0001, 0.0001)
+        separate = rectangle(77.00065, 28.00065, 0.0001, 0.0001)
+        geometry = {'type': 'MultiPolygon', 'coordinates': [
+            [outer + outer[:1], hole + hole[:1]], [separate + separate[:1]],
+        ]}
+        first = self.submit('Multipart', geometry)
+        self.client.force_login(self.reviewer)
+        self.assertEqual(self.client.post(first, {'action': 'approve'}).status_code, 302)
+        inside_hole = rectangle(77.00022, 28.00022, 0.00003, 0.00003)
+        second = self.submit('Courtyard', inside_hole)
+        self.assertContains(self.client.get(second), 'No overlap found')
+        self.client.force_login(self.reviewer)
+        self.assertEqual(self.client.post(second, {'action': 'approve'}).status_code, 302)
+        third = self.submit('Overlap', rectangle(77.00012, 28.00012, 0.00004, 0.00004))
+        self.assertContains(self.client.get(third), 'm³ in volume')
+        export = self.client.get(reverse('export_parcel_geojson', args=[self.building.parcel_id]))
+        item = next(feature for feature in json.loads(export.content)['features']
+                    if feature['geometry']['type'] == 'MultiPolygon')
+        self.assertEqual([len(part) for part in item['geometry']['coordinates']], [2, 1])
+
+    def test_concave_registration(self):
+        footprint = [[77.0001, 28.0001], [77.0005, 28.0001], [77.0005, 28.0002],
+                     [77.0002, 28.0002], [77.0002, 28.0005], [77.0001, 28.0005]]
+        path = self.submit('L-shaped', footprint)
+        self.client.force_login(self.reviewer)
+        self.assertEqual(self.client.post(path, {'action': 'approve'}).status_code, 302)

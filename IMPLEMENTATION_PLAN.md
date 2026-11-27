@@ -26,3 +26,10 @@ Keep SQLite as the default and retain the analytic fixture suite. Pilot PostgreS
 - [GeoDjango installation requirements](https://docs.djangoproject.com/en/dev/ref/contrib/gis/install/)
 - [PostGIS setup](https://docs.djangoproject.com/en/dev/ref/contrib/gis/install/postgis/)
 - [OpenFreeMap integration](https://openfreemap.org/quick_start/)
+
+
+## GEOS geometry implementation
+
+The registry and workspace accept both existing ring arrays and GeoJSON Polygon or MultiPolygon objects. No data migration rewrites approved passports. Geometry is parsed and oriented by Shapely, checked for topology in WGS84 and after projection, and transformed through pyproj into a common local azimuthal equidistant CRS. GEOS calculates intersections and differences, while the registry compares the existing vertical intervals in the building datum. The Three.js renderers receive each exterior and each hole, preserving disconnected overlap parts. The model supports a constant polygonal footprint along its height. Arbitrary solids and different cross-sections within one registered volume remain future work.
+
+The PostgreSQL pilot adds environment selection and a loopback-only Compose service using the official PostGIS image. It does not yet put geometry columns or indexes in the database. The Apple Silicon test environment lacked Docker and a running PostGIS instance, so no live migration or cross-database performance claim is made. [PostGIS container documentation](https://github.com/postgis/docker-postgis)

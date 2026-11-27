@@ -1,8 +1,8 @@
 # भू-3D | Bhu-3D Cadastre
 ## 3D ULPIN Generation & Vertical Property Mapping System
-**Organization:** Ministry of Rural Development, Department of Land Resources (DoLR), Government of India  
+**Project:** Independent cadastral prototype inspired by India’s land-record modernization work.
 **Problem Statement (Serial No. 11):** *3D ULPIN Generation and vertical Property Mapping System*  
-**Standard Compliance:** ISO 19152 (Land Administration Domain Model - LADM 3D Cadastre) & Digital India Land Records Modernization Programme (DILRMP)
+**Model references:** ISO 19152 Land Administration Domain Model and India’s DILRMP. Bhu3D vertical identifiers and passports are proposed project records.
 
 ---
 
@@ -81,8 +81,14 @@ Each volumetric unit receives a cryptographically deterministic 3D ULPIN:
 ## 🛠️ Quick Start Instructions
 
 ### 1. Requirements
-- Python 3.10+ (Tested on Python 3.14)
-- Django 6.1+
+- Python 3.14 was used for local validation.
+- Install dependencies in a virtual environment.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
 
 ### 2. Replicate the demo database and migrate
 
@@ -118,7 +124,7 @@ Open **[http://127.0.0.1:8000](http://127.0.0.1:8000)** in your browser!
 5. Open the approved property's passport, verify through its QR link, or use the browser's print dialog to save it as a PDF. A reviewer can revoke the passport with a reason. The same verification URL will show its revoked status.
 6. Download parcel GeoJSON from the registration review page to use the saved footprints in a GIS viewer. Unit features include the recorded elevation bounds.
 
-The registry works with straight-sided convex extrusions. Coordinates use WGS84 and a parcel-local approximate metric projection. The overlap check uses the recorded mean-sea-level elevations. Legacy units without usable footprints block approval when their elevation ranges overlap. The passport is a prototype record, with a SHA-256 integrity check against the stored snapshot. Its QR needs a server address reachable by the scanning device.
+The registry models constant-section polygon extrusions. It accepts WGS84 rings and GeoJSON Polygon or MultiPolygon footprints with holes. GEOS validates and intersects the footprints in a parcel-local WGS84 azimuthal equidistant projection. The overlap check uses the recorded mean-sea-level elevations. Legacy units without usable footprints block approval when their elevation ranges overlap. The passport is a prototype record, with a SHA-256 integrity check against the stored snapshot. Its QR needs a server address reachable by the scanning device.
 
 ## 🧪 Automated Test Suite
 
@@ -184,3 +190,18 @@ Open `/workspace/` or select **Workspace** in the navigation. Find an existing p
 Staff with the Django change-parcel permission can draw and revise boundaries. Staff who also have change-building permission can generate buildings and edit their footprints and storey schedules. Use the history selector to compare saved outlines. Amend an approved unit from its registration detail page to submit a new version. Its earlier passport remains accessible and shows that it has been superseded.
 
 Set both `BHU3D_SATELLITE_TILES` and `BHU3D_SATELLITE_ATTRIBUTION` to enable a licensed XYZ satellite basemap. OpenFreeMap is the default street layer and the no-basemap option keeps your saved geometry visible independently of tile availability.
+
+
+## Synthetic geometry demonstration
+
+On a disposable development database, run `python manage.py seed_spatial_demo --reviewer <staff-username>` using an existing authorized reviewer. The command adds two labelled parcels with courtyard buildings, approved L-shaped suites, basements, amended property versions, and pending conflicts. Running it again after a successful seed leaves the dataset unchanged.
+
+In **Workspace**, search for **Synthetic**, open a tower and select a suite to inspect its 3D shape. In **Registry**, open **Demo collision** to see the measured intersection volume. Open the approved suite versions to compare the amendment and superseded passport.
+
+## PostgreSQL and PostGIS pilot
+
+SQLite remains the default. Docker Compose can provision a separate PostGIS database. The image is amd64 and uses emulation on Apple Silicon if the Docker runtime supports it. Configure a private `BHU3D_PG_PASSWORD` and install `requirements-postgres.txt`. Start `docker compose up -d --wait`, then run migrations and tests with `BHU3D_DB_BACKEND=postgres`. The test account needs permission to create a temporary database.
+
+To rehearse a transfer, stop writers, make a SQLite backup, and export with `manage.py dumpdata --natural-foreign --exclude contenttypes --exclude auth.permission --exclude sessions` from that backup to a protected file outside the repository. After migrating an empty PostgreSQL target, load the fixture with `manage.py loaddata`. Check record counts, published passport hashes and the registry suite. To roll back the rehearsal, point the application at the original SQLite database. To roll back after any production writes, reconcile those writes before switching databases. Keep the original backup until the comparison is complete.
+
+This pilot connects through Django's PostgreSQL backend. Geometry remains JSON and GEOS performs validation and calculation in the application. The indexed PostGIS query path and live database verification are pending.

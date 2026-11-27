@@ -1,92 +1,117 @@
-"""Parcel-local geometry for convex WGS84 footprints and vertical prisms."""
+"""Polygon topology in GEOS and parcel-local WGS84 metric projections."""
 
-from math import cos, dist, isfinite, radians
+from functools import lru_cache
+from math import isfinite
 
 from django.core.exceptions import ValidationError
+from pyproj import CRS, Transformer
+from shapely import is_valid_reason, orient_polygons
+from shapely.geometry import MultiPolygon, Polygon
+from shapely.ops import transform
 
-
-METRES_PER_DEGREE = 111_195.08
-EDGE_TOLERANCE = 1e-7
 AREA_TOLERANCE = 0.0001
 HEIGHT_TOLERANCE = 0.001
 
 
-def cross(a, b, point):
-    return (b[0] - a[0]) * (point[1] - a[1]) - (b[1] - a[1]) * (point[0] - a[0])
+def geographic_geometry(value):
+    """Parse legacy rings and two-dimensional GeoJSON surface geometries."""
+    if isinstance(value, list):
+        parts = [[value]]
+    elif isinstance(value, dict) and value.get('type') == 'Polygon':
+        parts = [value.get('coordinates')]
+    elif isinstance(value, dict) and value.get('type') == 'MultiPolygon':
+        parts = value.get('coordinates')
+    else:
+        raise ValidationError('Supply a coordinate ring or a GeoJSON Polygon or MultiPolygon.')
+    if not isinstance(parts, list) or not 1 <= len(parts) <= 32:
+        raise ValidationError('Supply between 1 and 32 polygon components.')
+    polygons = []
+    vertex_count = 0
+    for rings in parts:
+        if not isinstance(rings, list) or not 1 <= len(rings) <= 32:
+            raise ValidationError('Each polygon needs an exterior ring and can contain up to 31 holes.')
+        for ring in rings:
+            if not isinstance(ring, list) or not 3 <= len(ring) <= 4097:
+                raise ValidationError('Each ring needs at least three vertices.')
+            vertex_count += len(ring)
+            if vertex_count > 4096 or not all(
+                isinstance(p, (list, tuple)) and len(p) == 2
+                and all(type(v) in (int, float) for v in p)
+                and -180 <= p[0] <= 180 and -85 <= p[1] <= 85 for p in ring
+            ):
+                raise ValidationError('Use valid WGS84 coordinates and at most 4,096 vertices.')
+            open_ring = ring[:-1] if ring[0] == ring[-1] else ring
+            if len(open_ring) < 3 or len({tuple(p) for p in open_ring}) != len(open_ring):
+                raise ValidationError('A ring must have at least three distinct vertices with no repeated points.')
+        polygons.append(Polygon(rings[0], rings[1:]))
+    geometry = polygons[0] if len(polygons) == 1 else MultiPolygon(polygons)
+    west, _, east, _ = geometry.bounds
+    if east - west > 180:
+        raise ValidationError('Antimeridian-crossing footprints are unsupported.')
+    if not geometry.is_valid:
+        raise ValidationError(f'Invalid footprint topology: {is_valid_reason(geometry)}.')
+    return orient_polygons(geometry)
 
 
-def edges(polygon):
-    return zip(polygon, polygon[1:] + polygon[:1])
+@lru_cache(maxsize=128)
+def metric_transform(longitude, latitude):
+    local = CRS.from_proj4(f'+proj=aeqd +lat_0={latitude} +lon_0={longitude} +ellps=WGS84 +units=m +type=crs')
+    return Transformer.from_crs('EPSG:4326', local, always_xy=True)
 
 
-def area(polygon):
-    return abs(sum(a[0] * b[1] - a[1] * b[0] for a, b in edges(polygon))) / 2
+def project_geometry(value, longitude, latitude, *, extent=2000):
+    if not (-180 <= longitude <= 180 and -85 <= latitude <= 85):
+        raise ValidationError('The parcel centroid is outside the supported WGS84 range.')
+    geometry = transform(metric_transform(longitude, latitude).transform, geographic_geometry(value))
+    if not all(isfinite(coord) and abs(coord) <= extent for coord in geometry.bounds):
+        raise ValidationError('The footprint must be within the supported local projection extent.')
+    if not geometry.is_valid or geometry.area <= AREA_TOLERANCE:
+        raise ValidationError('The projected footprint must have valid topology and positive area.')
+    return geometry
+
+
+def polygon_parts(geometry):
+    """Return Three.js-compatible arrays of polygons, each with an exterior and holes."""
+    if geometry.geom_type == 'Polygon' and not geometry.is_empty:
+        return [[list(geometry.exterior.coords), *(list(ring.coords) for ring in geometry.interiors)]]
+    if geometry.geom_type in {'MultiPolygon', 'GeometryCollection'}:
+        return [polygon for part in geometry.geoms for polygon in polygon_parts(part)]
+    return []
+
+
+def geojson_geometry(value):
+    geometry = geographic_geometry(value)
+
+    def start_ring(ring):
+        points = ring[:-1]
+        start = min(range(len(points)), key=points.__getitem__)
+        ordered = points[start:] + points[:start]
+        return ordered + ordered[:1]
+
+    parts = [[start_ring(ring) for ring in part] for part in polygon_parts(geometry)]
+    return {'type': geometry.geom_type, 'coordinates': parts[0] if geometry.geom_type == 'Polygon' else parts}
 
 
 def project_ring(ring, longitude, latitude):
-    if not (-180 <= longitude <= 180 and -90 < latitude < 90):
-        raise ValidationError('The parcel centroid is outside the supported WGS84 range.')
-    if not isinstance(ring, list) or not 3 <= len(ring) <= 129:
-        raise ValidationError('Supply a footprint with 3 to 128 vertices.')
-    points = []
-    x_scale = METRES_PER_DEGREE * cos(radians(latitude))
-    for vertex in ring:
-        if not isinstance(vertex, (list, tuple)) or len(vertex) != 2:
-            raise ValidationError('Each vertex must contain longitude and latitude.')
-        lng, lat = vertex
-        if not all(type(coord) in (int, float) for coord in vertex):
-            raise ValidationError('Coordinates must be numbers.')
-        if not (-180 <= lng <= 180 and -90 <= lat <= 90):
-            raise ValidationError('Coordinates are outside WGS84 bounds.')
-        point = ((lng - longitude) * x_scale, (lat - latitude) * METRES_PER_DEGREE)
-        if dist(point, (0, 0)) > 2_000:
-            raise ValidationError('Footprints must be within two kilometres of the parcel centroid.')
-        points.append(point)
-    if points[0] == points[-1]:
-        points.pop()
-    if len(points) > 128:
-        raise ValidationError('Supply a footprint with 3 to 128 vertices.')
-    if len(points) < 3 or len(set(points)) != len(points) or area(points) <= AREA_TOLERANCE:
-        raise ValidationError('The footprint must have distinct vertices and positive area.')
-    if cross(points[-1], points[0], points[1]) < 0:
-        points.reverse()
-    # A simple counterclockwise convex ring places every other vertex to the left of each edge.
-    if any(cross(a, b, p) <= EDGE_TOLERANCE for a, b in edges(points)
-           for p in points if p != a and p != b):
-        raise ValidationError('Use a convex footprint with ordered vertices and no collinear edges.')
-    return points
-
-
-def intersection(subject, boundary):
-    """Clip a convex ring against each directed edge of a convex boundary."""
-    for a, b in edges(boundary):
-        if not subject:
-            break
-        clipped = []
-        for start, end in edges(subject):
-            start_side = cross(a, b, start)
-            end_side = cross(a, b, end)
-            if (start_side >= 0) != (end_side >= 0):
-                fraction = start_side / (start_side - end_side)
-                clipped.append(tuple(x + fraction * (y - x) for x, y in zip(start, end)))
-            if end_side >= 0:
-                clipped.append(end)
-        subject = clipped
-    return subject
+    return list(project_geometry(ring, longitude, latitude).exterior.coords)[:-1]
 
 
 def overlap(footprint, lower, upper, other, other_lower, other_upper):
     bottom, top = max(lower, other_lower), min(upper, other_upper)
     if top - bottom <= HEIGHT_TOLERANCE:
         return None
-    ring = intersection(footprint, other)
-    intersection_area = area(ring)
-    if intersection_area <= AREA_TOLERANCE:
+    if isinstance(footprint, (list, tuple)):
+        footprint = Polygon(footprint)
+    if isinstance(other, (list, tuple)):
+        other = Polygon(other)
+    if not footprint.intersects(other):
         return None
-    return {
-        'footprint': ring, 'bottom': bottom, 'top': top,
-        'area': intersection_area, 'volume': intersection_area * (top - bottom),
-    }
+    geometry = footprint.intersection(other)
+    if geometry.area <= AREA_TOLERANCE:
+        return None
+    polygons = polygon_parts(geometry)
+    return {'footprint': polygons[0][0], 'polygons': polygons, 'bottom': bottom, 'top': top,
+            'area': geometry.area, 'volume': geometry.area * (top - bottom)}
 
 
 def validate_bounds(lower, upper):

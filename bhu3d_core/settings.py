@@ -93,6 +93,20 @@ DATABASES = {
     }
 }
 
+database_backend = environ.get('BHU3D_DB_BACKEND', 'sqlite')
+if database_backend == 'postgres':
+    DATABASES['default'] = {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': environ.get('BHU3D_PG_DATABASE', 'bhu3d'),
+        'USER': environ.get('BHU3D_PG_USER', 'bhu3d'),
+        'PASSWORD': environ.get('BHU3D_PG_PASSWORD', ''),
+        'HOST': environ.get('BHU3D_PG_HOST', '127.0.0.1'),
+        'PORT': environ.get('BHU3D_PG_PORT', '5432'),
+    }
+elif database_backend != 'sqlite':
+    raise ImproperlyConfigured('BHU3D_DB_BACKEND must be sqlite or postgres.')
+
+
 
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators

@@ -98,3 +98,18 @@ class SpatialValidationLabelsTests(SimpleTestCase):
             with self.subTest(case=name):
                 hit = overlap(left, bottom, top, right, low, high)
                 self.assertAlmostEqual(hit['volume'] if hit else 0, expected, places=7)
+
+    def test_invalid_hole_and_overlapping_multipolygon_are_rejected(self):
+        from django.core.exceptions import ValidationError
+
+        from .geometry import geographic_geometry
+
+        outer = rectangle(77, 28)
+        outside = rectangle(77.002, 28)
+        intersecting = rectangle(77.0005, 28)
+        for geometry in [
+            {'type': 'Polygon', 'coordinates': [outer, outside]},
+            {'type': 'MultiPolygon', 'coordinates': [[outer], [intersecting]]},
+        ]:
+            with self.subTest(geometry=geometry), self.assertRaises(ValidationError):
+                geographic_geometry(geometry)

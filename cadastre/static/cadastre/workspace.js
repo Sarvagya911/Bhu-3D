@@ -39,7 +39,15 @@ function source(id, features) {
     map?.getSource(id)?.setData(collection(features));
 }
 
+function footprintPoints(value) {
+    if (Array.isArray(value)) return value;
+    if (value?.type === 'Polygon') return value.coordinates.flat();
+    if (value?.type === 'MultiPolygon') return value.coordinates.flat(2);
+    return [];
+}
+
 function polygon(vertices) {
+    if (!Array.isArray(vertices)) return vertices ? [{type:'Feature', properties:{}, geometry:vertices}] : [];
     if (vertices.length < 2) return [];
     const coordinates = [...vertices, vertices[0]];
     const geometry = vertices.length < 3 ? {type: 'LineString', coordinates: vertices} : {type: 'Polygon', coordinates: [coordinates]};
@@ -167,7 +175,7 @@ async function selectParcel(entry, move) {
         if (controller.signal.aborted) return;
         showSelected(entry, entryData);
         if (move && map) {
-            const ring = entryData.ring;
+            const ring = footprintPoints(entryData.ring);
             if (ring.length > 2 && ring.every(point => point.length === 2 && point.every(Number.isFinite))) {
                 const bounds = new maplibregl.LngLatBounds(ring[0], ring[0]);
                 ring.forEach(point => bounds.extend(point));
@@ -266,6 +274,7 @@ async function setupMap() {
     });
     map.on('click', event => {
         if (editorMode) {
+            if (byId('advanced-footprint').value.trim()) return status('Edit the GeoJSON field to change this multipart footprint.');
             if (vertices.length < 128) {
                 const point = [event.lngLat.wrap().lng, event.lngLat.lat];
                 const appending = editorMode === 'new' || editorMode === 'building-new' || vertices.length < 3;
@@ -321,7 +330,11 @@ function applyLayers() {
 }
 
 function renderVertices() {
-    source('draft', polygon(vertices));
+    const advanced = byId('advanced-footprint').value.trim();
+    if (advanced) {
+        try { source('draft', polygon(JSON.parse(advanced))); }
+        catch { source('draft', []); }
+    } else source('draft', polygon(vertices));
     markers.forEach(marker => marker.remove());
     markers = [];
     byId('vertices').replaceChildren();
@@ -391,7 +404,10 @@ function startEditor(mode, buildingId) {
     const feature = buildingId && selected.features.find(item => item.properties.kind === 'building' && item.properties.id === buildingId);
     const revision = buildingId && selected.building_history[buildingId]?.at(-1);
     activeBuilding = buildingId ? {id: buildingId, version: revision?.version || 0} : null;
-    vertices = feature ? feature.geometry.coordinates[0].slice() : mode === 'edit' ? selected.ring.slice() : [];
+    const current = feature ? feature.geometry : mode === 'edit' ? selected.ring : [];
+    const complex = !Array.isArray(current) && (current.type !== 'Polygon' || current.coordinates.length > 1);
+    byId('advanced-footprint').value = complex ? JSON.stringify(current) : '';
+    vertices = complex ? [] : (Array.isArray(current) ? current : current.coordinates[0]).slice();
     if (vertices.length && JSON.stringify(vertices[0]) === JSON.stringify(vertices.at(-1))) vertices.pop();
     if (buildingMode) {
         byId('building-name').value = feature?.properties.name || '';
@@ -487,7 +503,14 @@ if (byId('editor')) {
     byId('undo').addEventListener('click', () => { future.push(vertices); vertices = past.pop(); renderVertices(); });
     byId('redo').addEventListener('click', () => { past.push(vertices); vertices = future.pop(); renderVertices(); });
     byId('apply-vertices').addEventListener('click', applyCoordinateInputs);
+    byId('advanced-footprint').addEventListener('change', renderVertices);
     byId('use-parcel')?.addEventListener('click', () => {
+        if (!Array.isArray(selected.ring)) {
+            byId('advanced-footprint').value = JSON.stringify(selected.ring);
+            changeVertices([]);
+            return;
+        }
+        byId('advanced-footprint').value = '';
         const ring = selected.ring.slice();
         if (JSON.stringify(ring[0]) === JSON.stringify(ring.at(-1))) ring.pop();
         changeVertices(ring);
@@ -499,14 +522,19 @@ if (byId('editor')) {
             if (file.size > 100_000) throw new Error('Choose a GeoJSON file below 100 KB.');
             const json = JSON.parse(await file.text());
             const geometry = json.type === 'Feature' ? json.geometry : json;
-            const ring = geometry?.coordinates?.[0];
-            if (geometry?.type !== 'Polygon' || geometry.coordinates.length !== 1 || !Array.isArray(ring) ||
-                ring.length < 4 || ring.length > 129 || !ring.every(point => Array.isArray(point) &&
-                    point.length === 2 && point.every(Number.isFinite) && Math.abs(point[0]) <= 180 &&
-                    Math.abs(point[1]) <= 85) || JSON.stringify(ring[0]) !== JSON.stringify(ring.at(-1))) {
-                throw new Error('Import one closed WGS84 Polygon without holes.');
+            const ring = footprintPoints(geometry);
+            if (!ring.length || ring.length > 4096 || !ring.every(point => Array.isArray(point) &&
+                point.length === 2 && point.every(Number.isFinite) && Math.abs(point[0]) <= 180 && Math.abs(point[1]) <= 85)) {
+                throw new Error('Import a valid WGS84 Polygon or MultiPolygon.');
             }
-            changeVertices(ring.slice(0, -1));
+            if (geometry.type === 'Polygon' && geometry.coordinates.length === 1 && ring.length <= 129) {
+                byId('advanced-footprint').value = '';
+                const open = JSON.stringify(ring[0]) === JSON.stringify(ring.at(-1)) ? ring.slice(0, -1) : ring;
+                changeVertices(open);
+            } else {
+                byId('advanced-footprint').value = JSON.stringify(geometry);
+                changeVertices([]);
+            }
             const bounds = new maplibregl.LngLatBounds(ring[0], ring[0]);
             ring.forEach(point => bounds.extend(point));
             map.fitBounds(bounds, {padding: 65, maxZoom: 19});
@@ -526,12 +554,14 @@ if (byId('editor')) {
         byId('edit-error').textContent = '';
         try {
             const buildingMode = editorMode.startsWith('building');
+            const advanced = byId('advanced-footprint').value.trim();
+            const ring = advanced ? JSON.parse(advanced) : vertices;
             const heights = id => byId(id).value.trim() ? byId(id).value.split(',').map(value => value.trim() ? Number(value) : null) : [];
             const payload = buildingMode ? {
-                ring: vertices, building: activeBuilding?.id, version: activeBuilding?.version,
+                ring, building: activeBuilding?.id, version: activeBuilding?.version,
                 name: byId('building-name').value, ground: byId('building-ground').value.trim() ? Number(byId('building-ground').value) : null,
                 floor_heights: heights('floor-heights'), basement_heights: heights('basement-heights'),
-            } : {ring: vertices, version: selected?.version, name: byId('parcel-name').value,
+            } : {ring, version: selected?.version, name: byId('parcel-name').value,
                 survey: byId('parcel-survey').value, zone: Number(byId('parcel-zone').value)};
             const result = await request(buildingMode ? selected.building_url : editing ? selected.url : config.create, {
                 method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value},

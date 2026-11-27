@@ -5,7 +5,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_safe
 
-from .geometry import project_ring
+from .geometry import geojson_geometry
 from .models import LandParcel
 
 
@@ -18,19 +18,13 @@ def export_parcel(request, parcel_id):
     def append(kind, key, coordinates, properties):
         nonlocal skipped
         try:
-            project_ring(coordinates, parcel.centroid_lng, parcel.centroid_lat)
+            geometry = geojson_geometry(coordinates)
         except ValidationError:
             skipped += 1
             return
-        ring = coordinates[:-1] if coordinates[0] == coordinates[-1] else coordinates[:]
-        # GeoJSON exterior rings run counterclockwise and are explicitly closed.
-        lng, lat = ring[0]
-        local_ring = [(x - lng, y - lat) for x, y in ring]
-        if sum(a[0] * b[1] - a[1] * b[0] for a, b in zip(local_ring, local_ring[1:] + local_ring[:1])) < 0:
-            ring.reverse()
         features.append({
             'type': 'Feature', 'id': f'{kind}-{key}',
-            'geometry': {'type': 'Polygon', 'coordinates': [ring + ring[:1]]},
+            'geometry': geometry,
             'properties': {'kind': kind, **properties},
         })
 

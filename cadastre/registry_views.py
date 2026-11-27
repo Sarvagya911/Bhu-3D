@@ -20,7 +20,7 @@ class ApplicationForm(forms.ModelForm):
         model = RegistrationApplication
         fields = ('building', 'unit_number', 'floor_number', 'unit_type', 'footprint', 'lower', 'upper')
         widgets = {'footprint': forms.Textarea(attrs={'rows': 4})}
-        help_texts = {'footprint': 'Convex WGS84 ring as JSON pairs [longitude, latitude].'}
+        help_texts = {'footprint': 'WGS84 coordinate ring or GeoJSON Polygon/MultiPolygon, including interior holes.'}
 
 
 @officer_required

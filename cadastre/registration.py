@@ -6,7 +6,7 @@ from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
 
-from .geometry import AREA_TOLERANCE, area, intersection, overlap, project_ring, validate_bounds
+from .geometry import AREA_TOLERANCE, overlap, polygon_parts, project_geometry, validate_bounds
 from .models import LandParcel, RegistrationApplication, VerticalPropertyUnit
 from .ulpin_engine import determine_strata_code, generate_3d_ulpin
 
@@ -16,13 +16,13 @@ def inspect(application):
     parcel = building.parcel
 
     def project(ring):
-        return project_ring(ring, parcel.centroid_lng, parcel.centroid_lat)
+        return project_geometry(ring, parcel.centroid_lng, parcel.centroid_lat)
 
     ring = project(application.footprint)
     validate_bounds(application.lower, application.upper)
-    footprint_area = area(ring)
+    footprint_area = ring.area
     for boundary, label in ((parcel.boundary_coords, 'parcel'), (building.footprint_coords, 'building')):
-        if footprint_area - area(intersection(ring, project(boundary))) > AREA_TOLERANCE:
+        if ring.difference(project(boundary)).area > AREA_TOLERANCE:
             raise ValidationError(f'The unit extends beyond the {label} boundary.')
     schedule = building.geometry_revisions.last()
     if schedule and schedule.snapshot.get('basement_heights') is not None:
@@ -52,7 +52,8 @@ def inspect(application):
         if conflict:
             conflict['unit'] = unit.ulpin_3d
             conflicts.append(conflict)
-    return {'ring': ring, 'bottom': lower, 'top': upper, 'area': footprint_area,
+    polygons = polygon_parts(ring)
+    return {'ring': polygons[0][0], 'polygons': polygons, 'bottom': lower, 'top': upper, 'area': footprint_area,
             'conflicts': conflicts, 'missing': missing}
 
 

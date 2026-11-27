@@ -479,13 +479,12 @@
         groundGroup.add(grid);
 
         // Cadastral 2D Surface Boundary Box
-        const boundaryGeo = new THREE.BufferGeometry();
-        const ring = parcel.boundary_xy || [[-22, 22], [22, 22], [22, -22], [-22, -22]];
-        const pts = [...ring, ring[0]].map(([east, north]) => new THREE.Vector3(east, .05, -north));
-        boundaryGeo.setFromPoints(pts);
-        const boundaryMat = new THREE.LineBasicMaterial({ color: 0xd97706, linewidth: 2 });
-        const boundaryLine = new THREE.Line(boundaryGeo, boundaryMat);
-        groundGroup.add(boundaryLine);
+        const polygons = parcel.boundary_xy || [[[[-22, 22], [22, 22], [22, -22], [-22, -22], [-22, 22]]]];
+        for (const ring of polygons.flat()) {
+            const points = ring.map(([east, north]) => new THREE.Vector3(east, .05, -north));
+            const geometry = new THREE.BufferGeometry().setFromPoints(points);
+            groundGroup.add(new THREE.Line(geometry, new THREE.LineBasicMaterial({color: 0xd97706})));
+        }
 
         // Subterranean excavation outline (-Z box wireframe)
         const subBoxGeo = new THREE.BoxGeometry(40, 14, 40);
@@ -498,8 +497,8 @@
     }
 
     function renderBuildingOutline(building) {
-        const ring = building.footprint_xy;
-        if (!ring) return;
+        const polygons = building.footprint_xy;
+        if (!polygons) return;
         const vertices = [];
         const base = building.base_y;
         const roof = base + building.total_height_m;
@@ -514,11 +513,13 @@
             level -= depth;
             levels.push(level);
         }
-        ring.forEach(([east, north], index) => {
-            const [nextEast, nextNorth] = ring[(index + 1) % ring.length];
-            for (const floor of levels) vertices.push(east, floor, -north, nextEast, floor, -nextNorth);
-            vertices.push(east, level, -north, east, roof, -north);
-        });
+        for (const ring of polygons.flat()) {
+            ring.slice(0, -1).forEach(([east, north], index) => {
+                const [nextEast, nextNorth] = ring[index + 1];
+                for (const floor of levels) vertices.push(east, floor, -north, nextEast, floor, -nextNorth);
+                vertices.push(east, level, -north, east, roof, -north);
+            });
+        }
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
         const material = new THREE.LineBasicMaterial({color: 0x7a9db5, transparent: true, opacity: .55});
@@ -582,8 +583,13 @@
                     // Geometry
                     let geo;
                     if (u.footprint_xy) {
-                        const shape = new THREE.Shape(u.footprint_xy.map(([east, north]) => new THREE.Vector2(east, north)));
-                        geo = new THREE.ExtrudeGeometry(shape, {depth: h, bevelEnabled: false});
+                        const shapes = u.footprint_xy.map(([outline, ...holes]) => {
+                            const vectors = ring => ring.slice(0, -1).map(([x, y]) => new THREE.Vector2(x, y));
+                            const shape = new THREE.Shape(vectors(outline));
+                            shape.holes = holes.map(ring => new THREE.Path(vectors(ring)));
+                            return shape;
+                        });
+                        geo = new THREE.ExtrudeGeometry(shapes, {depth: h, bevelEnabled: false});
                         geo.rotateX(-Math.PI / 2);
                         geo.translate(0, -h / 2, 0);
                         offsetX = 0;

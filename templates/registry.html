@@ -12,8 +12,8 @@
                 <legend class="font-semibold">Draw the unit footprint</legend>
                 <p id="editor-help" class="text-sm text-slate-300">Select a building, then click inside its outline to add ordered vertices. You can also enter coordinates directly in the footprint field.</p>
                 <svg id="footprint-editor" viewBox="0 0 360 240" class="w-full rounded bg-slate-950" aria-label="Building footprint drawing area" aria-describedby="editor-help">
-                    <polygon id="building-outline" fill="#1e293b" stroke="#94a3b8"></polygon>
-                    <polygon id="unit-outline" fill="#38bdf840" stroke="#38bdf8" stroke-width="2"></polygon>
+                    <path fill-rule="evenodd" id="building-outline" fill="#1e293b" stroke="#94a3b8"></path>
+                    <path fill-rule="evenodd" id="unit-outline" fill="#38bdf840" stroke="#38bdf8" stroke-width="2"></path>
                 </svg>
                 <button type="button" id="undo-vertex" class="rounded border border-slate-600 px-3 py-1">Undo vertex</button>
                 <button type="button" id="clear-vertices" class="rounded border border-slate-600 px-3 py-1">Clear</button>
@@ -63,16 +63,23 @@
         return [];
     }
 
-    function draw(ring, polygon) {
-        polygon.setAttribute('points', frame ? ring.map(([lng, lat]) =>
+    function draw(value, polygon) {
+        const rings = Array.isArray(value) ? [value] : value?.type === 'Polygon'
+            ? value.coordinates : value?.type === 'MultiPolygon' ? value.coordinates.flat() : [];
+        const path = frame && Array.isArray(rings) ? rings.filter(ring => Array.isArray(ring) &&
+            ring.length && ring.every(point => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite))
+        ).map(ring => 'M' + ring.map(([lng, lat]) =>
             [180 + (lng - frame.lng) * frame.xScale, 120 - (lat - frame.lat) * frame.yScale].join(',')
-        ).join(' ') : '');
+        ).join(' L') + ' Z').join(' ') : '';
+        polygon.setAttribute('d', path);
     }
 
     function loadBuilding() {
-        const ring = buildings[select.value];
+        const value = buildings[select.value];
+        const ring = Array.isArray(value) ? value : value?.type === 'Polygon'
+            ? value.coordinates.flat() : value?.type === 'MultiPolygon' ? value.coordinates.flat(2) : [];
         frame = null;
-        if (Array.isArray(ring) && ring.length >= 3 && ring.every(point =>
+        if (ring.length >= 3 && ring.every(point =>
             Array.isArray(point) && point.length === 2 && point.every(Number.isFinite)
         )) {
             const east = ring.map(point => point[0]);
@@ -87,8 +94,16 @@
                 frame = {lng: west + width / 2, lat: south + height / 2, xScale: scale * cosine, yScale: scale};
             }
         }
-        draw(Array.isArray(ring) ? ring : [], buildingOutline);
-        draw(readVertices(), unitOutline);
+        draw(value, buildingOutline);
+        drawInput();
+    }
+
+    function drawInput() {
+        try {
+            draw(JSON.parse(input.value), unitOutline);
+        } catch {
+            draw([], unitOutline);
+        }
     }
 
     function writeVertices(ring) {
@@ -98,7 +113,7 @@
     }
 
     editor.addEventListener('click', event => {
-        if (!frame || event.target === editor) return;
+        if (!frame || event.target === editor || input.value.trim().startsWith('{')) return;
         const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(editor.getScreenCTM().inverse());
         const ring = readVertices();
         if (ring.length >= 128) return;
@@ -107,8 +122,8 @@
         writeVertices([...ring, [Number(lng.toFixed(9)), Number(lat.toFixed(9))]]);
     });
     select.addEventListener('change', loadBuilding);
-    input.addEventListener('input', () => draw(readVertices(), unitOutline));
-    document.getElementById('undo-vertex').addEventListener('click', () => writeVertices(readVertices().slice(0, -1)));
+    input.addEventListener('input', drawInput);
+    document.getElementById('undo-vertex').addEventListener('click', () => { if (!input.value.trim().startsWith('{')) writeVertices(readVertices().slice(0, -1)); });
     document.getElementById('clear-vertices').addEventListener('click', () => writeVertices([]));
     const preview = document.getElementById('preview-unit');
     const output = document.getElementById('preview-result');

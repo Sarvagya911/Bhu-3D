@@ -42,3 +42,5 @@ Thumbs.db
 .env
 /staticfiles/
 /db.local.sqlite3*
+
+.venv/

@@ -12,7 +12,7 @@ from django.contrib.auth.decorators import user_passes_test
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from .geometry import AREA_TOLERANCE, area as polygon_area, intersection, project_ring, validate_bounds
+from .geometry import AREA_TOLERANCE, polygon_parts, project_geometry, validate_bounds
 from .models import (
     CadastralZone,
     LandParcel,
@@ -364,12 +364,12 @@ def parcel_builder_view(request):
         try:
             if parcel_input:
                 boundary = json.loads(parcel_input)
-                area = polygon_area(project_ring(boundary, lng, lat))
+                area = project_geometry(boundary, lng, lat).area
             footprint = json.loads(building_input) if building_input else boundary
             if parcel_input or building_input:
-                parcel_ring = project_ring(boundary, lng, lat)
-                building_ring = project_ring(footprint, lng, lat)
-                if polygon_area(building_ring) - polygon_area(intersection(building_ring, parcel_ring)) > AREA_TOLERANCE:
+                parcel_ring = project_geometry(boundary, lng, lat)
+                building_ring = project_geometry(footprint, lng, lat)
+                if building_ring.difference(parcel_ring).area > AREA_TOLERANCE:
                     raise ValidationError('The building footprint extends beyond the parcel.')
                 if units_per_floor:
                     raise ValidationError('Set units per floor to zero when supplying surveyed geometry. Submit measured units through Registry.')
@@ -486,7 +486,7 @@ def parcel_builder_view(request):
 
 def footprint_xy(coordinates, parcel):
     try:
-        return project_ring(coordinates, parcel.centroid_lng, parcel.centroid_lat)
+        return polygon_parts(project_geometry(coordinates, parcel.centroid_lng, parcel.centroid_lat))
     except ValidationError:
         return None
 

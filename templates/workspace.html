@@ -76,9 +76,12 @@
             </div>
             {% endif %}
             <p>Click to add a vertex, drag its map handle, or edit its coordinates below.</p>
+            <label>GeoJSON for holes or multiple parts
+                <textarea id="advanced-footprint" rows="4" placeholder="Optional Polygon or MultiPolygon geometry"></textarea>
+            </label>
             <div id="vertices"></div>
             <button type="button" id="apply-vertices">Apply coordinates</button>
-            <label class="import">Import GeoJSON polygon <input id="import" type="file" accept=".json,.geojson,application/geo+json"></label>
+            <label class="import">Import GeoJSON footprint <input id="import" type="file" accept=".json,.geojson,application/geo+json"></label>
             <div class="actions"><button class="primary">Save boundary</button><button id="cancel-edit" type="button">Cancel</button></div>
             <p id="edit-error" role="alert"></p>
         </form>
