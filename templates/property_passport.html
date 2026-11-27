@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Property passport | Bhu3D{% endblock %}
+{% block extra_head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+@media print {
+    header, footer, #print-passport { display: none !important; }
+    body, article { background: white !important; color: black !important; }
+}
+</style>
+{% endblock %}
+{% block content %}
+<article class="mx-auto my-8 max-w-3xl space-y-5 rounded-lg border border-slate-700 p-6">
+    <h1 class="text-3xl font-bold">Bhu3D property passport</h1>
+    <p>Prototype record. This passport does not confer legal ownership or represent a government-issued certificate.</p>
+    {% if intact %}
+        <p>Approved registration · Record integrity verified · Version {{ snapshot.version }}</p>
+        <dl class="grid grid-cols-2 gap-3">
+            <dt>Proposed identifier</dt><dd class="break-all">{{ snapshot.identifier }}</dd>
+            <dt>Parcel</dt><dd>{{ snapshot.parcel }}</dd>
+            <dt>Building and unit</dt><dd>{{ snapshot.building }} · {{ snapshot.unit }}</dd>
+            <dt>Classification</dt><dd>{{ snapshot.classification }}</dd>
+            <dt>Footprint area</dt><dd>{{ snapshot.area }} m²</dd>
+            <dt>Volume</dt><dd>{{ snapshot.volume }} m³</dd>
+            <dt>Elevation</dt><dd>{{ snapshot.lower }} to {{ snapshot.upper }} m MSL</dd>
+            <dt>Approved</dt><dd>{{ snapshot.approved_at }}</dd>
+        </dl>
+        <details><summary>Registered boundary · {{ snapshot.horizontal_crs }}</summary><p class="break-all">{{ snapshot.footprint }}</p></details>
+        <p class="break-all">SHA-256 {{ digest }}</p>
+        <div class="inline-block bg-white p-2" id="passport-qr" aria-label="Passport verification QR code"></div>
+        <p><a class="underline" href="{{ verification_url }}">Verification link</a></p>
+        <button id="print-passport" class="rounded bg-amber-400 px-4 py-2 text-slate-950" onclick="window.print()">Print or save PDF</button>
+        {{ verification_url|json_script:"passport-url" }}
+    {% else %}
+        <p role="alert">The stored passport failed its integrity check.</p>
+    {% endif %}
+</article>
+{% endblock %}
+{% block extra_scripts %}
+{% if intact %}
+<script>
+if (typeof QRCode === 'function') {
+    const url = JSON.parse(document.getElementById('passport-url').textContent);
+    new QRCode(document.getElementById('passport-qr'), {text: url, width: 128, height: 128});
+}
+</script>
+{% endif %}
+{% endblock %}

@@ -107,6 +107,7 @@
                     <a href="{% url 'spatial_audit' %}" class="px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 {% if request.resolver_match.url_name == 'spatial_audit' %}bg-slate-800 text-amber-400 border border-amber-500/30{% else %}text-slate-300 hover:text-white hover:bg-slate-800/60{% endif %}">
                         <i class="fa-solid fa-triangle-exclamation text-xs text-orange-400"></i> Spatial Audit
                     </a>
+                    <a href="{% url 'registry' %}" class="px-3 py-2 text-sm text-slate-200 hover:text-amber-300">Registry</a>
                     <a href="{% url 'parcel_builder' %}" class="px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 {% if request.resolver_match.url_name == 'parcel_builder' %}bg-slate-800 text-amber-400 border border-amber-500/30{% else %}text-slate-300 hover:text-white hover:bg-slate-800/60{% endif %}">
                         <i class="fa-solid fa-layer-group text-xs"></i> Strata Builder
                     </a>
@@ -146,6 +147,7 @@
             {% if user.is_staff %}
             <a href="{% url 'ulpin_generator' %}" class="px-2.5 py-1.5 rounded bg-slate-800 text-slate-200">Generator</a>
             <a href="{% url 'spatial_audit' %}" class="px-2.5 py-1.5 rounded bg-slate-800 text-slate-200">Spatial Audit</a>
+            <a href="{% url 'registry' %}" class="px-3 py-2 text-sm text-slate-200 hover:text-amber-300">Registry</a>
             <a href="{% url 'parcel_builder' %}" class="px-2.5 py-1.5 rounded bg-slate-800 text-slate-200">Strata Builder</a>
             {% endif %}
         </div>

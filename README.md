@@ -84,14 +84,17 @@ Each volumetric unit receives a cryptographically deterministic 3D ULPIN:
 - Python 3.10+ (Tested on Python 3.14)
 - Django 6.1+
 
-### 2. Run Database Migrations & Seed Data
-```bash
-# Apply database schema
-python manage.py migrate
+### 2. Replicate the demo database and migrate
 
-# Seed realistic 3D Cadastre demo data
-python manage.py seed_cadastre
+Keep the bundled demo database pristine by using an ignored local copy. Do not overwrite an existing local database.
+
+```bash
+test -e db.local.sqlite3 || cp db.sqlite3 db.local.sqlite3
+export DJANGO_DB_PATH="$PWD/db.local.sqlite3"
+python3 manage.py migrate
 ```
+
+Use the same shell for the server so it opens the migrated copy.
 
 ### 3. Launch the Server
 ```bash
@@ -105,6 +108,16 @@ Open **[http://127.0.0.1:8000](http://127.0.0.1:8000)** in your browser!
 - **Password:** `adminpassword123`
 
 ---
+
+## Property registry demo
+
+1. Sign in as a staff user. Create a parcel and building in **Strata Builder** with zero generated units. Use a convex surveyed WGS84 boundary, or leave the boundaries blank to use the sample rectangle.
+2. In **Registry**, select that building, draw a convex unit, and enter its lower and upper elevations relative to the plinth. Click vertices around the perimeter in order.
+3. Review and approve the submitted unit using a staff account with the Django `cadastre.change_registrationapplication` permission. A superuser also has this permission.
+4. Submit another unit whose footprint intersects the first at the same elevation. Review the measured overlap and its red 3D overlay. Reject it with a reason, then submit corrected geometry for approval.
+5. Open the approved property's passport, verify through its QR link, or use the browser's print dialog to save it as a PDF.
+
+The registry works with straight-sided convex extrusions. Coordinates use WGS84 and a parcel-local approximate metric projection. The overlap check uses the recorded mean-sea-level elevations. Legacy units without usable footprints block approval when their elevation ranges overlap. The passport is a prototype record, with a SHA-256 integrity check against the stored snapshot. Its QR needs a server address reachable by the scanning device.
 
 ## 🧪 Automated Test Suite
 

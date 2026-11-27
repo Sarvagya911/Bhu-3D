@@ -495,7 +495,7 @@
 
                 flrUnits.forEach((u, idx) => {
                     // Height and elevation
-                    const h = Math.max(1.8, u.height);
+                    const h = u.footprint_xy ? u.z_max - u.z_min : Math.max(1.8, u.height);
                     const centerY = u.z_min + (h / 2);
 
                     // Grid arrangement of units on floor
@@ -524,7 +524,17 @@
                     }
 
                     // Geometry
-                    const geo = new THREE.BoxGeometry(w, h - 0.15, d);
+                    let geo;
+                    if (u.footprint_xy) {
+                        const shape = new THREE.Shape(u.footprint_xy.map(([east, north]) => new THREE.Vector2(east, north)));
+                        geo = new THREE.ExtrudeGeometry(shape, {depth: h, bevelEnabled: false});
+                        geo.rotateX(-Math.PI / 2);
+                        geo.translate(0, -h / 2, 0);
+                        offsetX = 0;
+                        offsetZ = 0;
+                    } else {
+                        geo = new THREE.BoxGeometry(w, h - 0.15, d);
+                    }
                     
                     // Material
                     const color = getUnitColor(u, currentColorMode);

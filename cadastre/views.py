@@ -1,6 +1,8 @@
 import json
+from math import isfinite
 from django.shortcuts import render, get_object_or_404, redirect
 from django.http import JsonResponse
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Sum, Count, Avg
 from django.contrib import messages
@@ -9,6 +11,7 @@ from django.contrib.auth.decorators import user_passes_test
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
+from .geometry import AREA_TOLERANCE, area as polygon_area, intersection, project_ring
 from .models import (
     CadastralZone,
     LandParcel,
@@ -221,8 +224,9 @@ def bhu_aadhaar_card_view(request, ulpin_3d):
     Official Digital 3D Bhu-Aadhaar Certificate (e-RoR / Record of Rights).
     """
     unit = get_object_or_404(VerticalPropertyUnit.objects.select_related('building__parcel__zone'), ulpin_3d=ulpin_3d)
-    ownerships = unit.ownerships.all()
-    disputes = unit.disputes.all()
+    can_view_private = request.user.is_active and request.user.is_staff
+    ownerships = unit.ownerships.all() if can_view_private else ()
+    disputes = unit.disputes.all() if can_view_private else ()
     parsed_ulpin = parse_3d_ulpin(unit.ulpin_3d)
     
     verification_url = request.build_absolute_uri()
@@ -309,8 +313,6 @@ def public_search_view(request):
             ulpin_3d__icontains=query
         ) | VerticalPropertyUnit.objects.filter(
             unit_number__icontains=query
-        ) | VerticalPropertyUnit.objects.filter(
-            ownerships__owner_name__icontains=query
         )
         units = units.distinct().select_related('building__parcel')[:20]
         
@@ -344,19 +346,31 @@ def parcel_builder_view(request):
         zone_id = request.POST.get('zone_id')
         address = request.POST.get('address')
         land_use = request.POST.get('land_use', 'MIXED_USE')
-        area = float(request.POST.get('total_area_sqm', 3000.0))
-        lat = float(request.POST.get('lat', 28.5355))
-        lng = float(request.POST.get('lng', 77.2410))
-        sanctioned_height = float(request.POST.get('sanctioned_max_height_m', 45.0))
-        sanctioned_far = float(request.POST.get('sanctioned_far', 3.0))
-        
-        # Structure specs
-        building_name = request.POST.get('building_name', 'Bhu Heights')
-        floors = int(request.POST.get('floors_above_ground', 5))
-        basements = int(request.POST.get('basement_levels', 1))
-        floor_height = float(request.POST.get('floor_height_m', 3.3))
-        units_per_floor = int(request.POST.get('units_per_floor', 4))
-        
+        building_name = request.POST.get('building_name', 'Bhu Heights').strip()
+        try:
+            area = float(request.POST.get('total_area_sqm', 3000.0))
+            lat = float(request.POST.get('lat', 28.5355))
+            lng = float(request.POST.get('lng', 77.2410))
+            sanctioned_height = float(request.POST.get('sanctioned_max_height_m', 45.0))
+            sanctioned_far = float(request.POST.get('sanctioned_far', 3.0))
+            floor_height = float(request.POST.get('floor_height_m', 3.3))
+            ground_elevation = float(request.POST.get('ground_elevation_msl', 215.0))
+            floors = int(request.POST.get('floors_above_ground', 5))
+            basements = int(request.POST.get('basement_levels', 1))
+            units_per_floor = int(request.POST.get('units_per_floor', 4))
+            if not (
+                -90 < lat < 90 and -180 < lng < 180
+                and all(isfinite(value) and value > 0 for value in (area, sanctioned_height, sanctioned_far, floor_height))
+                and isfinite(ground_elevation) and 1 <= floors <= 50 and 0 <= basements <= 4
+                and 0 <= units_per_floor <= 10 and 0 < len(building_name) <= 128
+                and khasra and len(khasra) <= 64 and address and len(address) <= 255
+                and land_use in dict(LandParcel.LAND_USE_CHOICES)
+            ):
+                raise ValueError
+        except ValueError:
+            messages.error(request, 'Check the coordinate, height, area and floor limits, and complete all required fields.')
+            return render(request, 'parcel_builder.html', {'zones': zones}, status=400)
+
         zone = get_object_or_404(CadastralZone, id=zone_id)
         
         # Generate 2D ULPIN
@@ -370,6 +384,30 @@ def parcel_builder_view(request):
             [lng - 0.0005, lat - 0.0005]
         ]
         
+        parcel_input = request.POST.get('parcel_boundary', '').strip()
+        building_input = request.POST.get('building_boundary', '').strip()
+        try:
+            if parcel_input:
+                boundary = json.loads(parcel_input)
+                area = polygon_area(project_ring(boundary, lng, lat))
+            footprint = json.loads(building_input) if building_input else boundary
+            if parcel_input or building_input:
+                parcel_ring = project_ring(boundary, lng, lat)
+                building_ring = project_ring(footprint, lng, lat)
+                if polygon_area(building_ring) - polygon_area(intersection(building_ring, parcel_ring)) > AREA_TOLERANCE:
+                    raise ValidationError('The building footprint extends beyond the parcel.')
+                if units_per_floor:
+                    raise ValidationError('Set units per floor to zero when supplying surveyed geometry. Submit measured units through Registry.')
+        except ValueError:
+            messages.error(request, 'Boundary fields must contain JSON coordinate arrays.')
+            return render(request, 'parcel_builder.html', {'zones': zones}, status=400)
+        except ValidationError as error:
+            messages.error(request, error.messages[0])
+            return render(request, 'parcel_builder.html', {'zones': zones}, status=400)
+        if LandParcel.objects.filter(ulpin_2d=ulpin_2d).exists():
+            messages.error(request, 'A parcel already exists for this survey reference and centroid.')
+            return render(request, 'parcel_builder.html', {'zones': zones}, status=400)
+
         parcel = LandParcel.objects.create(
             ulpin_2d=ulpin_2d,
             khasra_survey_no=khasra,
@@ -388,14 +426,18 @@ def parcel_builder_view(request):
             parcel=parcel,
             name=building_name,
             structure_type='HIGH_RISE_RESIDENTIAL',
-            footprint_geojson=json.dumps(boundary),
-            ground_elevation_msl=215.0,
+            footprint_geojson=json.dumps(footprint),
+            ground_elevation_msl=ground_elevation,
             total_floors_above_ground=floors,
             basement_levels=basements,
             total_height_m=round(floors * floor_height, 2),
             sanction_order_no=f"SANC/2026/{parcel.id}",
-            occupancy_certificate_status='APPROVED'
+            occupancy_certificate_status='APPROVED' if units_per_floor else 'PENDING'
         )
+
+        if not units_per_floor:
+            messages.success(request, 'Parcel and building saved. Submit measured units through the registry.')
+            return redirect('registry')
         
         # Automatically generate units across basements and floors
         total_created = 0
@@ -467,18 +509,30 @@ def parcel_builder_view(request):
 # REST API Endpoints for Three.js & Client Integrations
 # -----------------------------------------------------------------------------
 
+def unit_footprint_xy(unit, parcel):
+    try:
+        return project_ring(json.loads(unit.unit_footprint_geojson or 'null'),
+                            parcel.centroid_lng, parcel.centroid_lat)
+    except (ValueError, ValidationError):
+        return None
+
+
 def api_parcel_3d_data(request, parcel_id):
     """
     Returns 3D meshes and volumetric coordinates for Three.js rendering.
     """
-    parcel = get_object_or_404(LandParcel.objects.prefetch_related('buildings__units__ownerships', 'buildings__units__disputes'), id=parcel_id)
-    
+    can_view_private = request.user.is_active and request.user.is_staff
+    related = ['buildings__units']
+    if can_view_private:
+        related.extend(['buildings__units__ownerships', 'buildings__units__disputes'])
+    parcel = get_object_or_404(LandParcel.objects.prefetch_related(*related), id=parcel_id)
+
     buildings_data = []
     for bldg in parcel.buildings.all():
         units_data = []
         for u in bldg.units.all():
-            owner = u.ownerships.first()
-            dispute = u.disputes.first()
+            owner = u.ownerships.first() if can_view_private else None
+            dispute = u.disputes.first() if can_view_private else None
             units_data.append({
                 'id': u.id,
                 'ulpin_3d': u.ulpin_3d,
@@ -492,6 +546,7 @@ def api_parcel_3d_data(request, parcel_id):
                 'z_min': u.z_min_meters,
                 'z_max': u.z_max_meters,
                 'height': u.height_meters,
+                'footprint_xy': unit_footprint_xy(u, parcel),
                 'carpet_area': u.carpet_area_sqm,
                 'built_up_area': u.built_up_area_sqm,
                 'volume_m3': u.volume_cubic_meters,
@@ -499,7 +554,7 @@ def api_parcel_3d_data(request, parcel_id):
                 'status': u.status,
                 'tax_status': u.property_tax_status,
                 'valuation_inr': float(u.market_valuation_inr),
-                'owner_name': owner.owner_name if owner else 'Government / Common Asset',
+                'owner_name': owner.owner_name if owner else 'Unavailable',
                 'owner_masked_id': owner.identity_masked if owner else 'N/A',
                 'has_dispute': bool(dispute),
                 'dispute_summary': f"{dispute.get_dispute_type_display()}: {dispute.description[:60]}..." if dispute else None,

@@ -1,0 +1,96 @@
+from django import forms
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import IntegrityError, OperationalError
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_http_methods
+
+from .models import RegistrationApplication
+from .registration import digest, inspect, review
+from .views import officer_required
+
+
+class ApplicationForm(forms.ModelForm):
+    floor_number = forms.IntegerField(min_value=-99, max_value=99)
+    lower = forms.FloatField(min_value=-999, max_value=999, help_text='Metres relative to building plinth.')
+    upper = forms.FloatField(min_value=-999, max_value=999, help_text='Metres relative to building plinth.')
+
+    class Meta:
+        model = RegistrationApplication
+        fields = ('building', 'unit_number', 'floor_number', 'unit_type', 'footprint', 'lower', 'upper')
+        widgets = {'footprint': forms.Textarea(attrs={'rows': 4})}
+        help_texts = {'footprint': 'Convex WGS84 ring as JSON pairs [longitude, latitude].'}
+
+
+@officer_required
+@require_http_methods(['GET', 'POST'])
+def registry(request):
+    form = ApplicationForm(request.POST if request.method == 'POST' else None)
+    if request.method == 'POST' and form.is_valid():
+        application = form.save(commit=False)
+        application.submitted_by = request.user
+        try:
+            inspect(application)
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            application.save()
+            return redirect('registration_detail', reference=application.reference)
+    applications = RegistrationApplication.objects.select_related('building').order_by('-submitted_at')
+    if not request.user.has_perm('cadastre.change_registrationapplication'):
+        applications = applications.filter(submitted_by=request.user)
+    footprints = {building.pk: building.footprint_coords for building in form.fields['building'].queryset}
+    return render(request, 'registry.html', {
+        'form': form, 'applications': applications[:100], 'footprints': footprints,
+    })
+
+
+@officer_required
+@require_http_methods(['GET', 'POST'])
+def detail(request, reference):
+    application = get_object_or_404(
+        RegistrationApplication.objects.select_related('building__parcel'), reference=reference,
+    )
+    can_review = request.user.has_perm('cadastre.change_registrationapplication')
+    if not can_review and application.submitted_by_id != request.user.pk:
+        raise PermissionDenied
+    error = None
+    if request.method == 'POST':
+        if not can_review:
+            raise PermissionDenied
+        action = request.POST.get('action')
+        note = request.POST.get('note', '').strip()
+        if action not in {'approve', 'reject'} or len(note) > 2000 or (action == 'reject' and not note):
+            error = 'Choose an action and provide a reason for rejection. Limit notes to 2,000 characters.'
+        else:
+            try:
+                review(application, request.user, action == 'approve', note)
+            except ValidationError as exc:
+                error = exc.messages[0]
+            except IntegrityError:
+                error = 'The registration conflicts with an existing record.'
+            except OperationalError as exc:
+                if 'locked' not in str(exc).lower():
+                    raise
+                error = 'Another registration is being reviewed. Retry this action.'
+            else:
+                return redirect('registration_detail', reference=reference)
+    evidence = None
+    try:
+        evidence = inspect(application)
+    except ValidationError as exc:
+        error = error or exc.messages[0]
+    return render(request, 'registration_detail.html', {
+        'application': application, 'evidence': evidence, 'error': error, 'can_review': can_review,
+    })
+
+
+@require_http_methods(['GET'])
+def passport(request, reference):
+    application = get_object_or_404(
+        RegistrationApplication, reference=reference, state=RegistrationApplication.State.APPROVED,
+    )
+    return render(request, 'property_passport.html', {
+        'snapshot': application.passport, 'digest': application.passport_digest,
+        'intact': digest(application.passport) == application.passport_digest,
+        'verification_url': request.build_absolute_uri(request.path),
+    })

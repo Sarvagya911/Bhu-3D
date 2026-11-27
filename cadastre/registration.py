@@ -1,0 +1,109 @@
+import hashlib
+import json
+
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.db.models import F
+from django.utils import timezone
+
+from .geometry import AREA_TOLERANCE, area, intersection, overlap, project_ring, validate_bounds
+from .models import LandParcel, RegistrationApplication, VerticalPropertyUnit
+from .ulpin_engine import determine_strata_code, generate_3d_ulpin
+
+
+def inspect(application):
+    building = application.building
+    parcel = building.parcel
+
+    def project(ring):
+        return project_ring(ring, parcel.centroid_lng, parcel.centroid_lat)
+
+    ring = project(application.footprint)
+    validate_bounds(application.lower, application.upper)
+    footprint_area = area(ring)
+    for boundary, label in ((parcel.boundary_coords, 'parcel'), (building.footprint_coords, 'building')):
+        if footprint_area - area(intersection(ring, project(boundary))) > AREA_TOLERANCE:
+            raise ValidationError(f'The unit extends beyond the {label} boundary.')
+    if application.upper > min(building.total_height_m, parcel.sanctioned_max_height_m):
+        raise ValidationError('The unit exceeds the recorded height limit.')
+    lower = building.ground_elevation_msl + application.lower
+    upper = building.ground_elevation_msl + application.upper
+    units = VerticalPropertyUnit.objects.filter(building__parcel=parcel).exclude(
+        pk=application.unit_id
+    ).select_related('building')
+    conflicts = []
+    missing = 0
+    for unit in units:
+        origin = unit.building.ground_elevation_msl
+        bottom = unit.z_min_msl if unit.z_min_msl is not None else origin + unit.z_min_meters
+        top = unit.z_max_msl if unit.z_max_msl is not None else origin + unit.z_max_meters
+        if top <= lower or bottom >= upper:
+            continue
+        try:
+            other = project(json.loads(unit.unit_footprint_geojson or 'null'))
+        except (ValueError, ValidationError):
+            missing += 1
+            continue
+        conflict = overlap(ring, lower, upper, other, bottom, top)
+        if conflict:
+            conflict['unit'] = unit.ulpin_3d
+            conflicts.append(conflict)
+    return {'ring': ring, 'bottom': lower, 'top': upper, 'area': footprint_area,
+            'conflicts': conflicts, 'missing': missing}
+
+
+def digest(snapshot):
+    return hashlib.sha256(json.dumps(snapshot, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+@transaction.atomic
+def review(application, user, approve, note):
+    # Serialize approvals for the same parcel before checking for conflicts.
+    LandParcel.objects.filter(pk=application.building.parcel_id).update(
+        total_area_sqm=F('total_area_sqm')
+    )
+    application.refresh_from_db()
+    if application.state != RegistrationApplication.State.PENDING:
+        raise ValidationError('This application has already been reviewed.')
+    application.reviewed_by = user
+    application.reviewed_at = timezone.now()
+    application.review_note = note
+    if approve:
+        evidence = inspect(application)
+        if evidence['conflicts'] or evidence['missing']:
+            raise ValidationError('Resolve overlaps and missing legacy footprints before approval.')
+        building = application.building
+        if building.units.filter(unit_number__iexact=application.unit_number).exists():
+            raise ValidationError('This building already contains a unit with that number.')
+        identifier = generate_3d_ulpin(
+            building.parcel.ulpin_2d, application.floor_number, 'R' + application.reference.hex[:5],
+            application.lower, application.upper, application.unit_type,
+        )
+        if VerticalPropertyUnit.objects.filter(ulpin_3d=identifier).exists():
+            raise ValidationError('The generated identifier is already in use. Submit a new application.')
+        unit = VerticalPropertyUnit.objects.create(
+            building=building, ulpin_3d=identifier, unit_number=application.unit_number,
+            floor_number=application.floor_number, floor_name=f'Floor {application.floor_number}',
+            strata_type=determine_strata_code(application.floor_number, application.unit_type),
+            unit_type=application.unit_type, z_min_meters=application.lower, z_max_meters=application.upper,
+            z_min_msl=evidence['bottom'], z_max_msl=evidence['top'],
+            carpet_area_sqm=evidence['area'], built_up_area_sqm=evidence['area'],
+            volume_cubic_meters=evidence['area'] * (application.upper - application.lower),
+            unit_footprint_geojson=json.dumps(application.footprint),
+        )
+        application.unit = unit
+        application.state = RegistrationApplication.State.APPROVED
+        application.passport = {
+            'reference': str(application.reference), 'identifier': identifier, 'version': 1,
+            'building': building.name, 'parcel': building.parcel.ulpin_2d, 'unit': unit.unit_number,
+            'classification': unit.get_unit_type_display(), 'footprint': application.footprint,
+            'horizontal_crs': 'EPSG:4326', 'vertical_datum': 'Recorded mean sea level',
+            'lower': unit.z_min_msl, 'upper': unit.z_max_msl,
+            'area': round(evidence['area'], 3), 'volume': round(unit.volume_cubic_meters, 3),
+            'submitted_at': application.submitted_at.isoformat(),
+            'approved_at': application.reviewed_at.isoformat(),
+        }
+        application.passport_digest = digest(application.passport)
+    else:
+        application.state = RegistrationApplication.State.REJECTED
+    application.save()

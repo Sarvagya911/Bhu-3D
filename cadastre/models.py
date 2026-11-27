@@ -1,3 +1,6 @@
+from uuid import uuid4
+
+from django.conf import settings
 from django.db import models
 from django.utils import timezone
 import json
@@ -297,3 +300,28 @@ class SpatialEncroachmentLog(models.Model):
 
     def __str__(self):
         return f"{self.conflict_type} ({self.severity}) in {self.building.name}"
+
+
+class RegistrationApplication(models.Model):
+    class State(models.TextChoices):
+        PENDING = 'PENDING', 'Pending review'
+        APPROVED = 'APPROVED', 'Approved'
+        REJECTED = 'REJECTED', 'Rejected'
+
+    reference = models.UUIDField(default=uuid4, unique=True, editable=False)
+    building = models.ForeignKey(BuildingStructure, on_delete=models.PROTECT, related_name='applications')
+    unit = models.OneToOneField(VerticalPropertyUnit, null=True, blank=True, on_delete=models.PROTECT)
+    submitted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name='+')
+    unit_number = models.CharField(max_length=32)
+    floor_number = models.IntegerField()
+    unit_type = models.CharField(max_length=32, choices=VerticalPropertyUnit.UNIT_TYPE_CHOICES)
+    footprint = models.JSONField()
+    lower = models.FloatField()
+    upper = models.FloatField()
+    state = models.CharField(max_length=8, choices=State.choices, default=State.PENDING)
+    review_note = models.TextField(blank=True)
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True)
+    passport = models.JSONField(default=dict, blank=True)
+    passport_digest = models.CharField(max_length=64, blank=True)

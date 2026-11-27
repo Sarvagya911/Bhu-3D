@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Property Registry | Bhu3D{% endblock %}
+{% block content %}
+<section class="mx-auto max-w-5xl space-y-6 px-4 py-8">
+    <h1 class="text-3xl font-bold">Property registry</h1>
+    <div class="grid gap-8 md:grid-cols-2">
+        <form method="post" class="space-y-4 rounded-lg border border-slate-700 p-5 [&_input]:bg-slate-900 [&_select]:bg-slate-900 [&_textarea]:bg-slate-900 [&_textarea]:w-full">
+            {% csrf_token %}
+            <h2 class="text-xl font-semibold">Submit a unit for review</h2>
+            {{ form.as_div }}
+            <fieldset class="space-y-2">
+                <legend class="font-semibold">Draw the unit footprint</legend>
+                <p id="editor-help" class="text-sm text-slate-300">Select a building, then click inside its outline to add ordered vertices. You can also enter coordinates directly in the footprint field.</p>
+                <svg id="footprint-editor" viewBox="0 0 360 240" class="w-full rounded bg-slate-950" aria-label="Building footprint drawing area" aria-describedby="editor-help">
+                    <polygon id="building-outline" fill="#1e293b" stroke="#94a3b8"></polygon>
+                    <polygon id="unit-outline" fill="#38bdf840" stroke="#38bdf8" stroke-width="2"></polygon>
+                </svg>
+                <button type="button" id="undo-vertex" class="rounded border border-slate-600 px-3 py-1">Undo vertex</button>
+                <button type="button" id="clear-vertices" class="rounded border border-slate-600 px-3 py-1">Clear</button>
+            </fieldset>
+            <button class="rounded bg-amber-400 px-4 py-2 font-semibold text-slate-950">Submit application</button>
+        </form>
+        <section>
+            <h2 class="mb-4 text-xl font-semibold">Applications</h2>
+            <ul class="divide-y divide-slate-700">
+            {% for application in applications %}
+                <li class="py-3">
+                    <a class="text-amber-300 underline" href="{% url 'registration_detail' application.reference %}">{{ application.building.name }} · {{ application.unit_number }}</a>
+                    <span class="block text-sm text-slate-300">{{ application.get_state_display }} · {{ application.submitted_at|date:"j M Y" }}</span>
+                </li>
+            {% empty %}
+                <li class="text-slate-300">No applications yet.</li>
+            {% endfor %}
+            </ul>
+        </section>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+{{ footprints|json_script:"building-footprints" }}
+<script>
+(() => {
+    const buildings = JSON.parse(document.getElementById('building-footprints').textContent);
+    const select = document.getElementById('id_building');
+    const input = document.getElementById('id_footprint');
+    const editor = document.getElementById('footprint-editor');
+    const buildingOutline = document.getElementById('building-outline');
+    const unitOutline = document.getElementById('unit-outline');
+    let frame;
+
+    function readVertices() {
+        try {
+            const ring = JSON.parse(input.value);
+            if (Array.isArray(ring) && ring.every(point =>
+                Array.isArray(point) && point.length === 2 && point.every(Number.isFinite)
+            )) return ring;
+        } catch {
+            // A partially typed JSON ring can be completed in the text field.
+        }
+        return [];
+    }
+
+    function draw(ring, polygon) {
+        polygon.setAttribute('points', frame ? ring.map(([lng, lat]) =>
+            [180 + (lng - frame.lng) * frame.xScale, 120 - (lat - frame.lat) * frame.yScale].join(',')
+        ).join(' ') : '');
+    }
+
+    function loadBuilding() {
+        const ring = buildings[select.value];
+        frame = null;
+        if (Array.isArray(ring) && ring.length >= 3 && ring.every(point =>
+            Array.isArray(point) && point.length === 2 && point.every(Number.isFinite)
+        )) {
+            const east = ring.map(point => point[0]);
+            const north = ring.map(point => point[1]);
+            const west = Math.min(...east);
+            const south = Math.min(...north);
+            const width = Math.max(...east) - west;
+            const height = Math.max(...north) - south;
+            const cosine = Math.cos(south * Math.PI / 180);
+            const scale = Math.min(320 / (width * cosine), 200 / height);
+            if (width > 0 && height > 0) {
+                frame = {lng: west + width / 2, lat: south + height / 2, xScale: scale * cosine, yScale: scale};
+            }
+        }
+        draw(Array.isArray(ring) ? ring : [], buildingOutline);
+        draw(readVertices(), unitOutline);
+    }
+
+    function writeVertices(ring) {
+        input.value = ring.length ? JSON.stringify(ring) : '';
+        draw(ring, unitOutline);
+    }
+
+    editor.addEventListener('click', event => {
+        if (!frame || event.target === editor) return;
+        const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(editor.getScreenCTM().inverse());
+        const ring = readVertices();
+        if (ring.length >= 128) return;
+        const lng = frame.lng + (point.x - 180) / frame.xScale;
+        const lat = frame.lat - (point.y - 120) / frame.yScale;
+        writeVertices([...ring, [Number(lng.toFixed(9)), Number(lat.toFixed(9))]]);
+    });
+    select.addEventListener('change', loadBuilding);
+    input.addEventListener('input', () => draw(readVertices(), unitOutline));
+    document.getElementById('undo-vertex').addEventListener('click', () => writeVertices(readVertices().slice(0, -1)));
+    document.getElementById('clear-vertices').addEventListener('click', () => writeVertices([]));
+    loadBuilding();
+})();
+</script>
+{% endblock %}

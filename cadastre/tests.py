@@ -141,6 +141,9 @@ class CadastreViewTests(TestCase):
         response = self.client.get(reverse('bhu_aadhaar_card', kwargs={'ulpin_3d': self.unit.ulpin_3d}))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, self.unit.ulpin_3d)
+        self.assertNotContains(response, "Vikram Seth")
+        self.client.force_login(self.officer)
+        response = self.client.get(reverse('bhu_aadhaar_card', kwargs={'ulpin_3d': self.unit.ulpin_3d}))
         self.assertContains(response, "Vikram Seth")
         self.assertContains(response, "DIGITAL 3D BHU-AADHAAR PROPERTY CERTIFICATE")
 

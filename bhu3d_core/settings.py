@@ -83,10 +83,13 @@ WSGI_APPLICATION = 'bhu3d_core.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
+LOCAL_DATABASE = BASE_DIR / 'db.local.sqlite3'
+DEFAULT_DATABASE = LOCAL_DATABASE if LOCAL_DATABASE.exists() else BASE_DIR / 'db.sqlite3'
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': environ.get('DJANGO_DB_PATH') or DEFAULT_DATABASE,
     }
 }
 
