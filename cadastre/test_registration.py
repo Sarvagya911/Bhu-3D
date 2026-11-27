@@ -268,3 +268,22 @@ class RegistryWorkflowTests(TestCase):
         path = self.submit('L-shaped', footprint)
         self.client.force_login(self.reviewer)
         self.assertEqual(self.client.post(path, {'action': 'approve'}).status_code, 302)
+
+    def test_composite_registration_passport_and_3d_export(self):
+        from .test_volumes import composite
+
+        lower = rectangle(77.0001, 28.0001, 0.0004, 0.0004)
+        upper = rectangle(77.0001, 28.0001, 0.0002, 0.0002)
+        shape = composite((-6, -3, lower), (-3, -1, upper))
+        path = self.submit('Stepped', shape)
+        self.client.force_login(self.reviewer)
+        self.assertEqual(self.client.post(path, {'action': 'approve'}).status_code, 302)
+        application = RegistrationApplication.objects.get(unit_number='Stepped')
+        self.assertGreater(application.unit.volume_cubic_meters, 0)
+        self.assertLess(application.unit.volume_cubic_meters, application.unit.built_up_area_sqm * 5)
+        self.assertEqual(application.passport['footprint'], json.loads(json.dumps(shape)))
+        result = self.client.get(reverse('api_parcel_3d_data', args=[self.building.parcel_id]))
+        unit = result.json()['buildings'][0]['units'][0]
+        self.assertEqual([(part['bottom'], part['top']) for part in unit['sections_xy']], [(-6, -3), (-3, -1)])
+        result = self.client.get(reverse('export_parcel_geojson', args=[self.building.parcel_id]))
+        self.assertContains(result, 'volume_components')

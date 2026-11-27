@@ -11,6 +11,7 @@ from django.views.decorators.http import require_http_methods, require_safe
 
 from .geometry import AREA_TOLERANCE, geographic_geometry, geojson_geometry, project_geometry
 from .models import BuildingRevision, BuildingStructure, CadastralZone, LandParcel, ParcelRevision
+from .volumes import component_inputs, horizontal_footprint, is_composite
 from .ulpin_engine import generate_2d_base_ulpin
 
 
@@ -73,10 +74,18 @@ def parcel_data(parcel):
                 ring = json.loads(unit.unit_footprint_geojson or 'null')
             except ValueError:
                 continue
-            features.append(feature('unit', unit.pk, ring, name=unit.unit_number, parcel=parcel.pk,
+            composite = is_composite(ring)
+            try:
+                geometry = horizontal_footprint(ring, unit.z_min_meters, unit.z_max_meters) if composite else None
+            except ValidationError:
+                continue
+            entry = feature('unit', unit.pk, ring if not composite else unit.building.footprint_coords, name=unit.unit_number, parcel=parcel.pk,
                                     status=unit.status, floor=unit.floor_number, building=building.pk, base=offset + unit.z_min_meters,
                                     top=offset + unit.z_max_meters, reference=unit.ulpin_3d,
-                                    lower_msl=unit.z_min_msl, upper_msl=unit.z_max_msl))
+                                    lower_msl=unit.z_min_msl, upper_msl=unit.z_max_msl, composite=composite)
+            if entry and composite:
+                entry['geometry'] = geometry
+            features.append(entry)
     history = [{'version': item.version, 'date': item.recorded_at.isoformat(), **item.snapshot}
                for item in parcel.revisions.all()]
     return {'id': parcel.pk, 'name': parcel.address, 'reference': parcel.ulpin_2d, **snapshot(parcel),
@@ -145,7 +154,8 @@ def save_geometry(payload, user, parcel_id):
                         ring = json.loads(unit.unit_footprint_geojson)
                     except ValueError as error:
                         raise ValidationError('Resolve invalid stored unit geometry before changing this boundary.') from error
-                    check_containment(ring, metric, center, 'The boundary must contain every measured unit.')
+                    for _, _, footprint in component_inputs(ring, unit.z_min_meters, unit.z_max_meters):
+                        check_containment(footprint, metric, center, 'The boundary must contain every measured unit.')
         if version == 0:
             ParcelRevision.objects.create(parcel=parcel, version=1, snapshot=snapshot(parcel))
             version = 1
@@ -247,7 +257,8 @@ def save_building(parcel_id, payload, user):
                 ring = json.loads(unit.unit_footprint_geojson or 'null')
             except ValueError:
                 ring = None
-            check_containment(ring, metric, center, 'Every existing unit needs a valid footprint inside the edited building.')
+            for _, _, footprint in component_inputs(ring, unit.z_min_meters, unit.z_max_meters):
+                check_containment(footprint, metric, center, 'Every existing unit needs a valid footprint inside the edited building.')
         if not previous:
             BuildingRevision.objects.create(building=building, version=1, snapshot=building_snapshot(building))
             version = 1

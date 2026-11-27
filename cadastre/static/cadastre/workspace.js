@@ -92,7 +92,10 @@ function showResults(results) {
     if (!results.length) make('li', 'No matching parcels', list);
 }
 
+let inspectedFeature;
+
 function showInspector(feature) {
+    inspectedFeature = feature;
     const panel = byId('inspection');
     panel.replaceChildren();
     if (!selected) {
@@ -113,6 +116,7 @@ function showInspector(feature) {
         make('dt', key, details);
         make('dd', value, details);
     }
+    if (item?.composite) make('p', 'Open the property studio to see elevation-specific sections.', panel);
     link(panel, 'Open property studio', selected.studio + (item?.kind === 'unit' ? `&unit_id=${item.id}` : ''));
     link(panel, 'Download GeoJSON', selected.export);
     if (item) {
@@ -229,7 +233,7 @@ async function setupMap() {
     const kind = value => ['==', ['get', 'kind'], value];
     const unitColor = ['match', ['get', 'status'], 'DISPUTED', '#ed7768', 'MORTGAGED', '#efbe67', 'GOVERNMENT', '#819eef', '#39cfa5'];
     const extrude = (name, color, opacity) => ({
-        id: name + '-3d', type: 'fill-extrusion', source: 'details', filter: kind(name), layout: {visibility: 'none'},
+        id: name + '-3d', type: 'fill-extrusion', source: 'details', filter: name === 'unit' ? ['all', kind(name), ['!=', ['get', 'composite'], true]] : kind(name), layout: {visibility: 'none'},
         paint: {'fill-extrusion-color': color, 'fill-extrusion-opacity': opacity,
             'fill-extrusion-base': ['max', 0, ['get','base']], 'fill-extrusion-height': ['max', 0, ['get','top']]},
     });
@@ -263,7 +267,7 @@ async function setupMap() {
         mapReady = true;
         setTheme(document.documentElement.dataset.theme);
         source('parcels', parcels.map(parcel => parcel.feature).filter(Boolean));
-        if (selected) { source('details', selected.features); showInspector(); }
+        if (selected) { source('details', selected.features); showInspector(inspectedFeature); }
         for (const id of ['mode', 'measure', 'draw']) if (byId(id)) byId(id).disabled = false;
         if (selected && byId('edit')) byId('edit').disabled = false;
         if (byId('basemap').value !== 'none') status('');

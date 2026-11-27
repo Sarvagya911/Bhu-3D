@@ -7,6 +7,7 @@ from django.views.decorators.http import require_safe
 
 from .geometry import geojson_geometry
 from .models import LandParcel
+from .volumes import horizontal_footprint, is_composite
 
 
 @require_safe
@@ -15,10 +16,10 @@ def export_parcel(request, parcel_id):
     features = []
     skipped = 0
 
-    def append(kind, key, coordinates, properties):
+    def append(kind, key, coordinates, properties, elevation=None):
         nonlocal skipped
         try:
-            geometry = geojson_geometry(coordinates)
+            geometry = (horizontal_footprint(coordinates, *elevation) if elevation else geojson_geometry(coordinates))
         except ValidationError:
             skipped += 1
             return
@@ -40,7 +41,8 @@ def export_parcel(request, parcel_id):
                 'identifier': unit.ulpin_3d,
                 'lower_msl_m': unit.z_min_msl,
                 'upper_msl_m': unit.z_max_msl,
-            })
+                **({'volume_components': ring['components']} if is_composite(ring) else {}),
+            }, elevation=(unit.z_min_meters, unit.z_max_meters) if is_composite(ring) else None)
 
     response = JsonResponse(
         {'type': 'FeatureCollection', 'features': features, 'skipped_geometries': skipped},

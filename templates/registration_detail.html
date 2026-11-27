@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Registration review | Bhu3D{% endblock %}
 {% block content %}
 <section class="mx-auto max-w-5xl space-y-5 px-4 py-8">
@@ -16,12 +17,12 @@
             {% if evidence.missing %}<p class="text-amber-300">{{ evidence.missing }} unit{{ evidence.missing|pluralize }} at this elevation cannot be checked because their footprints are missing or invalid.</p>{% endif %}
             <ul class="space-y-2">
                 {% for conflict in evidence.conflicts %}
-                <li class="text-rose-300">{{ conflict.unit }} overlaps {{ conflict.area|floatformat:2 }} m² horizontally and {{ conflict.volume|floatformat:2 }} m³ in volume.</li>
+                <li class="text-rose-300">{{ conflict.unit }} overlaps {{ conflict.area|floatformat:2 }} m² projected overlap and {{ conflict.volume|floatformat:2 }} m³ in volume. Exclusive volume conflict · blocks approval.</li>
                 {% empty %}
                 <li>No overlap found among units with usable geometry.</li>
                 {% endfor %}
             </ul>
-            <p class="text-sm text-slate-300">Blue shows the proposed footprint. Red shows intersecting volumes.</p>
+            <p class="text-sm text-slate-300">Blue shows the proposed volume. Red shows intersecting volumes.</p>
         </section>
     </div>
     {{ evidence|json_script:"spatial-evidence" }}
@@ -74,52 +75,11 @@
 {% block extra_scripts %}
 {% if evidence %}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="{% static 'cadastre/volume-preview.js' %}"></script>
 <script>
-(() => {
-    const container = document.getElementById('conflict-preview');
-    try {
-        const evidence = JSON.parse(document.getElementById('spatial-evidence').textContent);
-        const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x0f172a);
-        const group = new THREE.Group();
-        scene.add(group);
-
-        function prism(polygons, bottom, top, color, opacity) {
-            const shapes = polygons.map(([outline, ...holes]) => {
-                const vectors = ring => ring.slice(0, -1).map(([x, y]) => new THREE.Vector2(x, y));
-                const shape = new THREE.Shape(vectors(outline));
-                shape.holes = holes.map(ring => new THREE.Path(vectors(ring)));
-                return shape;
-            });
-            const geometry = new THREE.ExtrudeGeometry(shapes, {depth: top - bottom, bevelEnabled: false});
-            geometry.rotateX(-Math.PI / 2);
-            const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({color, transparent: true, opacity, depthWrite: false}));
-            mesh.position.y = bottom - evidence.bottom;
-            mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry), new THREE.LineBasicMaterial({color})));
-            group.add(mesh);
-        }
-
-        prism(evidence.polygons, evidence.bottom, evidence.top, 0x38bdf8, 0.16);
-        evidence.conflicts.forEach(conflict => prism(conflict.polygons, conflict.bottom, conflict.top, 0xfb7185, 0.65));
-        const bounds = new THREE.Box3().setFromObject(group);
-        const center = bounds.getCenter(new THREE.Vector3());
-        const radius = bounds.getBoundingSphere(new THREE.Sphere()).radius;
-        const camera = new THREE.PerspectiveCamera(42, 1, radius / 100, radius * 20);
-        const renderer = new THREE.WebGLRenderer({antialias: true});
-        container.append(renderer.domElement);
-        const render = () => {
-            camera.aspect = container.clientWidth / container.clientHeight;
-            camera.updateProjectionMatrix();
-            camera.position.copy(center).addScaledVector(new THREE.Vector3(1, 0.85, 1.25), radius * Math.max(2, 2 / camera.aspect));
-            camera.lookAt(center);
-            renderer.setSize(container.clientWidth, container.clientHeight);
-            renderer.render(scene, camera);
-        };
-        new ResizeObserver(render).observe(container);
-    } catch {
-        container.textContent = '3D preview unavailable. Spatial measurements are listed alongside it.';
-    }
-})();
+renderVolumePreview(document.getElementById('conflict-preview'),
+                    JSON.parse(document.getElementById('spatial-evidence').textContent));
 </script>
 {% endif %}
 {% endblock %}

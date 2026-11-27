@@ -7,6 +7,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <!-- OrbitControls CDN -->
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
 <!-- GSAP for smooth camera animations -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
 <style>
@@ -167,6 +168,9 @@
                 <label class="block text-xs"><input id="sectionEnabled" type="checkbox" onchange="applyStudioDisplay()"> Horizontal section</label>
                 <label for="sectionHeight" class="block text-xs">Section height (m)</label>
                 <input id="sectionHeight" type="number" step="0.1" value="5" oninput="applyStudioDisplay()" class="w-full bg-slate-950 border border-slate-700 p-1 rounded">
+                <label class="block text-xs"><input id="verticalSection" type="checkbox" onchange="applyStudioDisplay()"> Vertical section</label>
+                <label for="sectionEast" class="block text-xs">Section east offset (m)</label>
+                <input id="sectionEast" type="number" step="0.1" value="0" oninput="applyStudioDisplay()" class="w-full bg-slate-950 border border-slate-700 p-1 rounded">
                 <p class="text-[10px] text-slate-400">Units without measured footprints use schematic geometry.</p>
             </div>
 
@@ -552,7 +556,7 @@
 
                 flrUnits.forEach((u, idx) => {
                     // Height and elevation
-                    const h = u.footprint_xy ? u.z_max - u.z_min : Math.max(1.8, u.height);
+                    const h = (u.footprint_xy || u.sections_xy) ? u.z_max - u.z_min : Math.max(1.8, u.height);
                     const centerY = bldg.base_y + u.z_min + (h / 2);
 
                     // Grid arrangement of units on floor
@@ -582,16 +586,25 @@
 
                     // Geometry
                     let geo;
-                    if (u.footprint_xy) {
-                        const shapes = u.footprint_xy.map(([outline, ...holes]) => {
-                            const vectors = ring => ring.slice(0, -1).map(([x, y]) => new THREE.Vector2(x, y));
-                            const shape = new THREE.Shape(vectors(outline));
-                            shape.holes = holes.map(ring => new THREE.Path(vectors(ring)));
-                            return shape;
+                    if (u.footprint_xy || u.sections_xy) {
+                        const sections = u.sections_xy || [{bottom: u.z_min, top: u.z_max, polygons: u.footprint_xy}];
+                        const parts = sections.map(section => {
+                            const shapes = section.polygons.map(([outline, ...holes]) => {
+                                const vectors = ring => ring.slice(0, -1).map(([x, y]) => new THREE.Vector2(x, y));
+                                const shape = new THREE.Shape(vectors(outline));
+                                shape.holes = holes.map(ring => new THREE.Path(vectors(ring)));
+                                return shape;
+                            });
+                            const part = new THREE.ExtrudeGeometry(shapes, {depth: section.top - section.bottom, bevelEnabled: false});
+                            part.rotateX(-Math.PI / 2);
+                            part.translate(0, section.bottom - u.z_min - h / 2, 0);
+                            return part;
                         });
-                        geo = new THREE.ExtrudeGeometry(shapes, {depth: h, bevelEnabled: false});
-                        geo.rotateX(-Math.PI / 2);
-                        geo.translate(0, -h / 2, 0);
+                        geo = parts[0];
+                        if (parts.length > 1) {
+                            geo = THREE.BufferGeometryUtils.mergeBufferGeometries(parts);
+                            parts.forEach(part => part.dispose());
+                        }
                         offsetX = 0;
                         offsetZ = 0;
                     } else {
@@ -720,6 +733,10 @@
         const enabled = document.getElementById('sectionEnabled').checked;
         const elevation = document.getElementById('sectionHeight').valueAsNumber;
         const clipping = enabled && Number.isFinite(elevation) ? [new THREE.Plane(new THREE.Vector3(0, -1, 0), elevation)] : [];
+        const east = document.getElementById('sectionEast').valueAsNumber;
+        if (document.getElementById('verticalSection').checked && Number.isFinite(east)) {
+            clipping.push(new THREE.Plane(new THREE.Vector3(-1, 0, 0), east));
+        }
         const opacity = Number(document.getElementById('unitOpacity').value) / 100;
         buildingOutlines.forEach(outline => {
             outline.material.clippingPlanes = clipping;

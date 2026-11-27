@@ -38,3 +38,11 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
 - All 32 Django tests passed. On one independently labelled synthetic drawing, extraction found both closed rooms and no extra candidate. Both detected boundaries met the test threshold of 0.95 intersection-over-union. The workflow test covers upload, placement confirmation, registry submission and approval.
 - Browser QA uploaded a synthetic drawing and verified two candidates and the selected boundary overlay on a scratch SQLite database. Calibration through approval was covered by Django tests.
 - PDF import, open-door closure, interior void extraction and validation against real architectural drawings remain pending.
+
+## PDF intake and composite properties
+
+- The floor-plan tool accepts PNG, JPEG and PDF. Choose one PDF page before upload. A two-page synthetic test verifies blank-page behavior, candidate extraction from the selected drawing, invalid page handling and rejection of a corrupt file. PDF tests were automated.
+- Staff can model different footprints at up to 16 elevation components, preview the composite volume and observed overlaps, submit for approval and inspect the saved result in Three.js. GEOS unions components within each band so overlapping components are counted once. New passports preserve component geometry, and the 2D export supplies projected footprints alongside the component definitions.
+- Browser QA on a scratch SQLite copy created a stepped property with two different footprints, verified the 762.90 m³ draft preview, approved the application, verified the passport integrity and opened the saved unit in the 3D explorer. No console errors were reported in those checks.
+- All 38 Django tests passed, including the original 32. Exact synthetic cases cover 112 m³ union volume, 28 m³ composite overlap, interior voids, adjacent height boundaries, an invalid envelope, passport payload and 3D/GeoJSON export.
+- Editing remains a section-by-section footprint workflow with interactive 3D preview. Direct 3D vertex manipulation, snapping, subdivision and merging, shared legal rights, multi-floor plan management and broader extraction benchmarks remain pending. The local PostGIS pilot is still unverified.

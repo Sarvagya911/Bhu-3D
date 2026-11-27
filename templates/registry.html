@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Property Registry | Bhu3D{% endblock %}
 {% block content %}
 <section class="mx-auto max-w-5xl space-y-6 px-4 py-8">
@@ -16,11 +17,23 @@
                     <path fill-rule="evenodd" id="building-outline" fill="#1e293b" stroke="#94a3b8"></path>
                     <path fill-rule="evenodd" id="unit-outline" fill="#38bdf840" stroke="#38bdf8" stroke-width="2"></path>
                 </svg>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" id="add-component" class="rounded border border-slate-600 px-3 py-1">Add elevation component</button>
+                    <button type="button" id="remove-component" class="rounded border border-slate-600 px-3 py-1" hidden>Remove component</button>
+                </div>
+                <div id="component-controls" class="space-y-2" hidden>
+                    <label for="volume-component">Component</label>
+                    <select id="volume-component"></select>
+                    <label>Lower (m) <input type="number" id="component-lower" step="any"></label>
+                    <label>Upper (m) <input type="number" id="component-upper" step="any"></label>
+                </div>
+                <p id="component-message" role="status" class="text-sm text-slate-300"></p>
                 <button type="button" id="undo-vertex" class="rounded border border-slate-600 px-3 py-1">Undo vertex</button>
                 <button type="button" id="clear-vertices" class="rounded border border-slate-600 px-3 py-1">Clear</button>
             </fieldset>
             <button type="button" id="preview-unit" class="rounded border border-slate-600 px-3 py-2">Check conflicts</button>
             <p id="preview-result" role="status" class="text-sm"></p>
+            <div id="draft-volume-preview" class="h-72 overflow-hidden rounded border border-slate-700" aria-label="Interactive 3D draft and conflicts" hidden></div>
             <button class="rounded bg-amber-400 px-4 py-2 font-semibold text-slate-950">Submit application</button>
         </form>
         <section>
@@ -42,6 +55,9 @@
 
 {% block extra_scripts %}
 {{ footprints|json_script:"building-footprints" }}
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="{% static 'cadastre/volume-preview.js' %}"></script>
 <script>
 (() => {
     const buildings = JSON.parse(document.getElementById('building-footprints').textContent);
@@ -50,11 +66,39 @@
     const editor = document.getElementById('footprint-editor');
     const buildingOutline = document.getElementById('building-outline');
     const unitOutline = document.getElementById('unit-outline');
+    const componentSelect = document.getElementById('volume-component');
+    const componentLower = document.getElementById('component-lower');
+    const componentUpper = document.getElementById('component-upper');
+    const message = document.getElementById('component-message');
+    const lower = document.getElementById('id_lower');
+    const upper = document.getElementById('id_upper');
     let frame;
+    let componentIndex = 0;
+
+    function readInput() {
+        try { return JSON.parse(input.value); }
+        catch { return null; }
+    }
+
+    function components(value) {
+        return value?.type === 'CompositeVolume' && Array.isArray(value.components) &&
+            value.components.length > 0 && value.components.every(section => section && typeof section === 'object')
+            ? value.components : null;
+    }
+
+    function writeComponents(sections) {
+        input.value = JSON.stringify({type: 'CompositeVolume', components: sections});
+        if (sections.every(section => Number.isFinite(section.lower) && Number.isFinite(section.upper))) {
+            lower.value = Math.min(...sections.map(section => section.lower));
+            upper.value = Math.max(...sections.map(section => section.upper));
+        }
+        input.dispatchEvent(new Event('input', {bubbles: true}));
+    }
 
     function readVertices() {
         try {
-            const ring = JSON.parse(input.value);
+            const value = readInput();
+            const ring = components(value)?.[componentIndex]?.footprint ?? value;
             if (Array.isArray(ring) && ring.every(point =>
                 Array.isArray(point) && point.length === 2 && point.every(Number.isFinite)
             )) return ring;
@@ -100,21 +144,78 @@
     }
 
     function drawInput() {
-        try {
-            draw(JSON.parse(input.value), unitOutline);
-        } catch {
-            draw([], unitOutline);
+        const value = readInput();
+        const sections = components(value);
+        document.getElementById('component-controls').hidden = !sections;
+        document.getElementById('remove-component').hidden = !sections || sections.length === 1;
+        if (!sections) {
+            draw(value, unitOutline);
+            return;
         }
+        componentIndex = Math.min(componentIndex, sections.length - 1);
+        componentSelect.replaceChildren(...sections.map((item, index) => new Option(
+            `Component ${index + 1} · ${item.lower ?? '—'} to ${item.upper ?? '—'} m`, index
+        )));
+        componentSelect.value = componentIndex;
+        const active = sections[componentIndex];
+        componentLower.value = active.lower ?? '';
+        componentUpper.value = active.upper ?? '';
+        draw(active.footprint, unitOutline);
     }
 
+    componentSelect.addEventListener('change', () => {
+        componentIndex = Number(componentSelect.value);
+        drawInput();
+    });
+    [componentLower, componentUpper].forEach(field => field.addEventListener('change', () => {
+        const sections = components(readInput());
+        if (!sections) return;
+        sections[componentIndex][field === componentLower ? 'lower' : 'upper'] =
+            Number.isFinite(field.valueAsNumber) ? field.valueAsNumber : null;
+        writeComponents(sections);
+    }));
+    document.getElementById('add-component').addEventListener('click', () => {
+        const value = readInput();
+        let sections = components(value);
+        if (!sections) {
+            if (value && (!Number.isFinite(lower.valueAsNumber) || !Number.isFinite(upper.valueAsNumber))) {
+                message.textContent = 'Enter the lower and upper elevation for the first footprint.';
+                return;
+            }
+            sections = value ? [{lower: lower.valueAsNumber, upper: upper.valueAsNumber, footprint: value}] : [];
+        }
+        if (sections.length >= 16) { message.textContent = 'A volume can have up to 16 components.'; return; }
+        const start = sections.at(-1)?.upper ?? 0;
+        sections.push({lower: start, upper: start + 3, footprint: []});
+        componentIndex = sections.length - 1;
+        message.textContent = 'Draw the selected component and check its elevations.';
+        writeComponents(sections);
+    });
+    document.getElementById('remove-component').addEventListener('click', () => {
+        const sections = components(readInput());
+        if (sections?.length > 1) {
+            sections.splice(componentIndex, 1);
+            componentIndex = Math.max(0, componentIndex - 1);
+            writeComponents(sections);
+        }
+    });
+
     function writeVertices(ring) {
+        const sections = components(readInput());
+        if (sections) {
+            sections[componentIndex].footprint = ring;
+            writeComponents(sections);
+            return;
+        }
         input.value = ring.length ? JSON.stringify(ring) : '';
         input.dispatchEvent(new Event('input', {bubbles: true}));
         draw(ring, unitOutline);
     }
 
     editor.addEventListener('click', event => {
-        if (!frame || event.target === editor || input.value.trim().startsWith('{')) return;
+        const value = readInput();
+        const active = components(value)?.[componentIndex]?.footprint ?? value;
+        if (!frame || (active && !Array.isArray(active))) return;
         const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(editor.getScreenCTM().inverse());
         const ring = readVertices();
         if (ring.length >= 128) return;
@@ -124,13 +225,21 @@
     });
     select.addEventListener('change', loadBuilding);
     input.addEventListener('input', drawInput);
-    document.getElementById('undo-vertex').addEventListener('click', () => { if (!input.value.trim().startsWith('{')) writeVertices(readVertices().slice(0, -1)); });
+    document.getElementById('undo-vertex').addEventListener('click', () => { const ring = readVertices(); if (ring.length) writeVertices(ring.slice(0, -1)); });
     document.getElementById('clear-vertices').addEventListener('click', () => writeVertices([]));
     const preview = document.getElementById('preview-unit');
     const output = document.getElementById('preview-result');
     const form = preview.form;
     let query;
-    form.addEventListener('input', () => { query?.abort(); output.textContent = ''; });
+    let disposePreview;
+    const viewport = document.getElementById('draft-volume-preview');
+    function clearPreview() {
+        disposePreview?.();
+        disposePreview = null;
+        viewport.replaceChildren();
+        viewport.hidden = true;
+    }
+    form.addEventListener('input', () => { query?.abort(); output.textContent = ''; clearPreview(); });
     preview.addEventListener('click', async () => {
         query?.abort();
         const controller = new AbortController();
@@ -142,8 +251,11 @@
             const response = await fetch(location.href, {method: 'POST', body: payload, signal: controller.signal});
             const result = await response.json();
             if (!response.ok) throw new Error(result.error);
+            clearPreview();
+            viewport.hidden = false;
+            disposePreview = renderVolumePreview(viewport, result);
             const collisions = result.conflicts.map(item => `${item.unit}: ${item.volume.toFixed(2)} m³ overlap`);
-            output.textContent = (collisions.length ? collisions.join(' · ') : 'No overlap among measured units.') +
+            output.textContent = `Proposed volume ${result.volume.toFixed(2)} m³. ` + (collisions.length ? collisions.join(' · ') : 'No overlap among measured units.') +
                 (result.missing ? ` ${result.missing} legacy units could not be checked.` : '');
         } catch (error) {
             if (error.name !== 'AbortError') output.textContent = error.message;

@@ -40,3 +40,11 @@ Pillow validates and re-encodes uploaded PNG and JPEG content. OpenCV thresholds
 
 
 PDF intake uses PDFium to rasterize the selected page before the same OpenCV extraction. The upload limit is 5 MB and only one page from a document of at most 50 pages is rendered at a time. The rendered preview defines the pixel coordinate space for placement. PDF rendering within each process is serialized and all native document, page and bitmap handles are closed before returning the preview.
+
+## Composite registry volumes
+
+A registered footprint can use the existing ring or GeoJSON forms, or a `CompositeVolume` document with up to 16 components. Each component contains a supported polygonal footprint and lower and upper elevations relative to the building plinth. The application envelope must match the extreme elevations. Components may be disjoint or overlap.
+
+The registry transforms every footprint into the same parcel-local metric CRS. At every unique elevation endpoint, it partitions the vertical axis into bands. Within each band GEOS unions the active polygons. Multiplying union area by band height and summing the bands yields volume without counting component overlaps twice. For two properties, the engine intersects the union surfaces of all overlapping bands using their shared MSL elevations. The existing geometric tolerances still filter negligible intersections. The passport area is the horizontal union across all bands. GeoJSON exports this horizontal projection alongside the component data.
+
+This model supports vertical, piecewise-constant cross-sections. Sloping or curved solids and legally authorized overlaps between separate properties remain outside the workflow. Legacy footprints, identifiers, and passport snapshots keep their original formats.

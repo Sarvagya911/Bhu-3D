@@ -20,7 +20,7 @@ class ApplicationForm(forms.ModelForm):
         model = RegistrationApplication
         fields = ('building', 'unit_number', 'floor_number', 'unit_type', 'footprint', 'lower', 'upper')
         widgets = {'footprint': forms.Textarea(attrs={'rows': 4})}
-        help_texts = {'footprint': 'WGS84 coordinate ring or GeoJSON Polygon/MultiPolygon, including interior holes.'}
+        help_texts = {'footprint': 'WGS84 coordinate ring or GeoJSON Polygon/MultiPolygon, including interior holes. Use elevation components for different footprints by height.'}
 
 
 @officer_required

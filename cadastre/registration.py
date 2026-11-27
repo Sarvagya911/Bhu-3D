@@ -6,7 +6,10 @@ from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
 
-from .geometry import AREA_TOLERANCE, overlap, polygon_parts, project_geometry, validate_bounds
+from .geometry import AREA_TOLERANCE, polygon_parts, project_geometry
+from shapely import union_all
+
+from .volumes import build_volume, intersect_volumes, is_composite, volume_of
 from .models import LandParcel, RegistrationApplication, VerticalPropertyUnit
 from .ulpin_engine import determine_strata_code, generate_3d_ulpin
 
@@ -18,8 +21,9 @@ def inspect(application):
     def project(ring):
         return project_geometry(ring, parcel.centroid_lng, parcel.centroid_lat)
 
-    ring = project(application.footprint)
-    validate_bounds(application.lower, application.upper)
+    origin = building.ground_elevation_msl
+    proposed = build_volume(application.footprint, application.lower, application.upper, project, origin)
+    ring = union_all([band.surface for band in proposed])
     footprint_area = ring.area
     for boundary, label in ((parcel.boundary_coords, 'parcel'), (building.footprint_coords, 'building')):
         if ring.difference(project(boundary)).area > AREA_TOLERANCE:
@@ -44,16 +48,22 @@ def inspect(application):
         if top <= lower or bottom >= upper:
             continue
         try:
-            other = project(json.loads(unit.unit_footprint_geojson or 'null'))
+            footprint = json.loads(unit.unit_footprint_geojson or 'null')
+            if is_composite(footprint):
+                other = build_volume(footprint, unit.z_min_meters, unit.z_max_meters, project,
+                                     bottom - unit.z_min_meters)
+            else:
+                other = build_volume(footprint, bottom, top, project)
         except (ValueError, ValidationError):
             missing += 1
             continue
-        conflict = overlap(ring, lower, upper, other, bottom, top)
+        conflict = intersect_volumes(proposed, other)
         if conflict:
             conflict['unit'] = unit.ulpin_3d
             conflicts.append(conflict)
     polygons = polygon_parts(ring)
     return {'ring': polygons[0][0], 'polygons': polygons, 'bottom': lower, 'top': upper, 'area': footprint_area,
+            'sections': [band.as_dict() for band in proposed], 'volume': volume_of(proposed),
             'conflicts': conflicts, 'missing': missing}
 
 
@@ -96,7 +106,7 @@ def review(application, user, approve, note):
             unit_type=application.unit_type, z_min_meters=application.lower, z_max_meters=application.upper,
             z_min_msl=evidence['bottom'], z_max_msl=evidence['top'],
             carpet_area_sqm=evidence['area'], built_up_area_sqm=evidence['area'],
-            volume_cubic_meters=evidence['area'] * (application.upper - application.lower),
+            volume_cubic_meters=evidence['volume'],
             unit_footprint_geojson=json.dumps(application.footprint),
         )
         if previous:

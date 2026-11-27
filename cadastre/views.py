@@ -12,6 +12,7 @@ from django.contrib.auth.decorators import user_passes_test
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
+from .volumes import build_volume, is_composite
 from .geometry import AREA_TOLERANCE, polygon_parts, project_geometry, validate_bounds
 from .models import (
     CadastralZone,
@@ -491,12 +492,19 @@ def footprint_xy(coordinates, parcel):
         return None
 
 
-def unit_footprint_xy(unit, parcel):
+def unit_geometry_xy(unit, parcel):
     try:
-        ring = json.loads(unit.unit_footprint_geojson or 'null')
-    except ValueError:
-        return None
-    return footprint_xy(ring, parcel)
+        footprint = json.loads(unit.unit_footprint_geojson or 'null')
+        if is_composite(footprint):
+            def project(surface):
+                return project_geometry(surface, parcel.centroid_lng, parcel.centroid_lat)
+
+            return None, [band.as_dict() for band in build_volume(
+                footprint, unit.z_min_meters, unit.z_max_meters, project,
+            )]
+    except (ValueError, ValidationError):
+        return None, None
+    return footprint_xy(footprint, parcel), None
 
 
 def api_parcel_3d_data(request, parcel_id):
@@ -517,6 +525,7 @@ def api_parcel_3d_data(request, parcel_id):
         schedule = revisions[-1].snapshot if revisions else {}
         units_data = []
         for u in bldg.units.all():
+            footprint, sections = unit_geometry_xy(u, parcel)
             owner = u.ownerships.first() if can_view_private else None
             dispute = u.disputes.first() if can_view_private else None
             units_data.append({
@@ -532,7 +541,8 @@ def api_parcel_3d_data(request, parcel_id):
                 'z_min': u.z_min_meters,
                 'z_max': u.z_max_meters,
                 'height': u.height_meters,
-                'footprint_xy': unit_footprint_xy(u, parcel),
+                'footprint_xy': footprint,
+                'sections_xy': sections,
                 'carpet_area': u.carpet_area_sqm,
                 'built_up_area': u.built_up_area_sqm,
                 'volume_m3': u.volume_cubic_meters,
