@@ -23,7 +23,10 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Studio | Browser verified | Ring vertex editing, building-vertex and approximate grid snapping, numeric coordinates and elevations, undo and redo, approved amendments, composite preview, stepped and multi-floor properties, underground properties, perspective presets, clipping, explosion, wireframe, transparency and contextual inspector. |
 | Studio | Tested | Concave polygons, holes, multipolygons, composite geometries, persistent records, authorization and validation. |
 | Studio | In progress | Editable floors and layouts, elevation adjustment, continuous validation. |
-| Studio | Not started | Direct 3D vertex manipulation, edge selection and editing, insertion/deletion in 3D, gizmos, edge snapping, numeric dimensions, geometry translation, building and property duplication, shared spaces, orthographic camera, orientation cube, object isolation, hierarchy, annotations, fullscreen and shortcuts. |
+| Studio | Browser verified | Orthographic view, side preset, saved-property hierarchy and isolation. |
+| Studio | In progress | Direct 3D vertex manipulation in registry drafts. Backend validation tested and preview rendered in browser. Pointer drag still needs browser verification. |
+| Studio | Implemented | Fullscreen and camera shortcuts. |
+| Studio | Not started | edge selection and editing, insertion/deletion in 3D, gizmos, edge snapping, numeric dimensions, geometry translation, building and property duplication, shared spaces, orientation cube and annotations. |
 | Registry | Tested | Stable internal unit identity, human-readable proposed identifiers, parent/building links, checksums, uniqueness, duplicate prevention, serialized registration, signed basement elevations, multi-floor records, classifications, registration and amendment, historical identifiers and verification. |
 | Registry | In progress | Ownership audit, lifecycle management and provenance. |
 | Registry | Not started | Rights and restrictions, supporting documents and spatial accuracy metadata. |
@@ -76,8 +79,8 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Demo | Tested | Repeatable synthetic parcels, towers, underground, concave geometries, registration, amendments, pending and conflicts. |
 | Demo | In progress | Representative commercial, residential and mixed-use examples with composited properties and revoked/superseded passports. |
 | Demo | Not started | Shared, subdivided and merged fixtures and complete guided demonstration mode. |
-| Docs | Implemented | README, PROGRESS, AUDIT, IMPLEMENTATION_PLAN and this roadmap. |
-| Docs | Not started | ARCHITECTURE, DATABASE_SCHEMA, API, GEOMETRY_ENGINE, IDENTIFIER_SPECIFICATION, SECURITY, TESTING, BENCHMARKS, DEPLOYMENT, USER_GUIDE and CHANGELOG as dedicated references. |
+| Docs | Implemented | README, PROGRESS, AUDIT, IMPLEMENTATION_PLAN, ARCHITECTURE and this roadmap. |
+| Docs | Not started | DATABASE_SCHEMA, API, GEOMETRY_ENGINE, IDENTIFIER_SPECIFICATION, SECURITY, TESTING, BENCHMARKS, DEPLOYMENT, USER_GUIDE and CHANGELOG as dedicated references. |
 
 ## Phase checkpoints
 
@@ -96,3 +99,5 @@ Each row applies to every named requirement. Tested and Browser verified require
 13. Regression and readiness audit.
 
 The definition of done covers the complete path from workspace and parcel location/drawing through floor-plan correction, building and composite modelling, rights, identification, conflict review, passport issuance, amendments/subdivision/merge, historical inspection, copilot, analytics, interoperable export and verified production deployment. Completion requires real persistent data, documented limitations and evidence for each workflow.
+
+The next studio verification is a successful pointer drag followed by undo and redo in a live browser. Then implement transactional subdivision and merging with geometry conservation, identifier lineage, and passport supersession tests.

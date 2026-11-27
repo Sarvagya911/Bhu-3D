@@ -1,6 +1,6 @@
 'use strict';
 
-function renderVolumePreview(container, evidence) {
+function renderVolumePreview(container, evidence, onMove) {
     try {
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0x0f172a);
@@ -45,6 +45,66 @@ function renderVolumePreview(container, evidence) {
             renderer.setSize(width, height);
             render();
         };
+        if (onMove && evidence.vertex_editor) {
+            const {points, height} = evidence.vertex_editor;
+            const ray = new THREE.Raycaster();
+            const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -height);
+            const handles = points.map(([east, north]) => {
+                const mesh = new THREE.Mesh(
+                    new THREE.SphereGeometry(Math.max(.06, radius * .018), 10, 8),
+                    new THREE.MeshBasicMaterial({color: 0xfde68a, depthTest: false}),
+                );
+                mesh.position.set(east, height, -north);
+                mesh.renderOrder = 5;
+                group.add(mesh);
+                return mesh;
+            });
+            const canvas = renderer.domElement;
+            let active;
+            function aim(event) {
+                const rect = canvas.getBoundingClientRect();
+                ray.setFromCamera(new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1,
+                    1 - (event.clientY - rect.top) / rect.height * 2), camera);
+            }
+            canvas.addEventListener('pointerdown', event => {
+                if (event.button !== 0) return;
+                aim(event);
+                const hit = ray.intersectObjects(handles)[0];
+                if (!hit) return;
+                event.stopImmediatePropagation();
+                active = {mesh: hit.object, original: hit.object.position.clone(), id: event.pointerId,
+                    startX: event.clientX, startY: event.clientY};
+                orbit.enabled = false;
+                canvas.setPointerCapture(event.pointerId);
+            }, true);
+            canvas.addEventListener('pointermove', event => {
+                if (active?.id !== event.pointerId) return;
+                aim(event);
+                const point = ray.ray.intersectPlane(plane, new THREE.Vector3());
+                if (point) { active.mesh.position.copy(point); render(); }
+            });
+            canvas.addEventListener('pointerup', event => {
+                if (active?.id !== event.pointerId) return;
+                const {mesh, original, startX, startY} = active;
+                active = null;
+                orbit.enabled = true;
+                aim(event);
+                const moved = ray.ray.intersectPlane(plane, new THREE.Vector3());
+                mesh.position.copy(original);
+                render();
+                if (moved && Math.hypot(event.clientX - startX, event.clientY - startY) >= 2) {
+                    onMove(handles.indexOf(mesh), moved.x, -moved.z);
+                }
+            });
+            canvas.addEventListener('lostpointercapture', () => {
+                if (active) {
+                    active.mesh.position.copy(active.original);
+                    active = null;
+                    orbit.enabled = true;
+                    render();
+                }
+            });
+        }
         const observer = new ResizeObserver(resize);
         observer.observe(container);
         orbit.addEventListener('change', render);

@@ -9,6 +9,7 @@ from django.db.models import Sum, Count, Avg
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import user_passes_test
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
@@ -20,6 +21,7 @@ from .models import (
     BuildingStructure,
     VerticalPropertyUnit,
     PropertyOwnership,
+    RegistrationApplication,
     EncumbranceDispute,
     SpatialEncroachmentLog,
 )
@@ -517,6 +519,17 @@ def api_parcel_3d_data(request, parcel_id):
         related.extend(['buildings__units__ownerships', 'buildings__units__disputes'])
     parcel = get_object_or_404(LandParcel.objects.prefetch_related(*related), id=parcel_id)
 
+    registrations = {}
+    if can_view_private:
+        versions = RegistrationApplication.objects.filter(
+            building__parcel=parcel, state=RegistrationApplication.State.APPROVED, unit__isnull=False,
+        ).order_by('reviewed_at', 'pk')
+        can_review = request.user.has_perm('cadastre.change_registrationapplication')
+        for version in versions:
+            if can_review or version.submitted_by_id == request.user.pk:
+                registrations[version.unit_id] = reverse('registration_detail', args=[version.reference])
+            else:
+                registrations.pop(version.unit_id, None)
     buildings_data = []
     buildings = list(parcel.buildings.all())
     ground = min((building.ground_elevation_msl for building in buildings), default=0)
@@ -532,6 +545,7 @@ def api_parcel_3d_data(request, parcel_id):
                 'id': u.id,
                 'ulpin_3d': u.ulpin_3d,
                 'unit_number': u.unit_number,
+                'registration_url': registrations.get(u.pk),
                 'strata_type': u.strata_type,
                 'strata_label': u.strata_label,
                 'floor_number': u.floor_number,

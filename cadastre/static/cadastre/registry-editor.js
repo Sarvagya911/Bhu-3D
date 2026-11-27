@@ -297,26 +297,44 @@
         viewport.hidden = true;
     }
     form.addEventListener('input', () => { query?.abort(); output.textContent = ''; clearPreview(); });
-    preview.addEventListener('click', async () => {
+    preview.addEventListener('click', () => checkVolume());
+    componentSelect.addEventListener('change', () => {
+        query?.abort();
+        clearPreview();
+    });
+
+    async function checkVolume(move) {
         query?.abort();
         const controller = new AbortController();
         query = controller;
         const payload = new FormData(form);
         payload.set('preview', '1');
+        payload.set('edit_component', componentIndex);
+        if (move) {
+            payload.set('move_vertex', move.index);
+            payload.set('east', move.east);
+            payload.set('north', move.north);
+        }
         output.textContent = 'Checking stored volumes…';
         try {
             const response = await fetch(location.href, {method: 'POST', body: payload, signal: controller.signal});
             const result = await response.json();
             if (!response.ok) throw new Error(result.error);
+            if (result.edited_footprint) {
+                recordEdit();
+                input.value = JSON.stringify(result.edited_footprint);
+                drawInput();
+            }
             clearPreview();
             viewport.hidden = false;
-            disposePreview = renderVolumePreview(viewport, result);
+            disposePreview = renderVolumePreview(viewport, result, (index, east, north) => checkVolume({index, east, north}));
             const collisions = result.conflicts.map(item => `${item.unit}: ${item.volume.toFixed(2)} m³ overlap`);
             output.textContent = `Proposed volume ${result.volume.toFixed(2)} m³. ` + (collisions.length ? collisions.join(' · ') : 'No overlap among measured units.') +
-                (result.missing ? ` ${result.missing} legacy units could not be checked.` : '');
+                (result.missing ? ` ${result.missing} legacy units could not be checked.` : '') +
+                (result.vertex_editor ? ' Drag a yellow handle to edit the draft in 3D.' : '');
         } catch (error) {
             if (error.name !== 'AbortError') output.textContent = error.message;
         }
-    });
+    }
     loadBuilding();
 })();

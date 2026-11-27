@@ -11,6 +11,8 @@
 <!-- GSAP for smooth camera animations -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
 <style>
+    #studio-root:fullscreen { background: #020617; }
+    #studio-root:fullscreen #canvas-container { height: auto; flex: 1; min-height: 0; }
     #canvas-container {
         width: 100%;
         height: calc(100vh - 136px);
@@ -40,7 +42,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="relative w-full flex flex-col">
+<div id="studio-root" class="relative w-full flex flex-col">
 
     <!-- Top Floating Toolbar -->
     <div class="bg-slate-900/90 backdrop-blur border-b border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 z-20">
@@ -100,6 +102,10 @@
             <button onclick="setCameraView('underground')" class="p-1.5 px-2 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition" title="Subterranean View">
                 <i class="fa-solid fa-arrow-down text-purple-400"></i> Sub-Z
             </button>
+            <button type="button" onclick="setCameraView('side')" class="p-1.5 rounded border border-slate-700">Side</button>
+            <button type="button" id="projection-toggle" onclick="toggleProjection()" aria-pressed="false" class="p-1.5 rounded border border-slate-700">Orthographic</button>
+            <button type="button" id="studio-fullscreen" onclick="toggleStudioFullscreen()" aria-pressed="false" class="p-1.5 rounded border border-slate-700">Fullscreen</button>
+            <span id="studio-display-message" role="status"></span>
             <button onclick="resetCamera()" class="p-1.5 px-2 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition" title="Reset Camera">
                 <i class="fa-solid fa-rotate-right"></i>
             </button>
@@ -110,6 +116,11 @@
     <div id="canvas-container">
         <!-- Floating Interactive Control Overlay (Left) -->
         <div class="absolute top-4 left-4 z-10 w-72 space-y-3 pointer-events-none">
+            <details class="bg-slate-900 border border-slate-700 rounded-lg p-3 pointer-events-auto text-xs">
+                <summary>Scene hierarchy</summary>
+                <div id="scene-hierarchy" class="max-h-40 overflow-y-auto"></div>
+                <p>Shortcuts: 1 Isometric, 2 Front, 3 Plan, 4 Side, F Fullscreen.</p>
+            </details>
             <!-- Strata Visibility Box -->
             <div class="bg-slate-900/90 backdrop-blur border border-slate-800 rounded-xl p-4 shadow-xl space-y-3 pointer-events-auto">
                 <div class="flex items-center justify-between">
@@ -277,6 +288,8 @@
 
             <!-- Action Button: View Official 3D Certificate -->
             <div class="pt-2">
+                <button type="button" id="isolate-unit" onclick="toggleUnitIsolation()" aria-pressed="false" class="rounded border border-slate-700 px-3 py-2 text-xs">Isolate property</button>
+                <a id="drawerRegistryLink" class="hidden text-amber-300 underline text-sm">Open registration and amendments</a>
                 <a id="drawerCertLink" href="#" target="_blank" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 transition">
                     <i class="fa-solid fa-file-contract text-sm"></i> View Digital 3D Bhu-Aadhaar Certificate
                 </a>
@@ -303,6 +316,8 @@
     // 3D Three.js Cadastre Engine
     // -------------------------------------------------------------------------
     let scene, camera, renderer, controls;
+    let perspective, orthographic, orthoHeight = 100;
+    let isolatedUnit = null;
     let unitMeshes = [];
     let buildingOutlines = [];
     let groundGroup, buildingGroup;
@@ -361,7 +376,10 @@
         scene.fog = new THREE.FogExp2(0x020617, 0.008);
 
         // Camera
-        camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
+        perspective = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
+        orthographic = new THREE.OrthographicCamera(-50, 50, 50, -50, 0.1, 1000);
+        camera = perspective;
+        document.getElementById('studio-fullscreen').disabled = !document.fullscreenEnabled;
         camera.position.set(45, 35, 55);
 
         // Renderer
@@ -437,14 +455,16 @@
                 renderCadastralGround(data.parcel);
                 renderBuildingsAndUnits(data.buildings);
                 populateFloorSelect(data.buildings);
+                populateSceneHierarchy(data.buildings);
+                filterStrata();
                 applyStudioDisplay();
                 const bounds = new THREE.Box3().setFromObject(buildingGroup);
                 if (!bounds.isEmpty()) {
                     const center = bounds.getCenter(new THREE.Vector3());
                     const radius = bounds.getBoundingSphere(new THREE.Sphere()).radius;
                     if (radius > 0) {
-                        const angle = THREE.MathUtils.degToRad(camera.fov / 2);
-                        const distance = radius / Math.sin(angle) * Math.max(1, 1 / camera.aspect);
+                        const angle = THREE.MathUtils.degToRad(perspective.fov / 2);
+                        const distance = radius / Math.sin(angle) * Math.max(1, 1 / perspective.aspect);
                         controls.target.copy(center);
                         camera.position.copy(center).addScaledVector(new THREE.Vector3(1, .65, 1.25).normalize(), distance);
                         camera.far = Math.max(1000, distance + radius * 4);
@@ -713,20 +733,61 @@
     }
 
     function filterStrata() {
-        const v1 = document.getElementById('layer-v1').checked;
-        const v2 = document.getElementById('layer-v2').checked;
-        const v3 = document.getElementById('layer-v3').checked;
-        const v4 = document.getElementById('layer-v4').checked;
-
+        const layers = new Set(['V1','V2','V3','V4'].filter(layer =>
+            document.getElementById('layer-' + layer.toLowerCase()).checked
+        ));
+        const floor = document.getElementById('floorSelect').value;
         unitMeshes.forEach(mesh => {
-            const st = mesh.userData.unit.strata_type;
-            let visible = true;
-            if (st === 'V1' && !v1) visible = false;
-            if (st === 'V2' && !v2) visible = false;
-            if (st === 'V3' && !v3) visible = false;
-            if (st === 'V4' && !v4) visible = false;
-            mesh.visible = visible;
+            const unit = mesh.userData.unit;
+            mesh.visible = layers.has(unit.strata_type) &&
+                (floor === 'ALL' || unit.floor_number === Number(floor)) &&
+                (isolatedUnit === null || isolatedUnit === unit.id);
         });
+    }
+
+    function toggleUnitIsolation() {
+        if (!selectedMesh) return;
+        const id = selectedMesh.userData.unit.id;
+        isolatedUnit = isolatedUnit === id ? null : id;
+        setIsolationButton();
+        filterStrata();
+    }
+
+    function setIsolationButton() {
+        const button = document.getElementById('isolate-unit');
+        const active = isolatedUnit !== null;
+        button.textContent = active ? 'Clear property isolation' : 'Isolate property';
+        button.setAttribute('aria-pressed', String(active));
+    }
+
+    function populateSceneHierarchy(buildings) {
+        const tree = document.getElementById('scene-hierarchy');
+        tree.replaceChildren();
+        const meshes = new Map(unitMeshes.map(mesh => [mesh.userData.unit.id, mesh]));
+        for (const building of buildings) {
+            const group = document.createElement('details');
+            const summary = document.createElement('summary');
+            summary.textContent = building.name;
+            group.append(summary);
+            for (const unit of building.units) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'block py-1 pl-4 hover:underline text-left';
+                button.textContent = `${unit.floor_name} · ${unit.unit_number}`;
+                button.addEventListener('click', () => {
+                    const mesh = meshes.get(unit.id);
+                    if (!mesh) return;
+                    isolatedUnit = null;
+                    const layers = document.getElementById('layer-' + unit.strata_type.toLowerCase());
+                    if (layers) layers.checked = true;
+                    document.getElementById('floorSelect').value = 'ALL';
+                    isolateFloor('ALL');
+                    selectUnit(mesh);
+                });
+                group.append(button);
+            }
+            tree.append(group);
+        }
     }
 
     function applyStudioDisplay() {
@@ -784,34 +845,82 @@
 
     function isolateFloor(floorVal) {
         const label = document.getElementById('floorSliceLabel');
-        if (floorVal === 'ALL') {
-            label.innerText = 'All Floors';
-            unitMeshes.forEach(m => m.visible = true);
-            filterStrata();
-        } else {
-            const flrNum = parseInt(floorVal);
-            label.innerText = flrNum < 0 ? `Basement ${Math.abs(flrNum)}` : (flrNum === 0 ? "Ground Floor" : `Floor ${flrNum}`);
-            unitMeshes.forEach(m => {
-                m.visible = (m.userData.unit.floor_number === flrNum);
-            });
-        }
+        const selected = document.getElementById('floorSelect').selectedOptions[0];
+        label.textContent = floorVal === 'ALL' ? 'All Floors' : selected.textContent;
+        filterStrata();
     }
 
     function setCameraView(preset) {
-        if (preset === 'iso') {
-            gsap.to(camera.position, { x: 45, y: 35, z: 55, duration: 1 });
-            controls.target.set(0, 10, 0);
-        } else if (preset === 'front') {
-            gsap.to(camera.position, { x: 0, y: 18, z: 65, duration: 1 });
-            controls.target.set(0, 18, 0);
-        } else if (preset === 'top') {
-            gsap.to(camera.position, { x: 0, y: 75, z: 0.1, duration: 1 });
-            controls.target.set(0, 0, 0);
-        } else if (preset === 'underground') {
-            gsap.to(camera.position, { x: 30, y: -20, z: 40, duration: 1 });
-            controls.target.set(0, -6, 0);
+        if (!camera) return;
+        const direction = {
+            iso: [1, .65, 1.25], front: [0, 0, 1], top: [0, 1, .001],
+            side: [1, 0, 0], underground: [.7, -.7, 1],
+        }[preset];
+        if (!direction) return;
+        const bounds = new THREE.Box3().setFromObject(buildingGroup);
+        const center = bounds.isEmpty() ? controls.target.clone() : bounds.getCenter(new THREE.Vector3());
+        const radius = bounds.isEmpty() ? 20 : bounds.getBoundingSphere(new THREE.Sphere()).radius;
+        const angle = THREE.MathUtils.degToRad(perspective.fov / 2);
+        const distance = Math.max(10, radius / Math.sin(angle) * Math.max(1, 1 / perspective.aspect));
+        const position = center.clone().addScaledVector(new THREE.Vector3(...direction).normalize(), distance);
+        orthoHeight = 2 * distance * Math.tan(angle);
+        orthographic.zoom = 1;
+        camera.far = Math.max(1000, distance + radius * 4);
+        controls.maxDistance = Math.max(250, distance * 4);
+        controls.target.copy(center);
+        camera.position.copy(position);
+        onWindowResize();
+        controls.update();
+    }
+
+    function toggleProjection() {
+        if (!camera) return;
+        const next = camera === perspective ? orthographic : perspective;
+        const direction = camera.position.clone().sub(controls.target);
+        const tangent = Math.tan(THREE.MathUtils.degToRad(perspective.fov / 2));
+        if (next === orthographic) {
+            orthoHeight = 2 * direction.length() * tangent;
+            orthographic.zoom = 1;
+        } else {
+            direction.setLength(orthoHeight / (2 * tangent * orthographic.zoom));
+            controls.maxDistance = Math.max(controls.maxDistance, direction.length() * 2);
+        }
+        next.position.copy(controls.target).add(direction);
+        next.far = Math.max(camera.far, direction.length() * 4);
+        camera = next;
+        controls.object = camera;
+        const button = document.getElementById('projection-toggle');
+        button.setAttribute('aria-pressed', String(camera === orthographic));
+        button.textContent = camera === orthographic ? 'Perspective' : 'Orthographic';
+        onWindowResize();
+        controls.update();
+    }
+
+    async function toggleStudioFullscreen() {
+        if (!document.fullscreenEnabled) return;
+        try {
+            if (document.fullscreenElement) await document.exitFullscreen();
+            else await document.getElementById('studio-root').requestFullscreen();
+        } catch {
+            document.getElementById('studio-display-message').textContent = 'Fullscreen is unavailable.';
         }
     }
+
+    document.addEventListener('fullscreenchange', () => {
+        const active = document.fullscreenElement === document.getElementById('studio-root');
+        const button = document.getElementById('studio-fullscreen');
+        button.setAttribute('aria-pressed', String(active));
+        button.textContent = active ? 'Exit fullscreen' : 'Fullscreen';
+        document.getElementById('studio-display-message').textContent = '';
+        if (camera) onWindowResize();
+    });
+    document.addEventListener('keydown', event => {
+        if (event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
+            event.target.closest('input,select,textarea,button,a,[contenteditable]')) return;
+        const preset = {'1':'iso','2':'front','3':'top','4':'side'}[event.key];
+        if (preset) setCameraView(preset);
+        if (event.key.toLowerCase() === 'f') toggleStudioFullscreen();
+    });
 
     function resetCamera() {
         setCameraView('iso');
@@ -908,6 +1017,11 @@
             disputeBox.classList.add('hidden');
         }
 
+        const registryLink = document.getElementById('drawerRegistryLink');
+        registryLink.classList.toggle('hidden', !u.registration_url);
+        if (u.registration_url) registryLink.href = u.registration_url;
+        else registryLink.removeAttribute('href');
+        setIsolationButton();
         document.getElementById('drawerCertLink').href = `/certificate/${encodeURIComponent(u.ulpin_3d)}/`;
 
         document.getElementById('inspectorDrawer').classList.remove('hidden');
@@ -929,6 +1043,8 @@
             selectedMesh.material.color.setHex(selectedMesh.userData.originalColor);
             selectedMesh = null;
         }
+        isolatedUnit = null;
+        filterStrata();
     }
 
     function copyUlpin() {
@@ -944,8 +1060,14 @@
 
     function onWindowResize() {
         const container = document.getElementById('canvas-container');
-        camera.aspect = container.clientWidth / container.clientHeight;
-        camera.updateProjectionMatrix();
+        const aspect = container.clientWidth / Math.max(1, container.clientHeight);
+        perspective.aspect = aspect;
+        perspective.updateProjectionMatrix();
+        orthographic.left = -orthoHeight * aspect / 2;
+        orthographic.right = orthoHeight * aspect / 2;
+        orthographic.top = orthoHeight / 2;
+        orthographic.bottom = -orthoHeight / 2;
+        orthographic.updateProjectionMatrix();
         renderer.setSize(container.clientWidth, container.clientHeight);
     }
 

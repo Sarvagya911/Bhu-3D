@@ -1,3 +1,7 @@
+from math import isfinite
+
+from pyproj.enums import TransformDirection
+
 from django import forms
 from django.views.decorators.cache import never_cache
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -6,6 +10,8 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
+from .geometry import metric_transform
+from .volumes import is_composite
 from .models import RegistrationApplication
 from .registration import digest, inspect, review, revoke_passport
 from .views import officer_required
@@ -21,6 +27,52 @@ class ApplicationForm(forms.ModelForm):
         fields = ('building', 'unit_number', 'floor_number', 'unit_type', 'footprint', 'lower', 'upper')
         widgets = {'footprint': forms.Textarea(attrs={'rows': 4})}
         help_texts = {'footprint': 'WGS84 coordinate ring or GeoJSON Polygon/MultiPolygon, including interior holes. Use elevation components for different footprints by height.'}
+
+
+def preview_vertices(application, data):
+    """Edit an uncommitted ring in the same metric CRS used by registry inspection."""
+    footprint = application.footprint
+    elevation = application.lower
+    moving = 'move_vertex' in data
+    if is_composite(footprint):
+        try:
+            component = int(data.get('edit_component', 0))
+            sections = footprint['components']
+            if not isinstance(sections, list) or not 0 <= component < len(sections):
+                raise ValueError
+            section = sections[component]
+            ring = section['footprint']
+            elevation = section['lower']
+        except (KeyError, TypeError, ValueError):
+            if moving:
+                raise ValidationError('Select a valid elevation component.')
+            return None
+    else:
+        section = None
+        ring = footprint
+    if not isinstance(ring, list):
+        if moving:
+            raise ValidationError('3D vertex editing requires a simple coordinate ring.')
+        return None
+    if ring and ring[0] == ring[-1]:
+        ring = ring[:-1]
+    parcel = application.building.parcel
+    transform = metric_transform(parcel.centroid_lng, parcel.centroid_lat)
+    if moving:
+        try:
+            index = int(data['move_vertex'])
+            east, north = (float(data[key]) for key in ('east', 'north'))
+            if not 0 <= index < len(ring) or not all(isfinite(v) and abs(v) <= 2000 for v in (east, north)):
+                raise ValueError
+        except (KeyError, ValueError, OverflowError) as error:
+            raise ValidationError('The vertex move is outside the editable geometry.') from error
+        ring = list(ring)
+        ring[index] = list(transform.transform(east, north, direction=TransformDirection.INVERSE))
+        if section is None:
+            application.footprint = ring
+        else:
+            section['footprint'] = ring
+    return ring, elevation, transform
 
 
 @officer_required
@@ -47,13 +99,24 @@ def registry(request):
     form = ApplicationForm(request.POST if request.method == 'POST' else None, initial=initial)
     if previous:
         form.fields['building'].disabled = True
-    preview = request.method == 'POST' and request.POST.get('preview') == '1'
+    preview = request.method == 'POST' and (
+        request.POST.get('preview') == '1' or 'move_vertex' in request.POST
+    )
     if request.method == 'POST' and form.is_valid():
         application = form.save(commit=False)
         application.submitted_by = request.user
         application.previous = previous
         try:
+            vertex_edit = preview_vertices(application, request.POST) if preview else None
             evidence = inspect(application)
+            if vertex_edit:
+                ring, elevation, transform = vertex_edit
+                evidence['vertex_editor'] = {
+                    'points': [transform.transform(*point) for point in ring],
+                    'height': elevation - application.lower,
+                }
+                if 'move_vertex' in request.POST:
+                    evidence['edited_footprint'] = application.footprint
         except ValidationError as error:
             form.add_error(None, error)
         else:

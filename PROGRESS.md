@@ -51,3 +51,20 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
 
 - Registry ring drawing now supports draggable handles, building-vertex snapping, an optional approximate local 1 m grid, and undo/redo for drawing and component controls. Hold Alt to bypass snapping. Polygon and multipolygon GeoJSON remain editable in the footprint field.
 - Browser QA verified vertex creation, dragging, building-corner snapping, undo and redo. All 38 Django tests passed. Direct manipulation of the 3D mesh and the remaining lifecycle and floor-plan items are still pending.
+
+## Advanced studio update
+
+- Added perspective and orthographic explorer cameras, a side preset, object
+  hierarchy, unit isolation, fullscreen and keyboard controls. Authorized users
+  can follow the selected unit to its approved registry record.
+- Registry drafts expose 3D vertex handles for an editable simple ring or selected
+  composite component. The backend converts metric handle positions to geographic
+  coordinates and validates the proposed geometry before the draft changes.
+  Holes and multipolygons retain their existing registry input workflow.
+- The live browser rendered the draft volume and its handles and verified the
+  orthographic side view, hierarchy selection and isolation. The pointer test
+  did not confirm a completed drag. The Django regression test verifies a valid
+  vertex move, rejection of an invalid index and zero saved applications from preview.
+- The Django suite covers 39 tests. JavaScript syntax and Git whitespace checks
+  passed. No new performance measurements were made. PostGIS remains unverified
+  because Docker and PostgreSQL tooling were unavailable.

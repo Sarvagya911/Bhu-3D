@@ -287,3 +287,27 @@ class RegistryWorkflowTests(TestCase):
         self.assertEqual([(part['bottom'], part['top']) for part in unit['sections_xy']], [(-6, -3), (-3, -1)])
         result = self.client.get(reverse('export_parcel_geojson', args=[self.building.parcel_id]))
         self.assertContains(result, 'volume_components')
+
+    def test_3d_vertex_move_validates_without_saving(self):
+        from .geometry import metric_transform
+
+        self.client.force_login(self.surveyor)
+        parcel = self.building.parcel
+        project = metric_transform(parcel.centroid_lng, parcel.centroid_lat)
+        ring = rectangle(77.0001, 28.0001, 0.0002, 0.0002)
+        payload = {
+            'preview': '1', 'building': self.building.pk, 'unit_number': 'Draft', 'floor_number': 1,
+            'unit_type': 'COMMERCIAL_OFFICE', 'footprint': json.dumps(ring), 'lower': 0, 'upper': 3,
+        }
+        url = reverse('registry')
+        response = self.client.post(url, payload)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json()['vertex_editor']['points']), 4)
+        east, north = project.transform(77.00012, 28.00012)
+        response = self.client.post(url, {**payload, 'move_vertex': '0', 'east': east, 'north': north})
+        self.assertEqual(response.status_code, 200)
+        self.assertAlmostEqual(response.json()['edited_footprint'][0][0], 77.00012)
+        self.assertAlmostEqual(response.json()['edited_footprint'][0][1], 28.00012)
+        response = self.client.post(url, {**payload, 'move_vertex': '500', 'east': east, 'north': north})
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(RegistrationApplication.objects.exists())
