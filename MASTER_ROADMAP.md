@@ -1,0 +1,98 @@
+# Bhu3D master roadmap
+
+Each row applies to every named requirement. Tested and Browser verified require evidence in PROGRESS.md. Implemented means code exists with verification still outstanding. In progress includes partial implementations. Blocked entries name the dependency. This roadmap records the complete development directive, including features beyond the current local prototype.
+
+## Execution and delivery
+
+| Status | Requirements |
+| --- | --- |
+| Tested | Preserve branch history, existing behavior and regression suite. Establish the baseline and record continuation state. |
+| In progress | Execute phases in order where dependencies permit, verify each phase, update roadmap and progress, record actual limitations and make local commits. |
+| In progress | Final feature inventory, architecture, test and browser evidence, benchmarks, security audit, deployment instructions, blockers, limitations, Git history and readiness assessment. |
+| Implemented | Work locally without purchases, pushes, force pushes or destructive operations. Obtain approval for irreversible changes. Keep SQLite development practical on Apple Silicon with 8 GB RAM. |
+
+## Product modules
+
+| Module | Status | Requirements |
+| --- | --- | --- |
+| Earth | Browser verified | Geographic maps, street basemap, 2D and pitched 3D geographic modes, coordinate and parcel identifier lookup, parcel drawing and vertex editing, history, footprints, measurement, layers, coordinate inspection, no-basemap fallback. |
+| Earth | Tested | GeoJSON import/export and appropriate supported CRS transformations. |
+| Earth | In progress | Spatial filters, property identifier and address coverage, legends. |
+| Earth | Blocked | Satellite imagery in production requires a licensed provider. Terrain requires a suitable elevation provider. |
+| Earth | Not started | Camera bookmarks, heatmaps, KML import/export and city-scale visualization. |
+| Studio | Browser verified | Ring vertex editing, building-vertex and approximate grid snapping, numeric coordinates and elevations, undo and redo, approved amendments, composite preview, stepped and multi-floor properties, underground properties, perspective presets, clipping, explosion, wireframe, transparency and contextual inspector. |
+| Studio | Tested | Concave polygons, holes, multipolygons, composite geometries, persistent records, authorization and validation. |
+| Studio | In progress | Editable floors and layouts, elevation adjustment, continuous validation. |
+| Studio | Not started | Direct 3D vertex manipulation, edge selection and editing, insertion/deletion in 3D, gizmos, edge snapping, numeric dimensions, geometry translation, building and property duplication, shared spaces, orthographic camera, orientation cube, object isolation, hierarchy, annotations, fullscreen and shortcuts. |
+| Registry | Tested | Stable internal unit identity, human-readable proposed identifiers, parent/building links, checksums, uniqueness, duplicate prevention, serialized registration, signed basement elevations, multi-floor records, classifications, registration and amendment, historical identifiers and verification. |
+| Registry | In progress | Ownership audit, lifecycle management and provenance. |
+| Registry | Not started | Rights and restrictions, supporting documents and spatial accuracy metadata. |
+| Lifecycle | Tested | Property boundary amendments, immutable passport history, predecessor/successor amendments, ownership events, transactional approval and current approval serialization. |
+| Lifecycle | Not started | Subdivision, merger, building restructuring and rights amendments. Parent-child lineage, volume conservation, gap/overlap validation and concurrent lineage operations. |
+| Rights | In progress | Joint ownership records and exclusive conflict representation. |
+| Rights | Not started | Separate legal interests, common areas, shared access, easements, utility and parking rights, configurable restrictions and compatibility rules. Review and document ISO 19152 principles and legal limitations. |
+| Shield | Tested | Exclusive intersections, parcel overlap validation, building boundaries, invalid topology, bad elevation intervals, containment, supported volume computation, touching boundaries and height restrictions. |
+| Shield | Browser verified | Property identifiers, interactive overlap volume/geometry, reviewer comments and approval/rejection resolution. |
+| Shield | In progress | Duplicate geometry classification, severity, validation-rule context, proposed/approved comparisons and historical resolutions. |
+| Shield | Not started | Cross-parcel volume conflicts, rights conflicts, configured setbacks, floor area ratio, detection of unauthorized construction, indexed candidate filtering, side-by-side investigation, isolation and before/after comparison. |
+| Vision | Browser verified | PNG/JPEG, preprocessing, closed wall and room boundary detection, surveyed alignment, scale/rotation calibration, editable candidates and mandatory human correction. |
+| Vision | Tested | PDF page selection, file validation and independently labelled synthetic room IoU. |
+| Vision | In progress | Noise reduction, irregular-room coverage, quality indicators and evaluation precision/recall. |
+| Vision | Not started | Multiple level alignment, OCR, interior void extraction, door handling, multi-floor reconstruction, composite generation, and practical DXF/IFC/CAD/BIM investigation. |
+| Verify | Browser verified | Public pages, QR, integrity checks, versioning, revocation, supersession, historical verification, privacy, snapshots, location reference, elevations and area/volume. |
+| Verify | In progress | Professional PDF presentation, lineage and passport 3D preview. |
+| Timeline | Browser verified | Historical parcel/building editing and amendment/supersession workflows. |
+| Timeline | Tested | Historical volumes in passport snapshots, registration events and ownership change history. |
+| Timeline | Not started | Rights history, subdivision/merger chronology, interactive time selection, historical 3D visualization and before/after overlays. |
+| AI | Not started | Permission-aware natural-language search and queries, disputed locale listing, exclusive overlaps, unverified commercial properties, height violations, version comparison, rejection explanation, missing documents, ownership summaries, map/studio results, document extraction, inconsistencies, recommendations, uncertainty, deterministic fallback, configurable providers and injection defenses. |
+| Analytics | In progress | Persisted counts, classifications, verification and status. |
+| Analytics | Not started | Trends, conflict distribution/severity, heatmaps, utilization, density, vertical development, historical growth, processing time, volume statistics, spatial analysis and report exports. |
+| Administration | Tested | Backend officer scope, permissions, object-level registry access, review, approval/rejection and ownership audit events. |
+| Administration | In progress | Government officer, surveyor, registrar, owner and public roles, user management, conflict resolution and activity history. |
+| Administration | Not started | Document review, notifications, configurable approvals and spatial rules. |
+| Connect | Tested | GeoJSON import/export for supported records. |
+| Connect | Not started | KML, CSV, IFC/BIM, DXF, CityGML, survey and registry datasets, OGC interfaces. Investigate LiDAR, LAS/LAZ, drones, photogrammetry, 3D Tiles, reconstruction and imagery change detection. |
+| Digital Twin | Browser verified | Multiple parcels, examples of residential/commercial/mixed-use development, underground and composite property geometry, selected property inspector and status styling. |
+| Digital Twin | Not started | Urban-scale hierarchies, citywide status layers and history, spatial filtering, level of detail and large-scene optimization. |
+
+## Design, delivery, security and evidence
+
+| Track | Status | Requirements |
+| --- | --- | --- |
+| Design | In progress | Original branding, landing page, cohesive shell, workspace tooling, inspector, layer manager, theme, responsive layouts, typography, spacing, icons, transitions, loading, empty states, error recovery, tables, validation feedback and accessibility. |
+| Design | Not started | Command palette, complete keyboard coverage, resizable panels, collapsible navigation, floating toolbar, reusable design system and production assets. |
+| Architecture | Tested | Django/MapLibre/Three.js structure, SQLite, database migrations, environment configuration, integrity constraints and transactional approvals. |
+| Architecture | Blocked | Actual PostGIS integration, spatial indexes, migration performance and concurrency rehearsal require a live PostGIS instance. Compose pilot exists. |
+| Architecture | In progress | Modular architecture, typed interfaces, REST docs, SQLite-to-PostGIS transfer and rollback. |
+| Architecture | Not started | Workers, geometry caching, structured logging, production assets, backup/recovery procedures, health checks, CI/CD and verified production deployment. |
+| Security | Tested | Authentication, CSRF, existing staff and object-level checks, file/type/size validation, public record redaction and verification privacy. |
+| Security | In progress | Session/secret configuration, backend validation, injection review, authorization audit, audit integrity and production settings. |
+| Security | Not started | Rate limiting, dependency scans, backup protection, full access-control security audit and AI prompt-injection testing. |
+| Testing | Tested | Existing suite, unit/integration/API/SQLite/authorization tests and geometry fixtures for convex/concave, holes, multipolygons, composite/overlapping components, adjacent/vertical separation, underground and invalid input. |
+| Testing | Browser verified | Selected geographic, registry, Three.js, passport and floor-plan workflows with recorded evidence in PROGRESS.md. |
+| Testing | Not started | Comprehensive browser suite, accessibility, concurrency, cross-parcel, shared rights, numerical precision, subdivision, merger and conservation tests. |
+| Benchmarks | Tested | SQLite synthetic scan timing at 1,000/10,000/100,000 units and independently labelled examples. |
+| Benchmarks | Not started | Diverse labelled sets including no-conflict, dense, simultaneous, irregular, composite, shared and concurrent cases. Report precision, recall, FP/FN, median/P95, memory, query and renderer latency, and independently labelled floor-plan accuracy. |
+| Demo | Tested | Repeatable synthetic parcels, towers, underground, concave geometries, registration, amendments, pending and conflicts. |
+| Demo | In progress | Representative commercial, residential and mixed-use examples with composited properties and revoked/superseded passports. |
+| Demo | Not started | Shared, subdivided and merged fixtures and complete guided demonstration mode. |
+| Docs | Implemented | README, PROGRESS, AUDIT, IMPLEMENTATION_PLAN and this roadmap. |
+| Docs | Not started | ARCHITECTURE, DATABASE_SCHEMA, API, GEOMETRY_ENGINE, IDENTIFIER_SPECIFICATION, SECURITY, TESTING, BENCHMARKS, DEPLOYMENT, USER_GUIDE and CHANGELOG as dedicated references. |
+
+## Phase checkpoints
+
+1. Baseline, audit and roadmap.
+2. Interactive modelling and studio.
+3. Subdivision, merge and lineage.
+4. Legal rights and cross-parcel conflicts.
+5. Conflict investigation.
+6. Multi-floor processing and BIM.
+7. PostGIS and database deployment.
+8. Interface and design system.
+9. Geospatial copilot and documents.
+10. Temporal mapping, analytics and administration.
+11. Interoperability and digital twin.
+12. Security, performance and deployment.
+13. Regression and readiness audit.
+
+The definition of done covers the complete path from workspace and parcel location/drawing through floor-plan correction, building and composite modelling, rights, identification, conflict review, passport issuance, amendments/subdivision/merge, historical inspection, copilot, analytics, interoperable export and verified production deployment. Completion requires real persistent data, documented limitations and evidence for each workflow.
