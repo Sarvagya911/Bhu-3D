@@ -208,6 +208,6 @@ This pilot connects through Django's PostgreSQL backend. Geometry remains JSON a
 
 ## Import a floor plan
 
-Staff can open **Registry → Import a floor plan** and upload a PNG or JPEG up to 5 MB and 8 million pixels. Choose an enclosed-space candidate or trace a replacement outline. Match two image points to surveyed WGS84 coordinates to set scale, rotation and placement. After confirming the boundary, continue to the registry, supply the unit and elevation information, and submit it for normal approval.
+Staff can open **Registry → Import a floor plan** and upload a PNG, JPEG or PDF up to 5 MB. Images can contain up to 8 million pixels. For PDFs of up to 50 pages, enter the page number before uploading. Choose an enclosed-space candidate or trace a replacement outline. Match two image points to surveyed WGS84 coordinates to set scale, rotation and placement. After confirming the boundary, continue to the registry, supply the unit and elevation information, and submit it for normal approval.
 
-The extractor works best with high-contrast closed wall lines. It proposes exterior boundaries of enclosed spaces. Open doorways, interior voids and noisy scans can require manual tracing. The candidate fill percentage describes image geometry. It provides no survey confidence score. PDF and CAD import are pending.
+The extractor works best with high-contrast closed wall lines. It proposes exterior boundaries of enclosed spaces. Open doorways, interior voids and noisy scans can require manual tracing. The candidate fill percentage describes image geometry. It provides no survey confidence score. CAD import is pending. PDF control points use the rendered preview’s pixel coordinates.

@@ -23,6 +23,14 @@ def sample_plan():
     return SimpleUploadedFile('plan.png', buffer.getvalue(), content_type='image/png')
 
 
+def sample_pdf():
+    with Image.open(sample_plan()) as plan:
+        blank = Image.new('RGB', plan.size, 'white')
+        buffer = BytesIO()
+        blank.save(buffer, 'PDF', save_all=True, append_images=[plan.convert('RGB')])
+    return SimpleUploadedFile('two-pages.pdf', buffer.getvalue(), content_type='application/pdf')
+
+
 class FloorplanExtractionTests(SimpleTestCase):
     def test_closed_rooms_match_independently_labelled_boxes(self):
         result = extract(sample_plan())
@@ -80,6 +88,27 @@ class FloorplanWorkflowTests(TestCase):
         application.refresh_from_db()
         self.assertEqual(application.state, RegistrationApplication.State.APPROVED)
         self.assertGreater(application.unit.volume_cubic_meters, 0)
+
+    def test_pdf_page_selection_and_raster_preview(self):
+        self.client.force_login(self.staff)
+        first = self.client.post(self.url, {'image': sample_pdf()})
+        self.assertContains(first, 'PDF page 1 of 2')
+        self.assertEqual(first.context['extraction']['candidates'], [])
+        second = self.client.post(self.url, {'image': sample_pdf(), 'page': 2})
+        self.assertContains(second, 'PDF page 2 of 2')
+        self.assertEqual(len(second.context['extraction']['candidates']), 2)
+        self.assertLessEqual(max(second.context['extraction']['width'], second.context['extraction']['height']), 1400)
+        self.assertTrue(second.context['extraction']['preview'].startswith('data:image/png;base64,'))
+        invalid = self.client.post(self.url, {'image': sample_pdf(), 'page': 3})
+        self.assertContains(invalid, 'Choose a PDF page between 1 and 2')
+        self.assertNotIn('floorplan_upload', self.client.session)
+
+    def test_corrupt_pdf_is_rejected(self):
+        self.client.force_login(self.staff)
+        response = self.client.post(self.url, {
+            'image': SimpleUploadedFile('invalid.pdf', b'%PDF-1.7 broken', content_type='application/pdf'),
+        })
+        self.assertContains(response, 'The PDF could not be rendered')
 
     def test_unsupported_upload_is_rejected(self):
         self.client.force_login(self.staff)

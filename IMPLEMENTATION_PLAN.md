@@ -37,3 +37,6 @@ The PostgreSQL pilot adds environment selection and a loopback-only Compose serv
 ## Raster floor-plan intake
 
 Pillow validates and re-encodes uploaded PNG and JPEG content. OpenCV thresholds the grayscale raster, closes small wall gaps, labels enclosed connected regions and simplifies their exterior contours. Staff can select or redraw a candidate. Two surveyed control points fit a similarity transform in a local metric CRS. GEOS validates the placed footprint and checks building containment. The placed ring prefills the existing registry form, where standard checks and approval still apply. Session state holds the reviewed WGS84 ring and bounded upload metadata. The original image is not persisted by the application.
+
+
+PDF intake uses PDFium to rasterize the selected page before the same OpenCV extraction. The upload limit is 5 MB and only one page from a document of at most 50 pages is rendered at a time. The rendered preview defines the pixel coordinate space for placement. PDF rendering within each process is serialized and all native document, page and bitmap handles are closed before returning the preview.

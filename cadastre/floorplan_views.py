@@ -8,14 +8,21 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
-from .floorplans import MAX_BYTES, extract, place
+from .floorplans import MAX_BYTES, MAX_PDF_PAGES, extract, place
 from .geometry import project_geometry
 from .models import BuildingStructure
 from .views import officer_required
 
 
 class UploadForm(forms.Form):
-    image = forms.FileField(label='Floor-plan image (PNG or JPEG)')
+    image = forms.FileField(
+        label='Floor-plan file (PNG, JPEG or PDF)',
+        widget=forms.ClearableFileInput(attrs={'accept': 'image/png,image/jpeg,application/pdf'}),
+    )
+    page = forms.IntegerField(
+        label='PDF page', min_value=1, max_value=MAX_PDF_PAGES, required=False, initial=1,
+        help_text='Upload the file again to process a different page.',
+    )
 
 
 class PlacementForm(forms.Form):
@@ -73,7 +80,7 @@ def floorplan(request):
         upload = UploadForm(request.POST, request.FILES)
         if upload.is_valid():
             try:
-                extraction = extract(upload.cleaned_data['image'])
+                extraction = extract(upload.cleaned_data['image'], upload.cleaned_data['page'] or 1)
             except ValidationError as error:
                 upload.add_error('image', error)
             else:

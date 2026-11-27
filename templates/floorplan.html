@@ -17,6 +17,9 @@
         {% if extraction %}
         <section class="space-y-3">
             <h2 class="text-lg font-semibold">Review candidates</h2>
+            {% if extraction.page_count %}
+            <p class="text-sm text-slate-300">PDF page {{ extraction.page_number }} of {{ extraction.page_count }}</p>
+            {% endif %}
             <p class="text-sm text-slate-300">Candidate fill measures enclosed pixels as a share of the bounding box. It is a shape indicator, not a confidence estimate.</p>
             <div id="plan-candidates" class="flex flex-wrap gap-2"></div>
             <svg id="plan-canvas" viewBox="0 0 {{ extraction.width }} {{ extraction.height }}" class="w-full bg-white" aria-label="Raster plan and proposed boundary">
