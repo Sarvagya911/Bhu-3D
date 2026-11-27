@@ -38,6 +38,9 @@ def registry(request):
         if previous.amendments.filter(state=RegistrationApplication.State.APPROVED).exists():
             return redirect('registration_detail', reference=previous.reference)
     initial = {'building': request.GET.get('building')}
+    draft = request.session.get('floorplan_draft')
+    if draft and not previous and request.GET.get('floorplan') == draft['token']:
+        initial.update(building=draft['building'], footprint=draft['footprint'])
     if previous:
         initial = {field: getattr(previous, field) for field in ApplicationForm.Meta.fields}
         initial['building'] = previous.building_id
@@ -57,6 +60,8 @@ def registry(request):
             if preview:
                 return JsonResponse(evidence)
             application.save()
+            if draft and request.GET.get('floorplan') == draft['token']:
+                request.session.pop('floorplan_draft', None)
             return redirect('registration_detail', reference=application.reference)
     if preview:
         return JsonResponse({'error': ' '.join(str(message) for errors in form.errors.values() for message in errors)}, status=400)

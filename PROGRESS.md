@@ -31,3 +31,10 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
 - SQLite scans with the new engine recorded medians of 85.83 ms, 306.46 ms and 2,877.34 ms for 1,000, 10,000 and 100,000 units respectively. Maxima were 124.63 ms, 314.65 ms and 2,981.99 ms. These scans exercised one known overlap per fixture and are latency checks, with the more varied correctness cases covered separately by tests.
 - A PostgreSQL/PostGIS pilot configuration and transfer rehearsal are documented. Docker, psql and a running PostGIS service were unavailable locally. Spatial indexes, integration tests and a database comparison remain pending.
 - Floor-plan extraction, subdivision and merger operations, varying unit cross-sections by floor, advanced studio editing, cross-parcel unit checks, separately overlapping legal rights and broader performance fixtures remain pending.
+
+## Floor-plan intake
+
+- Staff can upload PNG/JPEG drawings, review OpenCV room candidates or trace a custom outline, georeference it with two surveyed points, and prefill the registry. The original image is not persisted. Placement does not create an application until the staff member submits the registry form.
+- All 32 Django tests passed. On one independently labelled synthetic drawing, extraction found both closed rooms and no extra candidate. Both detected boundaries met the test threshold of 0.95 intersection-over-union. The workflow test covers upload, placement confirmation, registry submission and approval.
+- Browser QA uploaded a synthetic drawing and verified two candidates and the selected boundary overlay on a scratch SQLite database. Calibration through approval was covered by Django tests.
+- PDF import, open-door closure, interior void extraction and validation against real architectural drawings remain pending.

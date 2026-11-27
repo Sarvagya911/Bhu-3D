@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Floor-plan import | Bhu3D{% endblock %}
+{% block content %}
+<section class="mx-auto max-w-6xl space-y-5 px-4 py-6">
+    <a href="{% url 'registry' %}" class="text-amber-300 underline">Back to registry</a>
+    <h1 class="text-3xl font-bold">Import a floor plan</h1>
+    <form method="post" enctype="multipart/form-data" class="space-y-3 [&_input]:bg-slate-900">
+        {% csrf_token %}
+        <input type="hidden" name="stage" value="extract">
+        {{ upload.as_div }}
+        <p class="text-sm text-slate-300">Use a high-contrast drawing with closed wall lines. The image is processed for this review and is not added to the registry.</p>
+        <button class="rounded bg-amber-400 px-4 py-2 font-semibold text-slate-950">Find enclosed spaces</button>
+    </form>
+    {% if show_placement %}
+    <div class="grid gap-6 lg:grid-cols-2">
+        {% if extraction %}
+        <section class="space-y-3">
+            <h2 class="text-lg font-semibold">Review candidates</h2>
+            <p class="text-sm text-slate-300">Candidate fill measures enclosed pixels as a share of the bounding box. It is a shape indicator, not a confidence estimate.</p>
+            <div id="plan-candidates" class="flex flex-wrap gap-2"></div>
+            <svg id="plan-canvas" viewBox="0 0 {{ extraction.width }} {{ extraction.height }}" class="w-full bg-white" aria-label="Raster plan and proposed boundary">
+                <image href="{{ extraction.preview }}" width="{{ extraction.width }}" height="{{ extraction.height }}"></image>
+                <polygon id="plan-outline" fill="#0284c766" stroke="#0369a1" stroke-width="3"></polygon>
+                <g id="plan-points"></g>
+            </svg>
+            <div class="flex flex-wrap gap-3 text-sm">
+                <button class="underline" type="button" id="plan-redraw">Draw new boundary</button>
+                <button class="underline" type="button" id="plan-undo">Remove last vertex</button>
+                <button class="underline" type="button" data-control="a">Pick image point A</button>
+                <button class="underline" type="button" data-control="b">Pick image point B</button>
+            </div>
+            <p id="plan-status" role="status"></p>
+        </section>
+        {% endif %}
+        <form method="post" class="space-y-3 [&_input]:bg-slate-900 [&_select]:bg-slate-900 [&_textarea]:w-full [&_textarea]:bg-slate-900">
+            {% csrf_token %}
+            <input type="hidden" name="stage" value="place">
+            <input type="hidden" name="upload_token" value="{{ upload_token }}">
+            <h2 class="text-lg font-semibold">Place a reviewed boundary</h2>
+            <p class="text-sm text-slate-300">Enter the WGS84 coordinates of two surveyed points visible on the image. Match them in the same order. Bhu3D uses the pair to set scale, rotation, and location.</p>
+            {{ placement.as_div }}
+            <button class="rounded bg-amber-400 px-4 py-2 font-semibold text-slate-950">Continue to registry</button>
+        </form>
+    </div>
+    {% endif %}
+</section>
+{% if extraction %}
+    {{ extraction.candidates|json_script:"plan-candidate-data" }}
+    <script defer src="{% static 'cadastre/floorplan.js' %}"></script>
+{% endif %}
+{% endblock %}

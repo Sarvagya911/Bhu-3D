@@ -205,3 +205,9 @@ SQLite remains the default. Docker Compose can provision a separate PostGIS data
 To rehearse a transfer, stop writers, make a SQLite backup, and export with `manage.py dumpdata --natural-foreign --exclude contenttypes --exclude auth.permission --exclude sessions` from that backup to a protected file outside the repository. After migrating an empty PostgreSQL target, load the fixture with `manage.py loaddata`. Check record counts, published passport hashes and the registry suite. To roll back the rehearsal, point the application at the original SQLite database. To roll back after any production writes, reconcile those writes before switching databases. Keep the original backup until the comparison is complete.
 
 This pilot connects through Django's PostgreSQL backend. Geometry remains JSON and GEOS performs validation and calculation in the application. The indexed PostGIS query path and live database verification are pending.
+
+## Import a floor plan
+
+Staff can open **Registry → Import a floor plan** and upload a PNG or JPEG up to 5 MB and 8 million pixels. Choose an enclosed-space candidate or trace a replacement outline. Match two image points to surveyed WGS84 coordinates to set scale, rotation and placement. After confirming the boundary, continue to the registry, supply the unit and elevation information, and submit it for normal approval.
+
+The extractor works best with high-contrast closed wall lines. It proposes exterior boundaries of enclosed spaces. Open doorways, interior voids and noisy scans can require manual tracing. The candidate fill percentage describes image geometry. It provides no survey confidence score. PDF and CAD import are pending.
