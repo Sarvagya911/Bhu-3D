@@ -31,7 +31,9 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Registry | In progress | Ownership audit, lifecycle management and provenance. |
 | Registry | Not started | Rights and restrictions, supporting documents and spatial accuracy metadata. |
 | Lifecycle | Tested | Property boundary amendments, immutable passport history, predecessor/successor amendments, ownership events, transactional approval and current approval serialization. |
-| Lifecycle | Not started | Subdivision, merger, building restructuring and rights amendments. Parent-child lineage, volume conservation, gap/overlap validation and concurrent lineage operations. |
+| Lifecycle | Browser verified | Same-building subdivision and merger proposals, independent approval, source and successor passport navigation and persistence on reload. |
+| Lifecycle | Tested | Extruded volume conservation, gap and overlap rejection, rollback, stale proposals, preservation of unit identities and historical identifiers, and protection of recorded rights. |
+| Lifecycle | Not started | Rights transfer and building-level restructuring, graphical subdivision, and simultaneous approval integration tests on PostGIS. |
 | Rights | In progress | Joint ownership records and exclusive conflict representation. |
 | Rights | Not started | Separate legal interests, common areas, shared access, easements, utility and parking rights, configurable restrictions and compatibility rules. Review and document ISO 19152 principles and legal limitations. |
 | Shield | Tested | Exclusive intersections, parcel overlap validation, building boundaries, invalid topology, bad elevation intervals, containment, supported volume computation, touching boundaries and height restrictions. |

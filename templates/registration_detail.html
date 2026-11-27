@@ -36,6 +36,9 @@
         <li><a class="text-amber-300 underline" href="{% url 'registration_detail' version.reference %}">Version {{ version.passport.version }}</a> · {{ version.reviewed_at }}</li>
         {% endfor %}
     </ol>
+    {% if application.restructuring_id %}
+        <p><a class="text-amber-300 underline" href="{% url 'restructuring_detail' application.restructuring.reference %}">View originating restructuring</a></p>
+    {% endif %}
     {% if ownership_events %}
     <section class="space-y-2">
         <h2 class="text-xl font-semibold">Ownership history</h2>
@@ -50,10 +53,16 @@
     {% endif %}
     {% if application.state == "APPROVED" %}
         <a class="text-amber-300 underline" href="{% url 'property_passport' application.reference %}">Open property passport</a>
-        {% if not successor %}
-        <a class="ml-4 text-amber-300 underline" href="{% url 'registry' %}?amend={{ application.reference }}">Amend property</a>
+        {% if lineage_successors %}
+        <p>This property was superseded through subdivision or merger.</p>
+        {% if can_review or application.unit.superseded_by.submitted_by_id == request.user.pk %}
+            <a class="text-amber-300 underline" href="{% url 'restructuring_detail' application.unit.superseded_by.reference %}">View restructuring history</a>
         {% endif %}
-        {% if can_review and not application.passport_revoked_at and not successor %}
+        {% elif not successor %}
+        <a class="ml-4 text-amber-300 underline" href="{% url 'registry' %}?amend={{ application.reference }}">Amend property</a>
+        <a class="ml-4 text-amber-300 underline" href="{% url 'restructurings' %}?source={{ application.reference }}">Subdivide or merge</a>
+        {% endif %}
+        {% if can_review and not application.passport_revoked_at and not successor and not lineage_successors %}
         <form method="post" class="space-y-3">
             {% csrf_token %}
             <label class="block" for="revocation-note">Reason for revocation</label>

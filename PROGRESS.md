@@ -68,3 +68,20 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
 - The Django suite covers 39 tests. JavaScript syntax and Git whitespace checks
   passed. No new performance measurements were made. PostGIS remains unverified
   because Docker and PostgreSQL tooling were unavailable.
+
+## Authorized subdivision and merger
+
+- Added same-building subdivision and merger proposals with independent
+  review, geometry conservation, audit history and transactional approval.
+  Replacement volumes use the registry's existing JSON geometry formats.
+- Issued new identifiers and passports for replacement units while retaining
+  source unit IDs and passport snapshots. Archived identifiers remain findable
+  and are labelled superseded. Operational spatial views omit retired volumes.
+- Verified a synthetic subdivision and subsequent merger in the in-app browser
+  using separate surveyor and reviewer accounts and an isolated SQLite database.
+  Confirmed source and successor passport links, integrity verification and
+  persistence after reload. No browser console errors were recorded.
+- All 44 Django tests passed in 6.639 seconds. Added tests for horizontal and
+  vertical subdivision, merger, authorization, gaps, overlaps, rollback,
+  stale proposals, and protection of recorded ownership. Actual concurrent
+  execution and PostGIS remain unverified. No new performance measurements.

@@ -32,6 +32,10 @@
 {% endblock %}
 
 {% block content %}
+{% if unit.superseded_by_id %}
+    <p role="status" class="mx-auto my-6 max-w-4xl rounded border border-amber-500 p-4">Historical record · This property was superseded through subdivision or merger.</p>
+{% endif %}
+
 <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
 
     <!-- Action Toolbar (Hidden in Print) -->

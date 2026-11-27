@@ -70,6 +70,8 @@ def parcel_data(parcel):
                                 ground=building.ground_elevation_msl,
                                 floor_heights=', '.join([str(building.total_height_m / building.total_floors_above_ground)] * building.total_floors_above_ground) if building.total_floors_above_ground else ''))
         for unit in building.units.all():
+            if unit.superseded_by_id:
+                continue
             try:
                 ring = json.loads(unit.unit_footprint_geojson or 'null')
             except ValueError:
@@ -149,6 +151,8 @@ def save_geometry(payload, user, parcel_id):
         for building in parcel.buildings.prefetch_related('units'):
             check_containment(building.footprint_coords, metric, center, 'The boundary must contain every stored building.')
             for unit in building.units.all():
+                if unit.superseded_by_id:
+                    continue
                 if unit.unit_footprint_geojson:
                     try:
                         ring = json.loads(unit.unit_footprint_geojson)
@@ -251,6 +255,8 @@ def save_building(parcel_id, payload, user):
             raise ValidationError('The footprint intersects another building in this parcel.')
     if building:
         for unit in building.units.all():
+            if unit.superseded_by_id:
+                continue
             if ground != building.ground_elevation_msl or unit.z_min_meters < -sum(basements) or unit.z_max_meters > height:
                 raise ValidationError('The change would move or exclude an existing property unit.')
             try:

@@ -32,3 +32,21 @@ and review are separate workflow steps.
 
 See [PROGRESS.md](PROGRESS.md) for verification and
 [MASTER_ROADMAP.md](MASTER_ROADMAP.md) for remaining work.
+
+## Property restructuring
+
+A proposal references approved source application versions and preserves its
+replacement payload, submitter, reason, reviewer, decision and review note.
+Approval serializes against other registry decisions for the same parcel. It
+rechecks source eligibility, retires the source units, approves the replacement
+applications through the registry service, and commits the changes together.
+Source passport snapshots and internal unit IDs remain available. Each
+replacement gets a new internal ID, identifier and passport.
+
+Conservation is checked per elevation interval in a shared metric projection.
+The service integrates the symmetric difference of the source union and the
+replacement union. It separately integrates replacement overlap. Each limit is
+0.001 m³, which also accommodates small projected-edge discrepancies. The
+tool supports a single building and excludes sources with recorded ownership,
+undivided land shares, encumbrances or title restrictions until a rights
+transfer workflow exists.

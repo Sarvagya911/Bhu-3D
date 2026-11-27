@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Restructuring proposal | Bhu3D{% endblock %}
+{% block content %}
+<article class="mx-auto max-w-4xl space-y-5 px-4 py-8">
+    <a href="{% url 'restructurings' %}" class="text-amber-300 underline">Restructuring proposals</a>
+    <h1 class="text-3xl font-bold">{{ operation.get_kind_display }} · {{ operation.building.name }}</h1>
+    <p>{{ operation.get_state_display }} · {{ operation.reference }}</p>
+    {% if error %}<p class="text-red-300" role="alert">{{ error }}</p>{% endif %}
+    <p>{{ operation.submitted_at }} · {{ operation.submitted_by }}</p>
+    <p>{{ operation.reason|linebreaksbr }}</p>
+    <h2 class="text-xl font-semibold">Source properties</h2>
+    <ul>{% for source in operation.source_versions.all %}
+        <li><a class="text-amber-300 underline" href="{% url 'property_passport' source.reference %}">{{ source.unit_number }} · {{ source.passport.identifier }}</a></li>
+    {% endfor %}</ul>
+    <h2 class="text-xl font-semibold">Replacement properties</h2>
+    {% if operation.results.exists %}
+        <ul>{% for result in operation.results.all %}
+            <li><a class="text-amber-300 underline" href="{% url 'property_passport' result.reference %}">{{ result.unit_number }} · {{ result.passport.identifier }}</a></li>
+        {% endfor %}</ul>
+    {% endif %}
+    {% for replacement in operation.proposal %}
+        <details>
+            <summary>{{ replacement.unit_number }} · {{ replacement.lower }} to {{ replacement.upper }} m</summary>
+            <p class="break-all">{{ replacement.footprint }}</p>
+        </details>
+    {% endfor %}
+    {% if operation.reviewed_at %}
+        <p>{{ operation.reviewed_at }} · {{ operation.reviewed_by }}</p>
+        <p>{{ operation.review_note|linebreaksbr }}</p>
+    {% elif can_review %}
+        <form method="post" class="space-y-3">
+            {% csrf_token %}
+            <label for="review-note" class="block">Review note</label>
+            <textarea id="review-note" name="note" maxlength="2000" class="block w-full bg-slate-900"></textarea>
+            <button name="action" value="approve" class="rounded bg-amber-400 px-3 py-2 text-slate-950">Approve restructuring</button>
+            <button name="action" value="reject" class="rounded border border-slate-600 px-3 py-2">Reject</button>
+        </form>
+    {% endif %}
+</article>
+{% endblock %}

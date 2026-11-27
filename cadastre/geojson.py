@@ -33,6 +33,8 @@ def export_parcel(request, parcel_id):
     for building in parcel.buildings.all():
         append('building', building.pk, building.footprint_coords, {'name': building.name})
         for unit in building.units.all():
+            if unit.superseded_by_id:
+                continue
             try:
                 ring = json.loads(unit.unit_footprint_geojson or 'null')
             except ValueError:

@@ -36,7 +36,7 @@ def inspect(application):
         raise ValidationError('The unit exceeds the recorded height limit.')
     lower = building.ground_elevation_msl + application.lower
     upper = building.ground_elevation_msl + application.upper
-    units = VerticalPropertyUnit.objects.filter(building__parcel=parcel).exclude(
+    units = VerticalPropertyUnit.objects.filter(building__parcel=parcel, superseded_by__isnull=True).exclude(
         pk=application.unit_id or (application.previous.unit_id if application.previous_id else None)
     ).select_related('building')
     conflicts = []
@@ -89,9 +89,13 @@ def review(application, user, approve, note):
             raise ValidationError('Resolve overlaps and missing legacy footprints before approval.')
         building = application.building
         previous = application.previous
-        if previous and previous.amendments.filter(state=RegistrationApplication.State.APPROVED).exists():
+        if previous and (previous.unit.superseded_by_id or previous.amendments.filter(
+            state=RegistrationApplication.State.APPROVED
+        ).exists()):
             raise ValidationError('A newer property version was already approved. Start from the latest version.')
-        if building.units.exclude(pk=previous.unit_id if previous else None).filter(unit_number__iexact=application.unit_number).exists():
+        if building.units.filter(superseded_by__isnull=True, unit_number__iexact=application.unit_number).exclude(
+            pk=previous.unit_id if previous else None
+        ).exists():
             raise ValidationError('This building already contains a unit with that number.')
         identifier = generate_3d_ulpin(
             building.parcel.ulpin_2d, application.floor_number, 'R' + application.reference.hex[:5],
@@ -134,9 +138,12 @@ def review(application, user, approve, note):
     application.save()
 
 
+@transaction.atomic
 def revoke_passport(application, user, reason):
+    LandParcel.objects.filter(pk=application.building.parcel_id).update(total_area_sqm=F('total_area_sqm'))
     updated = RegistrationApplication.objects.filter(
         pk=application.pk, state=RegistrationApplication.State.APPROVED, passport_revoked_at__isnull=True,
+        unit__superseded_by__isnull=True,
     ).update(
         passport_revoked_at=timezone.now(), passport_revoked_by=user, passport_revocation_reason=reason,
     )

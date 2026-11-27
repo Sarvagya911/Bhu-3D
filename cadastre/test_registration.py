@@ -32,7 +32,7 @@ class GeometryTests(SimpleTestCase):
             project_ring([(0, 0), (0.001, 0.001), (0.001, 0), (0, 0.001)], 0, 0)
 
 
-class RegistryWorkflowTests(TestCase):
+class RegistryFixture(TestCase):
     @classmethod
     def setUpTestData(cls):
         users = get_user_model()
@@ -59,6 +59,8 @@ class RegistryWorkflowTests(TestCase):
         self.assertEqual(response.status_code, 302)
         return response.url
 
+
+class RegistryWorkflowTests(RegistryFixture):
     def test_submit_approve_verify_and_reject_overlap(self):
         valid = self.submit('A', rectangle(77.0001, 28.0001, 0.0002, 0.0002))
         self.assertContains(self.client.get(valid), 'No overlap found')
@@ -311,3 +313,95 @@ class RegistryWorkflowTests(TestCase):
         response = self.client.post(url, {**payload, 'move_vertex': '500', 'east': east, 'north': north})
         self.assertEqual(response.status_code, 400)
         self.assertFalse(RegistrationApplication.objects.exists())
+
+
+class RestructuringTests(RegistryFixture):
+    def setUp(self):
+        self.footprint = rectangle(77.0001, 28.0001, 0.0002, 0.0002)
+        path = self.submit('Original', self.footprint)
+        self.client.force_login(self.reviewer)
+        self.assertEqual(self.client.post(path, {'action': 'approve'}).status_code, 302)
+        self.source = RegistrationApplication.objects.get(unit_number='Original')
+
+    def result(self, name, lower, upper):
+        return dict(unit_number=name, floor_number=-1, unit_type='BASEMENT_PARKING',
+                    footprint=self.footprint, lower=lower, upper=upper)
+
+    def propose(self, kind, sources, replacements):
+        self.client.force_login(self.surveyor)
+        return self.client.post(reverse('restructurings'), {
+            'kind': kind, 'sources': [source.pk for source in sources],
+            'proposal': json.dumps(replacements), 'reason': 'Survey correction',
+        })
+
+    def test_subdivide_then_merge_preserves_passports_and_internal_identities(self):
+        before = self.source.passport.copy()
+        response = self.propose('SUBDIVIDE', [self.source], [self.result('Low', -6, -3), self.result('High', -3, -1)])
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.client.post(response.url, {'action': 'approve'}).status_code, 403)
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(response.url).status_code, 403)
+        self.client.force_login(self.reviewer)
+        self.assertEqual(self.client.post(response.url, {'action': 'approve'}).status_code, 302)
+        self.assertContains(self.client.post(response.url, {'action': 'approve'}), 'already been reviewed')
+        self.source.refresh_from_db()
+        self.assertEqual(self.source.passport, before)
+        self.assertIsNotNone(self.source.unit.superseded_by_id)
+        source_passport = reverse('property_passport', args=[self.source.reference])
+        self.assertContains(self.client.get(source_passport), 'superseded by a property restructuring')
+        replacements = list(RegistrationApplication.objects.filter(restructuring=self.source.unit.superseded_by))
+        self.assertEqual(len({self.source.unit_id, *(item.unit_id for item in replacements)}), 3)
+        for result in replacements:
+            self.assertContains(self.client.get(reverse('property_passport', args=[result.reference])), 'Source passports')
+        response = self.propose('MERGE', replacements, [self.result('Joined', -6, -1)])
+        self.assertEqual(response.status_code, 302)
+        self.client.force_login(self.reviewer)
+        self.assertEqual(self.client.post(response.url, {'action': 'approve'}).status_code, 302)
+        joined = RegistrationApplication.objects.get(unit_number='Joined')
+        self.assertEqual(joined.restructuring.source_versions.count(), 2)
+        self.assertEqual(self.building.units.filter(superseded_by__isnull=True).count(), 1)
+
+    def test_rejects_gaps_and_overlaps_and_rolls_back_failed_approval(self):
+        for lower, expected in [(-2, 'conserve'), (-4, 'overlap')]:
+            response = self.propose('SUBDIVIDE', [self.source], [self.result('Low', -6, -3),
+                                                                self.result('High', lower, -1)])
+            self.assertContains(response, expected)
+        response = self.propose('SUBDIVIDE', [self.source], [self.result('Low', -6, -3), self.result('Taken', -3, -1)])
+        self.assertEqual(response.status_code, 302)
+        path = self.submit('Taken', rectangle(77.0005, 28.0005, 0.0001, 0.0001))
+        self.client.force_login(self.reviewer)
+        self.assertEqual(self.client.post(path, {'action': 'approve'}).status_code, 302)
+        self.assertContains(self.client.post(response.url, {'action': 'approve'}), 'already contains')
+        self.assertFalse(RegistrationApplication.objects.filter(unit_number='Low').exists())
+        self.assertTrue(self.building.units.filter(pk=self.source.unit_id, superseded_by__isnull=True).exists())
+
+    def test_stale_proposal_cannot_retire_the_same_source_twice(self):
+        proposal = [self.result('Low', -6, -3), self.result('High', -3, -1)]
+        first = self.propose('SUBDIVIDE', [self.source], proposal)
+        second = self.propose('SUBDIVIDE', [self.source], proposal)
+        self.assertEqual(first.status_code, 302)
+        self.assertEqual(second.status_code, 302)
+        self.client.force_login(self.reviewer)
+        self.assertEqual(self.client.post(first.url, {'action': 'approve'}).status_code, 302)
+        self.assertContains(self.client.post(second.url, {'action': 'approve'}), 'current approved property')
+        self.assertEqual(self.building.units.count(), 3)
+
+    def test_recorded_ownership_blocks_restructuring(self):
+        self.source.unit.ownerships.create(owner_name='Synthetic rights holder', identity_masked='TEST')
+        response = self.propose('SUBDIVIDE', [self.source], [self.result('Low', -6, -3), self.result('High', -3, -1)])
+        self.assertContains(response, 'require a separate rights review')
+
+    def test_horizontal_split_preserves_geometry_and_excludes_retired_volume(self):
+        west = self.result('West', -6, -1)
+        east = self.result('East', -6, -1)
+        west['footprint'] = rectangle(77.0001, 28.0001, .0001, .0002)
+        east['footprint'] = rectangle(77.0002, 28.0001, .0001, .0002)
+        response = self.propose('SUBDIVIDE', [self.source], [west, east])
+        self.assertEqual(response.status_code, 302)
+        self.client.force_login(self.reviewer)
+        self.assertEqual(self.client.post(response.url, {'action': 'approve'}).status_code, 302)
+        units = self.client.get(reverse('api_parcel_3d_data', args=[self.building.parcel_id])).json()
+        self.assertNotIn(self.source.passport['identifier'], json.dumps(units))
+        verification = self.client.get(reverse('api_verify_ulpin', args=[self.source.passport['identifier']])).json()
+        self.assertTrue(verification['is_superseded'])
+        self.assertFalse(verification['is_registered_in_cadastre'])

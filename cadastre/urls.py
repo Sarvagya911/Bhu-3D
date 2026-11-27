@@ -1,5 +1,5 @@
 from django.urls import path
-from . import floorplan_views, geojson, registry_views, views, workspace
+from . import floorplan_views, geojson, registry_views, restructuring_views, views, workspace
 
 urlpatterns = [
     path('registry/floor-plan/', floorplan_views.floorplan, name='floorplan'),
@@ -8,6 +8,9 @@ urlpatterns = [
     path('api/workspace/parcels/<int:parcel_id>/buildings/', workspace.building_endpoint, name='workspace_building'),
     path('api/workspace/parcels/new/', workspace.parcel_endpoint, name='workspace_new_parcel'),
     path('api/workspace/parcels/<int:parcel_id>/', workspace.parcel_endpoint, name='workspace_parcel'),
+    path('registry/restructuring/', restructuring_views.restructurings, name='restructurings'),
+    path('registry/restructuring/<uuid:reference>/', restructuring_views.restructuring_detail,
+         name='restructuring_detail'),
     path('registry/', registry_views.registry, name='registry'),
     path('registry/<uuid:reference>/', registry_views.detail, name='registration_detail'),
     path('passport/<uuid:reference>/', registry_views.passport, name='property_passport'),

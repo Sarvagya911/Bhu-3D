@@ -53,8 +53,8 @@
                     <div>
                         <div class="flex items-center gap-2">
                             <h4 class="text-base font-bold text-white">{{ u.unit_number }}</h4>
-                            <span class="px-2 py-0.5 rounded text-[10px] font-bold {% if u.status == 'REGISTERED' %}bg-emerald-500/20 text-emerald-400{% elif u.status == 'MORTGAGED' %}bg-amber-500/20 text-amber-400{% else %}bg-rose-500/20 text-rose-400{% endif %}">
-                                {{ u.get_status_display }}
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold {% if u.superseded_by_id %}bg-slate-700 text-slate-200{% elif u.status == 'REGISTERED' %}bg-emerald-500/20 text-emerald-400{% elif u.status == 'MORTGAGED' %}bg-amber-500/20 text-amber-400{% else %}bg-rose-500/20 text-rose-400{% endif %}">
+                                {% if u.superseded_by_id %}Superseded{% else %}{{ u.get_status_display }}{% endif %}
                             </span>
                         </div>
                         <p class="text-xs text-slate-400">{{ u.building.name }} ({{ u.floor_name }})</p>

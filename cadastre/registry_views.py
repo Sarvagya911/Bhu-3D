@@ -14,6 +14,7 @@ from .geometry import metric_transform
 from .volumes import is_composite
 from .models import RegistrationApplication
 from .registration import digest, inspect, review, revoke_passport
+from .restructuring import lineage_successors
 from .views import officer_required
 
 
@@ -87,7 +88,9 @@ def registry(request):
             raise PermissionDenied from error
         if previous.submitted_by_id != request.user.pk and not request.user.has_perm('cadastre.change_registrationapplication'):
             raise PermissionDenied
-        if previous.amendments.filter(state=RegistrationApplication.State.APPROVED).exists():
+        if previous.unit.superseded_by_id or previous.amendments.filter(
+            state=RegistrationApplication.State.APPROVED
+        ).exists():
             return redirect('registration_detail', reference=previous.reference)
     initial = {'building': request.GET.get('building')}
     draft = request.session.get('floorplan_draft')
@@ -171,13 +174,15 @@ def detail(request, reference):
             else:
                 return redirect('registration_detail', reference=reference)
     evidence = None
-    try:
-        evidence = inspect(application)
-    except ValidationError as exc:
-        error = error or exc.messages[0]
+    if not (application.unit_id and application.unit.superseded_by_id):
+        try:
+            evidence = inspect(application)
+        except ValidationError as exc:
+            error = error or exc.messages[0]
     return render(request, 'registration_detail.html', {
         'application': application, 'evidence': evidence, 'error': error, 'can_review': can_review,
         'successor': successor(application),
+        'lineage_successors': lineage_successors(application),
         'ownership_events': application.unit.ownership_events.all()[:100]
         if application.unit_id and request.user.has_perm('cadastre.view_propertyownership') else (),
         'versions': application.unit.registration_versions.filter(
@@ -199,6 +204,8 @@ def passport(request, reference):
     return render(request, 'property_passport.html', {
         'revoked_at': application.passport_revoked_at,
         'successor': successor(application),
+        'lineage_successors': lineage_successors(application),
+        'source_passports': application.restructuring.source_versions.all() if application.restructuring_id else (),
         'snapshot': application.passport, 'digest': application.passport_digest,
         'intact': digest(application.passport) == application.passport_digest,
         'verification_url': request.build_absolute_uri(request.path),

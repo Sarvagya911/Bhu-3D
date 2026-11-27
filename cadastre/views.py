@@ -42,29 +42,30 @@ def dashboard_view(request):
     """
     total_parcels = LandParcel.objects.count()
     total_buildings = BuildingStructure.objects.count()
-    total_units = VerticalPropertyUnit.objects.count()
-    total_volume = VerticalPropertyUnit.objects.aggregate(v=Sum('volume_cubic_meters'))['v'] or 0.0
+    active_units = VerticalPropertyUnit.objects.filter(superseded_by__isnull=True)
+    total_units = active_units.count()
+    total_volume = active_units.aggregate(v=Sum('volume_cubic_meters'))['v'] or 0.0
     total_land_area = LandParcel.objects.aggregate(a=Sum('total_area_sqm'))['a'] or 0.0
     
     # Strata breakdown
     strata_counts = {
-        'V1': VerticalPropertyUnit.objects.filter(strata_type='V1').count(),
-        'V2': VerticalPropertyUnit.objects.filter(strata_type='V2').count(),
-        'V3': VerticalPropertyUnit.objects.filter(strata_type='V3').count(),
-        'V4': VerticalPropertyUnit.objects.filter(strata_type='V4').count(),
+        'V1': active_units.filter(strata_type='V1').count(),
+        'V2': active_units.filter(strata_type='V2').count(),
+        'V3': active_units.filter(strata_type='V3').count(),
+        'V4': active_units.filter(strata_type='V4').count(),
     }
     
     # Status breakdown
-    registered_count = VerticalPropertyUnit.objects.filter(status='REGISTERED').count()
-    mortgaged_count = VerticalPropertyUnit.objects.filter(status='MORTGAGED').count()
-    disputed_count = VerticalPropertyUnit.objects.filter(status='DISPUTED').count()
-    govt_count = VerticalPropertyUnit.objects.filter(status='GOVERNMENT').count()
+    registered_count = active_units.filter(status='REGISTERED').count()
+    mortgaged_count = active_units.filter(status='MORTGAGED').count()
+    disputed_count = active_units.filter(status='DISPUTED').count()
+    govt_count = active_units.filter(status='GOVERNMENT').count()
     
     # Active conflicts
     conflicts_count = SpatialEncroachmentLog.objects.count()
     
     parcels = LandParcel.objects.select_related('zone').prefetch_related('buildings__units').all()
-    recent_units = VerticalPropertyUnit.objects.select_related('building__parcel').order_by('-created_at')[:8]
+    recent_units = active_units.select_related('building__parcel').order_by('-created_at')[:8]
 
     context = {
         'total_parcels': total_parcels,
@@ -240,10 +241,10 @@ def spatial_audit_view(request):
         excess_height = round(actual_height - max_sanctioned_height, 2) if height_violation else 0.0
         
         # Check units constructed above sanctioned height
-        violating_units = bldg.units.filter(z_max_meters__gt=max_sanctioned_height)
+        violating_units = bldg.units.filter(superseded_by__isnull=True, z_max_meters__gt=max_sanctioned_height)
         
         # Calculate FAR
-        total_builtup = bldg.units.aggregate(s=Sum('built_up_area_sqm'))['s'] or 0.0
+        total_builtup = bldg.units.filter(superseded_by__isnull=True).aggregate(s=Sum('built_up_area_sqm'))['s'] or 0.0
         actual_far = round(total_builtup / parcel.total_area_sqm, 2) if parcel.total_area_sqm else 0.0
         far_violation = actual_far > parcel.sanctioned_far
         
@@ -251,6 +252,8 @@ def spatial_audit_view(request):
         overlap_conflicts = []
         units_by_floor = {}
         for u in bldg.units.all():
+            if u.superseded_by_id:
+                continue
             units_by_floor.setdefault(u.floor_number, []).append(u)
             
         audit_results.append({
@@ -264,7 +267,7 @@ def spatial_audit_view(request):
             'sanctioned_far': parcel.sanctioned_far,
             'actual_far': actual_far,
             'far_violation': far_violation,
-            'total_units': bldg.units.count(),
+            'total_units': bldg.units.filter(superseded_by__isnull=True).count(),
             'status': 'VIOLATION' if (height_violation or far_violation) else 'COMPLIANT',
         })
         
@@ -538,6 +541,8 @@ def api_parcel_3d_data(request, parcel_id):
         schedule = revisions[-1].snapshot if revisions else {}
         units_data = []
         for u in bldg.units.all():
+            if u.superseded_by_id:
+                continue
             footprint, sections = unit_geometry_xy(u, parcel)
             owner = u.ownerships.first() if can_view_private else None
             dispute = u.disputes.first() if can_view_private else None
@@ -670,13 +675,14 @@ def api_verify_ulpin(request, ulpin_3d):
     
     return JsonResponse({
         'query': ulpin_3d,
-        'is_registered_in_cadastre': bool(unit),
+        'is_registered_in_cadastre': bool(unit and not unit.superseded_by_id),
+        'is_superseded': bool(unit and unit.superseded_by_id),
         'parsed_metadata': parsed,
         'unit_details': {
             'unit_number': unit.unit_number,
             'building': unit.building.name,
             'parcel_ulpin_2d': unit.building.parcel.ulpin_2d,
-            'status': unit.status,
+            'status': 'SUPERSEDED' if unit.superseded_by_id else unit.status,
             'tax_status': unit.property_tax_status,
         } if unit else None
     })

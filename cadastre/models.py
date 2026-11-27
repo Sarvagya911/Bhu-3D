@@ -145,6 +145,10 @@ class VerticalPropertyUnit(models.Model):
 
     building = models.ForeignKey(BuildingStructure, on_delete=models.CASCADE, related_name='units')
     ulpin_3d = models.CharField(max_length=64, unique=True, db_index=True, verbose_name="3D ULPIN")
+    superseded_by = models.ForeignKey(
+        'PropertyRestructuring', null=True, blank=True, on_delete=models.PROTECT,
+        related_name='retired_units', editable=False,
+    )
     unit_number = models.CharField(max_length=32, verbose_name="Unit / Flat / Office Number")
     strata_type = models.CharField(max_length=4, choices=STRATA_CHOICES, default='V3')
     floor_number = models.IntegerField(default=1, help_text="Floor index: -2, -1, 0, 1, 2... etc")
@@ -313,6 +317,10 @@ class RegistrationApplication(models.Model):
     unit = models.ForeignKey(
         VerticalPropertyUnit, null=True, blank=True, on_delete=models.PROTECT, related_name='registration_versions',
     )
+    restructuring = models.ForeignKey(
+        'PropertyRestructuring', null=True, blank=True, on_delete=models.PROTECT,
+        related_name='results', editable=False,
+    )
     previous = models.ForeignKey(
         'self', null=True, blank=True, on_delete=models.PROTECT, related_name='amendments',
     )
@@ -335,6 +343,36 @@ class RegistrationApplication(models.Model):
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name='+',
     )
     passport_revocation_reason = models.TextField(blank=True)
+
+
+class PropertyRestructuring(models.Model):
+    class Kind(models.TextChoices):
+        SUBDIVIDE = 'SUBDIVIDE', 'Subdivision'
+        MERGE = 'MERGE', 'Merger'
+
+    reference = models.UUIDField(default=uuid4, unique=True, editable=False)
+    kind = models.CharField(max_length=9, choices=Kind.choices)
+    building = models.ForeignKey(BuildingStructure, on_delete=models.PROTECT)
+    submitted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name='+')
+    state = models.CharField(max_length=8, choices=RegistrationApplication.State.choices,
+                             default=RegistrationApplication.State.PENDING)
+    source_versions = models.ManyToManyField(RegistrationApplication, through='RestructuringSource')
+    proposal = models.JSONField()
+    reason = models.TextField()
+    review_note = models.TextField(blank=True)
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True)
+
+
+class RestructuringSource(models.Model):
+    operation = models.ForeignKey(PropertyRestructuring, on_delete=models.PROTECT)
+    application = models.ForeignKey(RegistrationApplication, on_delete=models.PROTECT)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['operation', 'application'], name='unique_restructuring_source'),
+        ]
 
 
 class ParcelRevision(models.Model):
