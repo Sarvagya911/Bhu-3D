@@ -229,3 +229,30 @@ class HealthEndpointTests(TestCase):
             self.assertEqual(response.status_code, 503)
             self.assertEqual(response.json(), {'status': 'unavailable'})
             self.assertEqual(self.client.get(reverse('health_live')).status_code, 200)
+
+
+class SQLiteBackupTests(TestCase):
+    def test_backup_preserves_committed_data_and_refuses_existing_destination(self):
+        import sqlite3
+        from contextlib import closing
+        from io import StringIO
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / 'source.sqlite3'
+            destination = Path(directory) / 'backup.sqlite3'
+            with closing(sqlite3.connect(source)) as database:
+                database.execute('PRAGMA journal_mode=WAL')
+                database.execute('CREATE TABLE parcels (identifier TEXT)')
+                database.execute('INSERT INTO parcels VALUES (?)', ('synthetic parcel',))
+                database.commit()
+                call_command('backup_sqlite', str(source), str(destination), stdout=StringIO())
+                with closing(sqlite3.connect(destination)) as restored:
+                    self.assertEqual(restored.execute('SELECT identifier FROM parcels').fetchone(),
+                                     ('synthetic parcel',))
+                with self.assertRaisesMessage(CommandError, 'destination already exists'):
+                    call_command('backup_sqlite', str(source), str(destination), stdout=StringIO())

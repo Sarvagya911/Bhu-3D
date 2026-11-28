@@ -84,9 +84,9 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Architecture | Tested | Django/MapLibre/Three.js structure, SQLite, database migrations, environment configuration, integrity constraints and transactional approvals. |
 | Architecture | Blocked | Actual PostGIS integration, spatial indexes, migration performance and concurrency rehearsal require a live PostGIS instance. Compose pilot exists. |
 | Architecture | In progress | Modular architecture, typed interfaces, REST docs, SQLite-to-PostGIS transfer and rollback. |
-| Architecture | Tested | Application liveness and database readiness probes. |
+| Architecture | Tested | Application liveness and database readiness probes, SQLite backup and recovery rehearsal. |
 | Architecture | Implemented | GitHub Actions checks for Django and the React bundle. Hosted execution pending. |
-| Architecture | Not started | Workers, geometry caching, structured logging, production assets, backup/recovery procedures, automated deployment and verified production deployment. |
+| Architecture | Not started | Workers, geometry caching, structured logging, production assets, PostgreSQL backup/recovery procedures, automated deployment and verified production deployment. |
 | Security | Tested | Authentication, CSRF, existing staff and object-level checks, file/type/size validation, public record redaction and verification privacy. |
 | Security | In progress | Session/secret configuration, backend validation, injection review, authorization audit, audit integrity and production settings. |
 | Security | Not started | Rate limiting, dependency scans, backup protection, full access-control security audit and AI prompt-injection testing. |

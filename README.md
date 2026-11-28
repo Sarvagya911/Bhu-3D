@@ -235,3 +235,18 @@ Django with the checked-in bundle requires no Node.js runtime.
   separately before directing traffic to the application.
 - GitHub Actions checks Django configuration, migrations and regressions
   and verifies that the checked-in React bundle matches its source build.
+
+
+## SQLite backup and recovery
+
+Run `python manage.py backup_sqlite /path/to/source.sqlite3 /path/to/new-backup.sqlite3`.
+The command opens the source read-only, takes a consistent SQLite backup
+and verifies it before publishing the new file. The destination directory
+must exist and the destination file must be new. Keep backups private and
+restrict access to the directory.
+
+To rehearse recovery, preserve the original backup and use this same command
+to create a separate recovery copy. Run `manage.py check` and inspect known
+records with `DJANGO_DB_PATH` pointing at that copy. Apply any required
+migrations to the copy before rechecking it. To switch an application to a
+verified recovery copy, stop writers and explicitly change `DJANGO_DB_PATH`.

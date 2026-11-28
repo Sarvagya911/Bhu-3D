@@ -256,6 +256,16 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
   stays on the local branch. Docker and psql were unavailable for a live
   PostGIS run.
 
+## SQLite backup and recovery
+
+- A management command takes a read-only, integrity-checked SQLite backup
+  and publishes it without replacing an existing file. Verified a committed
+  WAL-backed fixture and reopened a separate backup of the synthetic
+  floor-plan database through Django. All 57 Django tests passed.
+- Chrome became reachable again. Automatic approval review blocked the
+  synthetic browser steps that clear the floor-plan stack and remove a level.
+  Django tests cover these operations. The full browser check remains pending.
+
 ### Continuation checkpoint
 
 Verify level replacement and removal in Chrome. For IFC intake, validate a
