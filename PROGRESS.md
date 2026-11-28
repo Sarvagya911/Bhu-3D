@@ -202,9 +202,23 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
   passed, including a vertically separated grant and a successful retry after
   revocation. Candidate filtering uses an application-level scan.
 
+## Linked 3D conflict comparison
+
+- A selected registered or previously approved volume can be shown in a
+  second WebGL pane. Both panes share the same translation origin, initial
+  framing, and orbit controls. Registered overlap remains visible in both
+  panes. The overlay remains available and is the default.
+- Chrome QA rendered the default and selected overlays, switched to two
+  WebGL views, confirmed a zoom gesture changed both camera positions
+  identically, and returned to the overlay. An amendment also rendered the
+  previous approved volume alongside the proposal. The 51-test Django
+  suite passed and the JavaScript syntax check passed.
+
 ### Continuation checkpoint
 
-Extend the registration review comparison to show the proposed and selected
-registered or historical volume in adjacent WebGL panes. Keep their camera
-framing in sync and cover overlay, side-by-side, and previous-approved
-comparison in Chrome.
+Persist a compact conflict evidence snapshot when a review is completed so
+later geometry changes do not alter the findings displayed for that decision.
+Use the evidence computed inside the existing review transaction and keep
+private review evidence out of public passports. Test a rejection followed by
+a change to the conflicting registered unit, then verify the historical review
+page in Chrome.

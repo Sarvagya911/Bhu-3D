@@ -1,6 +1,6 @@
 'use strict';
 
-function renderVolumePreview(container, evidence, onMove) {
+function renderVolumePreview(container, evidence, onMove, {frameSections, cameraLink} = {}) {
     try {
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0x0f172a);
@@ -30,6 +30,17 @@ function renderVolumePreview(container, evidence, onMove) {
             part => prism(part.polygons, part.bottom, part.top, 0xfbbf24, 0.16)
         );
         const bounds = new THREE.Box3().setFromObject(group);
+        if (frameSections) {
+            const point = new THREE.Vector3();
+            for (const part of frameSections) {
+                for (const [outline] of part.polygons) {
+                    for (const [east, north] of outline) {
+                        bounds.expandByPoint(point.set(east, part.bottom - evidence.bottom, -north));
+                        bounds.expandByPoint(point.set(east, part.top - evidence.bottom, -north));
+                    }
+                }
+            }
+        }
         const center = bounds.getCenter(new THREE.Vector3());
         const radius = bounds.getBoundingSphere(new THREE.Sphere()).radius;
         const camera = new THREE.PerspectiveCamera(42, 1, radius / 100, radius * 20);
@@ -148,9 +159,23 @@ function renderVolumePreview(container, evidence, onMove) {
         }
         const observer = new ResizeObserver(resize);
         observer.observe(container);
-        orbit.addEventListener('change', render);
+        function receiveCamera(position, target) {
+            camera.position.copy(position);
+            orbit.target.copy(target);
+            camera.lookAt(target);
+            render();
+        }
+        cameraLink?.add(receiveCamera);
+        orbit.addEventListener('change', () => {
+            render();
+            if (!cameraLink) return;
+            for (const receive of cameraLink) {
+                if (receive !== receiveCamera) receive(camera.position, orbit.target);
+            }
+        });
         resize();
         return () => {
+            cameraLink?.delete(receiveCamera);
             observer.disconnect();
             orbit.dispose();
             group.traverse(object => {

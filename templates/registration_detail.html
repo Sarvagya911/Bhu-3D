@@ -10,7 +10,21 @@
     {% if error %}<p role="alert" class="text-rose-300">{{ error }}</p>{% endif %}
     {% if evidence %}
     <div class="grid gap-6 md:grid-cols-2">
-        <div id="conflict-preview" class="h-80 overflow-hidden rounded-lg border border-slate-700" aria-label="3D unit and overlap preview"></div>
+        <div>
+            <div id="conflict-preview" class="h-80 overflow-hidden rounded-lg border border-slate-700" aria-label="3D unit and overlap preview"></div>
+            <div id="split-comparison" hidden>
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <section>
+                        <h3 class="mb-1 text-sm font-semibold">Proposed volume</h3>
+                        <div id="proposed-pane" class="h-72 overflow-hidden rounded-lg border border-slate-700"></div>
+                    </section>
+                    <section>
+                        <h3 id="registered-pane-title" class="mb-1 text-sm font-semibold">Registered volume</h3>
+                        <div id="registered-pane" class="h-72 overflow-hidden rounded-lg border border-slate-700"></div>
+                    </section>
+                </div>
+            </div>
+        </div>
         <section class="space-y-3">
             <h2 class="text-xl font-semibold">Spatial review</h2>
             <p>Footprint {{ evidence.area|floatformat:2 }} m² · Elevation {{ evidence.bottom|floatformat:2 }} to {{ evidence.top|floatformat:2 }} m MSL</p>
@@ -22,6 +36,7 @@
                 {% if evidence.previous_sections %}<option value="previous">Previous approved boundary</option>{% endif %}
                 {% for conflict in evidence.conflicts %}<option value="{{ forloop.counter0 }}">{{ conflict.unit }}</option>{% endfor %}
             </select>
+            <label class="block"><input type="checkbox" id="side-by-side" disabled> Side-by-side with linked cameras</label>
             <p id="comparison-summary" role="status"></p>
             {% endif %}
             <ul class="space-y-2">
@@ -103,17 +118,23 @@ const preview = document.getElementById('conflict-preview');
 const evidence = JSON.parse(document.getElementById('spatial-evidence').textContent);
 const comparison = document.getElementById('volume-comparison');
 const summary = document.getElementById('comparison-summary');
-let dispose;
+const sideBySide = document.getElementById('side-by-side');
+const split = document.getElementById('split-comparison');
+const proposed = document.getElementById('proposed-pane');
+const registered = document.getElementById('registered-pane');
+const registeredTitle = document.getElementById('registered-pane-title');
+let disposers = [];
 function compare() {
-    dispose?.();
-    preview.replaceChildren();
+    disposers.forEach(dispose => dispose?.());
+    disposers = [];
+    [preview, proposed, registered].forEach(pane => pane.replaceChildren());
     const selection = comparison?.value || 'all';
     const selected = evidence.conflicts[Number(selection)];
     const data = {...evidence};
     if (selection === 'previous') {
         data.conflicts = [];
         data.comparison_sections = evidence.previous_sections;
-        summary.textContent = 'Previous approved boundary in amber.';
+        summary.textContent = 'Comparing the previous approved boundary.';
     } else if (selected) {
         data.conflicts = [selected];
         data.comparison_sections = selected.other_sections;
@@ -121,9 +142,27 @@ function compare() {
     } else if (summary) {
         summary.textContent = `${evidence.conflicts.length} observed intersections.`;
     }
-    dispose = renderVolumePreview(preview, data);
+    const canSplit = Boolean(data.comparison_sections?.length);
+    if (sideBySide) sideBySide.disabled = !canSplit;
+    const showSplit = canSplit && sideBySide?.checked;
+    split.hidden = !showSplit;
+    preview.hidden = showSplit;
+    if (!showSplit) {
+        disposers = [renderVolumePreview(preview, data)];
+        return;
+    }
+    registeredTitle.textContent = selection === 'previous' ? 'Previous approved volume' : 'Registered volume';
+    const options = {
+        frameSections: [...data.sections, ...data.comparison_sections],
+        cameraLink: new Set(),
+    };
+    disposers = [
+        renderVolumePreview(proposed, {...data, comparison_sections: []}, undefined, options),
+        renderVolumePreview(registered, {...data, sections: []}, undefined, options),
+    ];
 }
 comparison?.addEventListener('change', compare);
+sideBySide?.addEventListener('change', compare);
 compare();
 </script>
 {% endif %}
