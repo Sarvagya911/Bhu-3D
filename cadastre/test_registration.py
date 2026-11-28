@@ -120,6 +120,39 @@ class RegistryWorkflowTests(RegistryFixture):
         self.assertIn('beyond the parcel boundary', application.review_snapshot['error'])
         self.assertContains(self.client.get(path), 'Geometry could not be inspected at review')
 
+    def test_concave_parcel_setback_is_checked_in_preview_and_at_approval(self):
+        parcel = self.building.parcel
+        parcel.boundary_geojson = json.dumps([
+            [77, 28], [77.001, 28], [77.001, 28.0004],
+            [77.0004, 28.0004], [77.0004, 28.001], [77, 28.001],
+        ])
+        parcel.save(update_fields=['boundary_geojson'])
+        near_notch = rectangle(77.00030, 28.00053, .00007, .0001)
+        near_path = self.submit('Near notch', near_notch)
+        parcel.registry_setback_m = 10
+        parcel.save(update_fields=['registry_setback_m'])
+        payload = {
+            'preview': '1', 'building': self.building.pk, 'unit_number': 'Draft', 'floor_number': 1,
+            'unit_type': 'COMMERCIAL_OFFICE', 'footprint': json.dumps(near_notch), 'lower': 0, 'upper': 3,
+        }
+        result = self.client.post(reverse('registry'), payload)
+        self.assertEqual(result.status_code, 400)
+        self.assertIn('configured 10 m parcel setback', result.json()['error'])
+        self.client.force_login(self.reviewer)
+        self.assertContains(self.client.post(near_path, {'action': 'approve'}), 'configured 10 m parcel setback')
+        self.assertIsNone(RegistrationApplication.objects.get(unit_number='Near notch').review_snapshot)
+
+        inside_path = self.submit('Inside', rectangle(77.00015, 28.00055, .00006, .0001))
+        self.client.force_login(self.reviewer)
+        self.assertEqual(self.client.post(inside_path, {'action': 'approve'}).status_code, 302)
+        self.assertContains(self.client.get(inside_path), 'Parcel setback checked')
+        parcel.registry_setback_m = 100
+        parcel.save(update_fields=['registry_setback_m'])
+        result = self.client.post(reverse('registry'), payload)
+        self.assertEqual(result.status_code, 400)
+        self.assertIn('leaves no buildable envelope', result.json()['error'])
+        self.assertContains(self.client.get(inside_path), 'Parcel setback checked · 10')
+
     def test_passport_detects_changed_snapshot(self):
         path = self.submit('A', rectangle(77.0001, 28.0001, 0.0002, 0.0002))
         self.client.force_login(self.reviewer)

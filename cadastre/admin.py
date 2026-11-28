@@ -19,7 +19,7 @@ class CadastralZoneAdmin(admin.ModelAdmin):
 
 @admin.register(LandParcel)
 class LandParcelAdmin(admin.ModelAdmin):
-    list_display = ('ulpin_2d', 'khasra_survey_no', 'zone', 'land_use', 'total_area_sqm', 'sanctioned_max_height_m')
+    list_display = ('ulpin_2d', 'khasra_survey_no', 'zone', 'land_use', 'total_area_sqm', 'sanctioned_max_height_m', 'registry_setback_m')
     search_fields = ('ulpin_2d', 'khasra_survey_no', 'address')
     list_filter = ('land_use', 'zone__district')
 

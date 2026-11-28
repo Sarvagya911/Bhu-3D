@@ -36,6 +36,7 @@
         <section class="space-y-3">
             <h2 class="text-xl font-semibold">Spatial review</h2>
             <p>Footprint {{ evidence.area|floatformat:2 }} m² · Elevation {{ evidence.bottom|floatformat:2 }} to {{ evidence.top|floatformat:2 }} m MSL</p>
+            {% if evidence.setback %}<p class="text-sm text-slate-300">Parcel setback checked · {{ evidence.setback }} m</p>{% endif %}
             {% if evidence.missing %}<p class="text-amber-300">{{ evidence.missing }} unit{{ evidence.missing|pluralize }} at this elevation cannot be checked because their footprints are missing or invalid.</p>{% endif %}
             {% if evidence.conflicts or evidence.previous_sections %}
             <label for="volume-comparison" class="block">Compare geometry</label>

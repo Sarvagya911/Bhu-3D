@@ -1,6 +1,6 @@
 import hashlib
 import json
-from math import isclose
+from math import isclose, isfinite
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -31,9 +31,21 @@ def inspect(application):
     proposed = build_volume(application.footprint, application.lower, application.upper, project, origin)
     ring = union_all([band.surface for band in proposed])
     footprint_area = ring.area
-    for boundary, label in ((parcel.boundary_coords, 'parcel'), (building.footprint_coords, 'building')):
-        if ring.difference(project(boundary)).area > AREA_TOLERANCE:
-            raise ValidationError(f'The unit extends beyond the {label} boundary.')
+    parcel_boundary = project(parcel.boundary_coords)
+    if ring.difference(parcel_boundary).area > AREA_TOLERANCE:
+        raise ValidationError('The unit extends beyond the parcel boundary.')
+    if ring.difference(project(building.footprint_coords)).area > AREA_TOLERANCE:
+        raise ValidationError('The unit extends beyond the building boundary.')
+    setback = parcel.registry_setback_m
+    if setback is not None:
+        if not isfinite(setback) or setback < 0:
+            raise ValidationError('The configured parcel setback must be a finite nonnegative distance.')
+        if setback > 0:
+            envelope = parcel_boundary.buffer(-setback, quad_segs=16)
+            if envelope.is_empty or envelope.area <= AREA_TOLERANCE:
+                raise ValidationError(f'The {setback:g} m parcel setback leaves no buildable envelope.')
+            if ring.difference(envelope).area > AREA_TOLERANCE:
+                raise ValidationError(f'The unit extends into the configured {setback:g} m parcel setback.')
     schedule = building.geometry_revisions.last()
     if schedule and schedule.snapshot.get('basement_heights') is not None:
         if application.lower < -sum(schedule.snapshot['basement_heights']):
@@ -110,7 +122,7 @@ def inspect(application):
         )]
     polygons = polygon_parts(ring)
     return {'ring': polygons[0][0], 'polygons': polygons, 'bottom': lower, 'top': upper, 'area': footprint_area,
-            'sections': [band.as_dict() for band in proposed], 'volume': proposed_volume,
+            'sections': [band.as_dict() for band in proposed], 'volume': proposed_volume, 'setback': setback,
             'conflicts': conflicts, 'missing': missing, 'previous_sections': previous_sections}
 
 

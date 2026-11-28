@@ -225,10 +225,21 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
   545.02 m³ overlap. All 52 Django tests passed, including duplicate-review
   protection, validation failures, and passport separation.
 
+## Configured registry setbacks
+
+- Staff with parcel administration access can set a minimum horizontal
+  setback in metres. Registry drafts and transactional approval use the same
+  inward-buffered parcel envelope in the local metric projection. A blank
+  value or zero applies no setback. The configured distance applies to the
+  horizontal footprint at every elevation.
+- Chrome confirmed that a draft near a concave parcel notch displayed the
+  10 m setback error and the reviewer could not approve it. All 53 Django
+  tests passed, including a valid inset, an empty buildable envelope, and
+  retention of the reviewed setback after the configured distance changes.
+
 ### Continuation checkpoint
 
-Add a nullable parcel-level setback in metres, with the existing behavior
-when unset. Use the registry's existing metric projection to test containment
-against the inward-buffered parcel, and verify the same rule in draft previews
-and final approval. Test concave parcels and collapsed envelopes. Then resume
-multi-floor and BIM work.
+Extend reviewed floor-plan stacking with removal and replacement of an
+individual level. Invalidate older prefills when the stack changes, retain
+range and building validation, and verify the corrected composite draft in
+Chrome. Then investigate a validated BIM geometry import path.

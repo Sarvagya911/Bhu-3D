@@ -1,6 +1,7 @@
 from uuid import uuid4
 
 from django.conf import settings
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
 import json
@@ -49,6 +50,10 @@ class LandParcel(models.Model):
     
     # Master Plan Regulatory Limits
     sanctioned_max_height_m = models.FloatField(default=45.0, help_text="Maximum permissible building height (m)")
+    registry_setback_m = models.FloatField(
+        null=True, blank=True, validators=[MinValueValidator(0)],
+        help_text="Minimum distance in metres from parcel boundaries for all registry volume footprints.",
+    )
     sanctioned_far = models.FloatField(default=3.0, help_text="Sanctioned Floor Area Ratio")
     
     created_at = models.DateTimeField(auto_now_add=True)
