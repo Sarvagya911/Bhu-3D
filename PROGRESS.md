@@ -171,6 +171,16 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
   to application details with two synthetic records. The full 49-test Django
   suite passed.
 
+## Shared navigation and dashboard redesign
+
+- Added a compact shared navigation system, officer tools menu, keyboard
+  focus styling and a skip link. The dashboard now leads with the map and
+  3D explorer, with a layered parcel illustration and existing live metrics.
+  The map workspace shares the dark palette and retains its light theme.
+- Chrome QA verified the overview at desktop and narrow widths, the officer
+  menu, and the route to the registry with its React panel and 3D editor.
+  All 49 Django tests passed.
+
 ### Continuation checkpoint
 
 Extend the existing registry preview edit operation to move both vertices of

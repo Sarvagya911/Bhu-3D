@@ -222,6 +222,6 @@ In the registry, draw or enter the first footprint and its elevations. Use **Add
 Django serves the built React application panel with the registry page.
 The panel searches and filters the latest 100 applications available to the
 signed-in officer. To rebuild after editing the source, run `npm --prefix
-frontend install` and `npm --prefix frontend run build` from the repository
+frontend ci` and `npm --prefix frontend run build` from the repository
 root. Commit the rebuilt static bundle alongside source changes. Starting
 Django with the checked-in bundle requires no Node.js runtime.
