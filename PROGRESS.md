@@ -1,6 +1,6 @@
 # Bhu3D implementation progress
 
-Entries are chronological. Earlier limitations describe their milestone and may be superseded by later entries or the [current roadmap](MASTER_ROADMAP.md).
+Entries are chronological. For current status, use the [roadmap](MASTER_ROADMAP.md) and the continuation checkpoint at the end of this file.
 
 - The Django foundation and repository audit are committed on the development branch.
 - The parcel builder accepts convex WGS84 parcel and building boundaries and computes parcel area when a boundary is provided. Legacy auto-generation remains available for demo records.
@@ -114,3 +114,37 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
   median 111.53, 402.57 and 3,398.20 ms. Maxima were 129.00, 406.64 and
   3,512.00 ms. Each scan had one labelled overlap, found every time, with no
   false positives. Most larger-fixture units were vertically separated.
+
+
+## Reviewed level stacking and conflict classification
+
+- Reconciled the local history against the roadmap. Commit `d6d0c1c` records
+  direct pointer dragging and exact undo/redo. Commit `9618c46` records
+  independent review, browser-verified split and merger workflows, and passport
+  lineage. Commit `f79988f` records scoped interests and nearby cross-parcel
+  review. Those workflows were retained.
+- Reviewed PNG, JPEG and PDF boundaries can be calibrated independently to the
+  same building and staged in ordered, non-overlapping elevation ranges. A
+  composite registry draft uses the resulting level geometry and elevation
+  envelope. Clearing the stack clears its saved prefill. Normal registry review
+  and approval still apply.
+- Live Chrome QA used a disposable SQLite database and a synthetic two-page PDF.
+  Page 2 returned two candidates. The browser stacked reviewed 0–3 m and 3–6 m
+  levels and reopened both components with a 0–6 m registry envelope. Django
+  tests cover overlap rejection, approval and retention in the passport.
+- Conflict review now distinguishes duplicate registered volumes from partial
+  overlaps using the common-frame intersection and both source volumes. Both
+  are blocking and display the applicable exclusive-volume rule. The existing
+  cross-parcel test now checks both labels and vertical separation.
+- All 47 Django tests passed. Django checks and migration drift checks passed.
+  No live PostGIS server, Docker or PostgreSQL command-line tools were available
+  in this checkout's environment.
+
+### Continuation checkpoint
+
+Extend the simple-ring 3D draft editor in
+`cadastre/static/cadastre/volume-preview.js` and
+`cadastre/static/cadastre/registry-editor.js` with edge insertion and vertex
+deletion. Extend the registry geometry action to validate the entire modified
+ring before applying it, record accepted edits in the existing undo stack, and
+exercise insert, delete, undo and redo against an isolated browser fixture.

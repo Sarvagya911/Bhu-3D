@@ -9,9 +9,10 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from .floorplans import MAX_BYTES, MAX_PDF_PAGES, extract, place
-from .geometry import project_geometry
+from .geometry import project_geometry, validate_bounds
 from .models import BuildingStructure
 from .views import officer_required
+from .volumes import MAX_COMPONENTS
 
 
 class UploadForm(forms.Form):
@@ -35,6 +36,8 @@ class PlacementForm(forms.Form):
     latitude_a = forms.FloatField(min_value=-85, max_value=85)
     longitude_b = forms.FloatField(min_value=-180, max_value=180)
     latitude_b = forms.FloatField(min_value=-85, max_value=85)
+    lower = forms.FloatField(label='Level lower elevation (m)', min_value=-999, max_value=999, required=False)
+    upper = forms.FloatField(label='Level upper elevation (m)', min_value=-999, max_value=999, required=False)
     confirmed = forms.BooleanField(label='I reviewed the boundary and both map control points')
 
 
@@ -49,7 +52,27 @@ def floorplan(request):
     placement = PlacementForm()
     extraction = None
     upload_token = ''
-    if request.method == 'POST' and request.POST.get('stage') == 'place':
+    stack = request.session.get('floorplan_stack')
+    stage = request.POST.get('stage')
+    if request.method == 'POST' and stage == 'clear-stack':
+        request.session.pop('floorplan_stack', None)
+        draft = request.session.get('floorplan_draft')
+        if draft and draft.get('stack_version'):
+            request.session.pop('floorplan_draft', None)
+        return redirect('floorplan')
+    if request.method == 'POST' and stage == 'open-stack':
+        if not stack:
+            return redirect('floorplan')
+        components = stack['components']
+        token = uuid4().hex
+        request.session['floorplan_draft'] = {
+            'token': token, 'building': stack['building'], 'stack_version': stack['version'],
+            'footprint': {'type': 'CompositeVolume', 'components': components},
+            'lower': min(part['lower'] for part in components),
+            'upper': max(part['upper'] for part in components),
+        }
+        return redirect(f'{reverse("registry")}?floorplan={token}')
+    if request.method == 'POST' and stage == 'place':
         placement = PlacementForm(request.POST)
         uploaded = request.session.get('floorplan_upload')
         upload_token = request.POST.get('upload_token', '')
@@ -68,6 +91,25 @@ def floorplan(request):
                     project_geometry(building.footprint_coords, *origin)
                 ).area > 0.0001:
                     raise ValidationError('The placed boundary extends outside the selected building.')
+                if request.POST.get('destination') == 'stack':
+                    lower, upper = data['lower'], data['upper']
+                    if lower is None or upper is None:
+                        raise ValidationError('Enter lower and upper elevations before adding the reviewed level.')
+                    validate_bounds(lower, upper)
+                    if stack and building.pk != stack['building']:
+                        raise ValidationError('Calibrate every stacked level against the same building.')
+                    parts = stack['components'] if stack else []
+                    if len(parts) >= MAX_COMPONENTS:
+                        raise ValidationError(f'Stack up to {MAX_COMPONENTS} reviewed levels.')
+                    if any(max(lower, part['lower']) < min(upper, part['upper']) for part in parts):
+                        raise ValidationError('Stacked levels must use non-overlapping elevation ranges.')
+                    request.session['floorplan_stack'] = {
+                        'building': building.pk, 'building_name': building.name, 'version': uuid4().hex,
+                        'components': sorted([*parts, {'lower': lower, 'upper': upper, 'footprint': ring}],
+                                             key=lambda part: part['lower']),
+                    }
+                    request.session.pop('floorplan_upload', None)
+                    return redirect('floorplan')
             except ValidationError as error:
                 placement.add_error(None, error)
             else:
@@ -89,6 +131,7 @@ def floorplan(request):
                     'token': upload_token, 'dimensions': [extraction['width'], extraction['height']],
                 }
     return render(request, 'floorplan.html', {
+        'stack': stack,
         'upload': upload, 'placement': placement, 'extraction': extraction,
         'show_placement': extraction is not None or placement.is_bound, 'upload_token': upload_token,
     })

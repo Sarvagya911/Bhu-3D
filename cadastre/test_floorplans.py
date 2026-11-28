@@ -117,3 +117,35 @@ class FloorplanWorkflowTests(TestCase):
         })
         self.assertContains(result, 'could not be decoded')
         self.assertNotIn('floorplan_upload', self.client.session)
+
+    def test_stacks_reviewed_levels_into_composite_registry_draft(self):
+        self.client.force_login(self.staff)
+        for lower, upper, candidate in [(0, 3, 0), (3, 6, 1)]:
+            upload = self.client.post(self.url, {'image': sample_pdf(), 'page': 2})
+            boundary = upload.context['extraction']['candidates'][candidate]['points']
+            payload = {'stage': 'place', 'destination': 'stack', 'boundary': json.dumps(boundary),
+                       'building': self.building.pk, 'upload_token': upload.context['upload_token'],
+                       'pixel_a': '[20,20]', 'pixel_b': '[320,20]',
+                       'longitude_a': 77.0002, 'latitude_a': 28.0007,
+                       'longitude_b': 77.0003, 'latitude_b': 28.0007, 'confirmed': 'on',
+                       'lower': lower, 'upper': upper}
+            if lower:
+                self.assertContains(self.client.post(self.url, {**payload, 'lower': 2}), 'non-overlapping')
+            else:
+                self.assertContains(self.client.post(self.url, {**payload, 'lower': ''}), 'Enter lower and upper')
+            self.assertRedirects(self.client.post(self.url, payload), self.url)
+        self.assertFalse(RegistrationApplication.objects.exists())
+        response = self.client.post(self.url, {'stage': 'open-stack'})
+        initial = self.client.get(response.url).context['form'].initial
+        self.assertEqual((initial['lower'], initial['upper']), (0, 6))
+        components = initial['footprint']['components']
+        self.assertEqual(len(components), 2)
+        self.assertNotEqual(components[0]['footprint'], components[1]['footprint'])
+        saved = self.client.post(response.url, {
+            'building': self.building.pk, 'unit_number': 'Stacked suite', 'floor_number': 1,
+            'unit_type': 'COMMERCIAL_OFFICE', 'footprint': json.dumps(initial['footprint']), 'lower': 0, 'upper': 6,
+        })
+        self.assertEqual(saved.status_code, 302)
+        self.assertNotIn('floorplan_stack', self.client.session)
+        self.assertEqual(self.client.post(saved.url, {'action': 'approve'}).status_code, 302)
+        self.assertEqual(RegistrationApplication.objects.get().passport['footprint'], initial['footprint'])

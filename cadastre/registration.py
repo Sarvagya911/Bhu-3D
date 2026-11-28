@@ -1,5 +1,6 @@
 import hashlib
 import json
+from math import isclose
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -51,6 +52,7 @@ def inspect(application):
         superseded_by__isnull=True,
     ).exclude(pk=application.unit_id or (application.previous.unit_id if application.previous_id else None)
               ).select_related('building__parcel').order_by()
+    proposed_volume = volume_of(proposed)
     conflicts = []
     missing = 0
     nearby_buildings = {}
@@ -88,9 +90,16 @@ def inspect(application):
             continue
         conflict = intersect_volumes(proposed, other)
         if conflict:
-            conflict.update(unit=unit.ulpin_3d, parcel=unit.building.parcel.ulpin_2d,
+            registered_volume = volume_of(other)
+            duplicate = (
+                isclose(conflict['volume'], proposed_volume, rel_tol=1e-9)
+                and isclose(conflict['volume'], registered_volume, rel_tol=1e-9)
+            )
+            conflict.update(kind='Duplicate volume' if duplicate else 'Exclusive volume overlap',
+                            rule='Exclusive registered volumes must be disjoint.',
+                            severity='Blocking', unit=unit.ulpin_3d, parcel=unit.building.parcel.ulpin_2d,
                             cross_parcel=external, other_sections=[band.as_dict() for band in other],
-                            other_volume=volume_of(other))
+                            other_volume=registered_volume)
             conflicts.append(conflict)
     previous_sections = []
     if application.previous_id:
@@ -101,7 +110,7 @@ def inspect(application):
         )]
     polygons = polygon_parts(ring)
     return {'ring': polygons[0][0], 'polygons': polygons, 'bottom': lower, 'top': upper, 'area': footprint_area,
-            'sections': [band.as_dict() for band in proposed], 'volume': volume_of(proposed),
+            'sections': [band.as_dict() for band in proposed], 'volume': proposed_volume,
             'conflicts': conflicts, 'missing': missing, 'previous_sections': previous_sections}
 
 

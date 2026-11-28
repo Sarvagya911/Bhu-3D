@@ -420,10 +420,10 @@ class CrossParcelConflictTests(RegistryFixture):
         )
         building = BuildingStructure.objects.create(
             parcel=adjacent_parcel, name='Neighbor', footprint_geojson=adjacent_parcel.boundary_geojson,
-            ground_elevation_msl=self.building.ground_elevation_msl - 3,
+            ground_elevation_msl=self.building.ground_elevation_msl - 6,
         )
         unit = VerticalPropertyUnit.objects.create(
-            building=building, unit_number='Neighbor', z_min_meters=0, z_max_meters=2,
+            building=building, unit_number='Neighbor', z_min_meters=0, z_max_meters=5,
             carpet_area_sqm=100, built_up_area_sqm=100, volume_cubic_meters=200,
             unit_footprint_geojson=json.dumps(footprint),
         )
@@ -432,10 +432,16 @@ class CrossParcelConflictTests(RegistryFixture):
         self.assertContains(page, 'Cross-parcel')
         conflict, = page.context['evidence']['conflicts']
         self.assertTrue(conflict['cross_parcel'])
+        self.assertEqual(conflict['kind'], 'Duplicate volume')
+        self.assertEqual(conflict['severity'], 'Blocking')
         self.assertEqual(conflict['unit'], unit.ulpin_3d)
         self.assertAlmostEqual(conflict['volume'], conflict['other_volume'])
         self.client.force_login(self.reviewer)
         self.assertContains(self.client.post(path, {'action': 'approve'}), 'Resolve overlaps')
+        unit.z_min_msl = self.building.ground_elevation_msl - 4
+        unit.z_max_msl = unit.z_min_msl + 2
+        unit.save(update_fields=['z_min_msl', 'z_max_msl'])
+        self.assertContains(self.client.get(path), 'Exclusive volume overlap')
         unit.z_min_msl = self.building.ground_elevation_msl - 1
         unit.z_max_msl = unit.z_min_msl + 2
         unit.save(update_fields=['z_min_msl', 'z_max_msl'])

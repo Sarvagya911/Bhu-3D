@@ -96,6 +96,7 @@ def registry(request):
     draft = request.session.get('floorplan_draft')
     if draft and not previous and request.GET.get('floorplan') == draft['token']:
         initial.update(building=draft['building'], footprint=draft['footprint'])
+        initial.update({key: draft[key] for key in ('lower', 'upper') if key in draft})
     if previous:
         initial = {field: getattr(previous, field) for field in ApplicationForm.Meta.fields}
         initial['building'] = previous.building_id
@@ -128,6 +129,9 @@ def registry(request):
             application.save()
             if draft and request.GET.get('floorplan') == draft['token']:
                 request.session.pop('floorplan_draft', None)
+                stack = request.session.get('floorplan_stack')
+                if stack and stack['version'] == draft.get('stack_version'):
+                    request.session.pop('floorplan_stack', None)
             return redirect('registration_detail', reference=application.reference)
     if preview:
         return JsonResponse({'error': ' '.join(str(message) for errors in form.errors.values() for message in errors)}, status=400)

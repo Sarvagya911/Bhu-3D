@@ -26,7 +26,7 @@
             {% endif %}
             <ul class="space-y-2">
                 {% for conflict in evidence.conflicts %}
-                <li class="text-rose-300">{{ conflict.unit }} overlaps {{ conflict.area|floatformat:2 }} m² projected overlap and {{ conflict.volume|floatformat:2 }} m³ in volume. Exclusive volume conflict · blocks approval.{% if conflict.cross_parcel %} Cross-parcel · {{ conflict.parcel }}.{% endif %}</li>
+                <li class="text-rose-300">{{ conflict.unit }} overlaps {{ conflict.area|floatformat:2 }} m² projected overlap and {{ conflict.volume|floatformat:2 }} m³ in volume. {{ conflict.kind }} · {{ conflict.severity }}. {{ conflict.rule }}{% if conflict.cross_parcel %} Cross-parcel · {{ conflict.parcel }}.{% endif %}</li>
                 {% empty %}
                 <li>No overlap found among units with usable geometry.</li>
                 {% endfor %}

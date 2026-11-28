@@ -12,6 +12,19 @@
         <p class="text-sm text-slate-300">Use a high-contrast drawing with closed wall lines. The image is processed for this review and is not added to the registry.</p>
         <button class="rounded bg-amber-400 px-4 py-2 font-semibold text-slate-950">Find enclosed spaces</button>
     </form>
+    {% if stack %}
+    <section class="space-y-3 rounded border border-slate-700 p-4">
+        <h2 class="text-lg font-semibold">Reviewed levels · {{ stack.building_name }}</h2>
+        <ol class="list-decimal pl-6">{% for part in stack.components %}
+            <li>{{ part.lower }} to {{ part.upper }} m relative to plinth</li>
+        {% endfor %}</ol>
+        <form method="post" class="flex flex-wrap gap-3">
+            {% csrf_token %}
+            <button name="stage" value="open-stack" class="rounded bg-amber-400 px-4 py-2 text-slate-950">Open composite registry draft</button>
+            <button name="stage" value="clear-stack" class="rounded border border-slate-600 px-4 py-2">Clear reviewed levels</button>
+        </form>
+    </section>
+    {% endif %}
     {% if show_placement %}
     <div class="grid gap-6 lg:grid-cols-2">
         {% if extraction %}
@@ -44,6 +57,7 @@
             <p class="text-sm text-slate-300">Enter the WGS84 coordinates of two surveyed points visible on the image. Match them in the same order. Bhu3D uses the pair to set scale, rotation, and location.</p>
             {{ placement.as_div }}
             <button class="rounded bg-amber-400 px-4 py-2 font-semibold text-slate-950">Continue to registry</button>
+            <button name="destination" value="stack" class="rounded border border-slate-600 px-4 py-2">Add reviewed level to stack</button>
         </form>
     </div>
     {% endif %}

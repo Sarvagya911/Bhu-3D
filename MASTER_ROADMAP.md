@@ -30,7 +30,8 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Studio | Not started | Edge selection and editing, insertion/deletion in 3D, gizmos, edge snapping, numeric dimensions, geometry translation, building and property duplication, shared spaces, orientation cube and annotations. |
 | Registry | Tested | Stable internal unit identity, human-readable proposed identifiers, parent/building links, checksums, uniqueness, duplicate prevention, serialized registration, signed basement elevations, multi-floor records, classifications, registration and amendment, historical identifiers and verification. |
 | Registry | In progress | Ownership audit, lifecycle management and provenance. |
-| Registry | Not started | Rights and restrictions, supporting documents and spatial accuracy metadata. |
+| Registry | Tested | Scoped spatial interest records and private instrument references on approved properties. |
+| Registry | Not started | Configurable rights restrictions, supporting documents and spatial accuracy metadata. |
 | Lifecycle | Tested | Property boundary amendments, immutable passport history, predecessor/successor amendments, ownership events, transactional approval and current approval serialization. |
 | Lifecycle | Browser verified | Same-building subdivision and merger proposals, independent approval, source and successor passport navigation and persistence on reload. |
 | Lifecycle | Tested | Extruded volume conservation, gap and overlap rejection, rollback, stale proposals, preservation of unit identities and historical identifiers, and protection of recorded rights. |
@@ -43,12 +44,15 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Shield | Browser verified | Property identifiers, interactive overlap volume/geometry, reviewer comments and approval/rejection resolution. |
 | Shield | Browser verified | Nearby cross-parcel exclusive overlap detection in a common CRS and MSL frame, comparison overlay, and approval blocking. |
 | Shield | Implemented | Overlay of the previous approved boundary. |
-| Shield | In progress | Duplicate geometry classification, severity, validation-rule context and historical resolutions. |
+| Shield | Tested | Duplicate-volume and partial-overlap classification, blocking severity and exclusive-volume rule context. |
+| Shield | In progress | Historical resolutions. |
 | Shield | Not started | Cross-parcel indexed coverage, cross-host rights conflicts, configured setbacks, floor area ratio, detection of unauthorized construction, indexed candidate filtering and synchronized side-by-side investigation. |
 | Vision | Browser verified | PNG/JPEG, preprocessing, closed wall and room boundary detection, surveyed alignment, scale/rotation calibration, editable candidates and mandatory human correction. |
 | Vision | Tested | PDF page selection, file validation and independently labelled synthetic room IoU. |
 | Vision | In progress | Noise reduction, irregular-room coverage, quality indicators and evaluation precision/recall. |
-| Vision | Not started | Multiple level alignment, OCR, interior void extraction, door handling, multi-floor reconstruction, composite generation, and practical DXF/IFC/CAD/BIM investigation. |
+| Vision | Browser verified | Independent surveyed calibration of two reviewed PDF boundaries, stacking by elevation and opening a prefilled composite registry draft. |
+| Vision | Tested | Composite stack submission, approval and passport geometry. |
+| Vision | Not started | OCR, interior void extraction, door handling, automatic multi-floor reconstruction, and practical DXF/IFC/CAD/BIM investigation. |
 | Verify | Browser verified | Public pages, QR, integrity checks, versioning, revocation, supersession, historical verification, privacy, snapshots, location reference, elevations and area/volume. |
 | Verify | In progress | Professional PDF presentation and passport 3D preview. |
 | Verify | Browser verified | Source and replacement passport lineage. |
@@ -109,4 +113,4 @@ Each row applies to every named requirement. Tested and Browser verified require
 
 The definition of done covers the complete path from workspace and parcel location/drawing through floor-plan correction, building and composite modelling, rights, identification, conflict review, passport issuance, amendments/subdivision/merge, historical inspection, copilot, analytics, interoperable export and verified production deployment. Completion requires real persistent data, documented limitations and evidence for each workflow.
 
-Studio pointer dragging and history, and transactional subdivision and merger, are verified. Continue the open rows in priority order, starting with legal interests, cross-parcel conflicts, and conflict investigation.
+Studio pointer dragging, undo and redo, subdivision and merger, scoped legal interests, and nearby cross-parcel conflict review have recorded browser evidence. The next studio task is to add insertion and deletion to the existing simple-ring 3D vertex controls, route both through backend validation and the draft undo stack, then verify both operations and undo/redo in the browser.
