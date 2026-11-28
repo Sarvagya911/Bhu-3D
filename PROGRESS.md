@@ -191,8 +191,20 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
   stayed fixed, and verified exact undo and redo with the WebGL canvas.
   Updated the dashboard regression to cover the new title and primary links.
 
+## Cross-host spatial interests
+
+- Existing occupancy rules now apply across approved hosts. Comparison uses a
+  common metric projection and MSL elevation, with the approved passport
+  elevation as the plinth reference when present. Revoked interests are
+  excluded. Cross-host error messages omit the other instrument reference.
+- Chrome QA recorded a shared interest and confirmed an exclusive conflict was
+  blocked without disclosing the neighboring instrument. All 51 Django tests
+  passed, including a vertically separated grant and a successful retry after
+  revocation. Candidate filtering uses an application-level scan.
+
 ### Continuation checkpoint
 
-Extend spatial interest compatibility checks across approved hosts using the
-same parcel-local projection and MSL frame as cross-parcel unit conflicts.
-Retain shared occupancy and revocation history.
+Extend the registration review comparison to show the proposed and selected
+registered or historical volume in adjacent WebGL panes. Keep their camera
+framing in sync and cover overlay, side-by-side, and previous-approved
+comparison in Chrome.

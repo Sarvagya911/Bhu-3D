@@ -5,7 +5,7 @@
     <a class="text-amber-300 underline" href="{% url 'registry' %}">Property registry</a>
     <h1 class="text-3xl font-bold">Spatial interests · {{ application.unit_number }}</h1>
     <p>{{ application.passport.identifier }}</p>
-    <p>Record an instrument and the part of the property it applies to. Elevations are relative to the building plinth.</p>
+    <p>Record an instrument and the part of the property it applies to. Elevations are relative to the building plinth. Overlapping recorded interests are checked across properties when either interest claims exclusive occupancy.</p>
     {% if error %}<p role="alert" class="text-rose-300">{{ error }}</p>{% endif %}
     <div class="grid gap-8 md:grid-cols-2">
         {% if can_add %}

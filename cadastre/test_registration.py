@@ -555,3 +555,55 @@ class SpatialInterestTests(RegistryFixture):
         passport = reverse('property_passport', args=[host.reference])
         self.client.logout()
         self.assertNotContains(self.client.get(passport), 'TEST-3')
+
+
+    def test_cross_host_interests_compare_registered_elevation_and_preserve_shared_use(self):
+        from .models import VerticalPropertyUnit
+
+        footprint = rectangle(77.0001, 28.0001, .0002, .0002)
+        detail = self.submit('Host', footprint)
+        self.client.force_login(self.reviewer)
+        self.assertEqual(self.client.post(detail, {'action': 'approve'}).status_code, 302)
+        host = RegistrationApplication.objects.get(unit_number='Host')
+        base = host.passport['lower'] - host.lower
+        parcel = LandParcel.objects.create(
+            ulpin_2d='07DL0149021843', khasra_survey_no='LEGACY', zone=self.building.parcel.zone,
+            address='Imported overlapping parcel', centroid_lng=77.0006, centroid_lat=28.0006,
+            total_area_sqm=10000, boundary_geojson=self.building.footprint_geojson,
+        )
+        other_building = BuildingStructure.objects.create(
+            parcel=parcel, name='Imported host', footprint_geojson=self.building.footprint_geojson,
+            ground_elevation_msl=base + 20,
+        )
+        unit = VerticalPropertyUnit.objects.create(
+            building=other_building, unit_number='Imported', z_min_meters=-8, z_max_meters=-3,
+            carpet_area_sqm=100, built_up_area_sqm=100, volume_cubic_meters=500,
+            unit_footprint_geojson=json.dumps(footprint),
+        )
+        legacy = RegistrationApplication.objects.create(
+            building=other_building, unit=unit, unit_number='Imported', floor_number=-2,
+            unit_type='BASEMENT_PARKING', footprint=footprint, lower=-8, upper=-3,
+            submitted_by=self.surveyor, state=RegistrationApplication.State.APPROVED,
+            passport={'lower': base - 6},
+        )
+        values = {'action': 'record', 'kind': 'EASEMENT', 'instrument_reference': 'PRIVATE-LEGACY',
+                  'footprint': json.dumps(footprint), 'lower': -7, 'upper': -4}
+        legacy_path = reverse('spatial_interests', args=[legacy.reference])
+        self.assertEqual(self.client.post(legacy_path, values).status_code, 302)
+        path = reverse('spatial_interests', args=[host.reference])
+        shared = {**values, 'lower': -5, 'upper': -3, 'instrument_reference': 'SHARED'}
+        self.assertEqual(self.client.post(path, shared).status_code, 302)
+        exclusive = {**shared, 'exclusive': 'on', 'kind': 'PARKING', 'instrument_reference': 'EXCLUSIVE'}
+        self.assertEqual(self.client.post(path, {**exclusive, 'lower': -2, 'upper': -1}).status_code, 302)
+        local_shared = host.spatial_interests.get(instrument_reference='SHARED')
+        self.assertEqual(self.client.post(path, {
+            'action': 'revoke', 'reference': local_shared.reference, 'reason': 'Repeat cross-host check',
+        }).status_code, 302)
+        blocked = self.client.post(path, {**exclusive, 'instrument_reference': 'CROSS-HOST'})
+        self.assertContains(blocked, 'incompatible interest on another approved property')
+        self.assertNotContains(blocked, 'PRIVATE-LEGACY')
+        recorded = legacy.spatial_interests.get()
+        self.assertEqual(self.client.post(legacy_path, {
+            'action': 'revoke', 'reference': recorded.reference, 'reason': 'Instrument withdrawn',
+        }).status_code, 302)
+        self.assertEqual(self.client.post(path, {**exclusive, 'instrument_reference': 'CROSS-HOST'}).status_code, 302)

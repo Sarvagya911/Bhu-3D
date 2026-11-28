@@ -40,6 +40,7 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Lifecycle | Blocked | Simultaneous approval integration tests on PostGIS require a running PostGIS instance. |
 | Rights | Browser verified | Restricted recording, shared easement and access coexistence, incompatible exclusive overlap rejection, and retained revocation history. |
 | Rights | Tested | Host volume containment, recorded common-area, access, easement, utility, parking and restriction categories, private instrument references and authorization. |
+| Rights | Browser verified | Cross-host conflict checks for recorded interests when either claims exclusive occupancy, with shared/shared coexistence and private instrument references. |
 | Rights | Not started | Configurable restrictions, rights transfer and interests spanning multiple host properties. Review and document ISO 19152 principles and legal limitations. |
 | Shield | Tested | Exclusive intersections, parcel overlap validation, building boundaries, invalid topology, bad elevation intervals, containment, supported volume computation, touching boundaries and height restrictions. |
 | Shield | Browser verified | Property identifiers, interactive overlap volume/geometry, reviewer comments and approval/rejection resolution. |
@@ -47,7 +48,7 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Shield | Implemented | Overlay of the previous approved boundary. |
 | Shield | Tested | Duplicate-volume and partial-overlap classification, blocking severity and exclusive-volume rule context. |
 | Shield | In progress | Historical resolutions. |
-| Shield | Not started | Cross-parcel indexed coverage, cross-host rights conflicts, configured setbacks, floor area ratio, detection of unauthorized construction, indexed candidate filtering and synchronized side-by-side investigation. |
+| Shield | Not started | Cross-parcel indexed coverage, configured setbacks, floor area ratio, detection of unauthorized construction, indexed candidate filtering and synchronized side-by-side investigation. |
 | Vision | Browser verified | PNG/JPEG, preprocessing, closed wall and room boundary detection, surveyed alignment, scale/rotation calibration, editable candidates and mandatory human correction. |
 | Vision | Tested | PDF page selection, file validation and independently labelled synthetic room IoU. |
 | Vision | In progress | Noise reduction, irregular-room coverage, quality indicators and evaluation precision/recall. |
@@ -116,4 +117,4 @@ Each row applies to every named requirement. Tested and Browser verified require
 
 The definition of done covers the complete path from workspace and parcel location/drawing through floor-plan correction, building and composite modelling, rights, identification, conflict review, passport issuance, amendments/subdivision/merge, historical inspection, copilot, analytics, interoperable export and verified production deployment. Completion requires real persistent data, documented limitations and evidence for each workflow.
 
-Studio pointer dragging, undo and redo, subdivision and merger, scoped legal interests, and nearby cross-parcel conflict review have recorded browser evidence. Next, extend spatial interest compatibility checks across approved hosts in the same projection and elevation frame.
+Studio pointer dragging, undo and redo, subdivision and merger, scoped legal interests, and nearby cross-parcel conflict review have recorded browser evidence. Next, add synchronized side-by-side proposed and registered geometry views to conflict review.
