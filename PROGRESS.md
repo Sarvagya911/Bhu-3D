@@ -266,9 +266,16 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
   synthetic browser steps that clear the floor-plan stack and remove a level.
   Django tests cover these operations. The full browser check remains pending.
 
+## Chrome verification of floor-plan corrections
+
+- On the disposable synthetic database, Chrome uploaded and placed two PDF
+  levels, replaced the first, removed the second, and cleared the stack.
+  Each correction rebuilt the expected registry prefill and returned HTTP
+  409 for the earlier draft URL. Clearing left no reviewed levels.
+
 ### Continuation checkpoint
 
-Verify level replacement and removal in Chrome. For IFC intake, validate a
+For IFC intake, validate a
 surveyed IFC fixture with explicit map conversion, vertical datum and a
 supported extruded solid before wiring intake into the registry. The Mac
 environment lacks IfcOpenShell and ezdxf.
