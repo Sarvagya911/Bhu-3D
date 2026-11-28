@@ -225,3 +225,13 @@ signed-in officer. To rebuild after editing the source, run `npm --prefix
 frontend ci` and `npm --prefix frontend run build` from the repository
 root. Commit the rebuilt static bundle alongside source changes. Starting
 Django with the checked-in bundle requires no Node.js runtime.
+
+
+## Health checks and CI
+
+- GET `/health/live/` checks that Django can serve a request.
+- GET `/health/ready/` also runs a lightweight query against the default
+  database. It returns HTTP 503 if that query fails. Apply migrations
+  separately before directing traffic to the application.
+- GitHub Actions checks Django configuration, migrations and regressions
+  and verifies that the checked-in React bundle matches its source build.

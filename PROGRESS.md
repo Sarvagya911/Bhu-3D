@@ -246,6 +246,16 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
   be reopened after the disconnect, and isolated headless Chrome exited
   during startup on the Mac.
 
+## Production health checks and CI
+
+- Added uncached, read-only application liveness and database readiness
+  endpoints. A database error returns HTTP 503 from readiness while
+  liveness remains available. All 56 Django tests passed.
+- Added GitHub Actions checks for Django regressions, migration drift and
+  React bundle drift. Hosted execution remains pending since this work
+  stays on the local branch. Docker and psql were unavailable for a live
+  PostGIS run.
+
 ### Continuation checkpoint
 
 Verify level replacement and removal in Chrome. For IFC intake, validate a

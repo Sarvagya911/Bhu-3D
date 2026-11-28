@@ -206,3 +206,26 @@ class CadastreViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertTrue(data['is_registered_in_cadastre'])
+
+
+class HealthEndpointTests(TestCase):
+    def test_health_probes_are_public_read_only_and_uncached(self):
+        for name in ('health_live', 'health_ready'):
+            with self.subTest(name=name):
+                path = reverse(name)
+                response = self.client.get(path)
+                self.assertEqual(response.json(), {'status': 'ok'})
+                self.assertIn('no-store', response.headers['Cache-Control'])
+                self.assertEqual(self.client.head(path).status_code, 200)
+                self.assertEqual(self.client.post(path).status_code, 405)
+
+    def test_database_failure_only_marks_readiness_unavailable(self):
+        from unittest.mock import patch
+
+        from django.db import OperationalError, connection
+
+        with patch.object(connection, 'cursor', side_effect=OperationalError('connection detail')):
+            response = self.client.get(reverse('health_ready'))
+            self.assertEqual(response.status_code, 503)
+            self.assertEqual(response.json(), {'status': 'unavailable'})
+            self.assertEqual(self.client.get(reverse('health_live')).status_code, 200)
