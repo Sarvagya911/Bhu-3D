@@ -8,6 +8,14 @@
     <h1 class="text-3xl font-bold">{{ application.building.name }} · {{ application.unit_number }}</h1>
     <p>{{ application.get_state_display }} · {{ application.get_unit_type_display }}</p>
     {% if error %}<p role="alert" class="text-rose-300">{{ error }}</p>{% endif %}
+    {% if application.review_snapshot %}
+        <p class="text-sm text-slate-300">Spatial findings recorded at review · {{ application.reviewed_at }}</p>
+        {% if application.review_snapshot.error %}
+            <p class="text-amber-300">Geometry could not be inspected at review. {{ application.review_snapshot.error }}</p>
+        {% endif %}
+    {% elif application.reviewed_at and evidence %}
+        <p class="text-sm text-slate-300">Current geometry shown. This review predates saved spatial findings.</p>
+    {% endif %}
     {% if evidence %}
     <div class="grid gap-6 md:grid-cols-2">
         <div>

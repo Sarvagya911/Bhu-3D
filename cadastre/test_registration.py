@@ -73,6 +73,8 @@ class RegistryWorkflowTests(RegistryFixture):
         application = RegistrationApplication.objects.get(unit_number='A')
         self.assertEqual(application.state, RegistrationApplication.State.APPROVED)
         self.assertIsNotNone(application.unit.unit_footprint_geojson)
+        self.assertEqual(application.review_snapshot['evidence']['conflicts'], [])
+        self.assertNotIn('review_snapshot', application.passport)
         self.assertEqual(application.unit.z_min_msl, self.building.ground_elevation_msl - 6)
         self.assertContains(self.client.get(valid), 'Registration history')
         self.client.logout()
@@ -88,7 +90,35 @@ class RegistryWorkflowTests(RegistryFixture):
         rejected = RegistrationApplication.objects.get(unit_number='B')
         self.assertEqual(rejected.state, RegistrationApplication.State.REJECTED)
         self.assertIsNone(rejected.unit)
+        recorded = rejected.review_snapshot['evidence']
+        self.assertEqual(recorded['conflicts'][0]['unit'], application.unit.ulpin_3d)
+        moved = rectangle(77.0007, 28.0007, .0001, .0001)
+        application.unit.unit_footprint_geojson = json.dumps(moved)
+        application.unit.save(update_fields=['unit_footprint_geojson'])
+        from .registration import inspect
+        self.assertFalse(inspect(rejected)['conflicts'])
+        page = self.client.get(conflict)
+        self.assertContains(page, 'Spatial findings recorded at review')
+        self.assertEqual(page.context['evidence'], recorded)
+        self.assertContains(self.client.post(conflict, {'action': 'reject', 'note': 'Second review'}),
+                            'already been reviewed')
+        rejected.refresh_from_db()
+        self.assertEqual(rejected.review_snapshot['evidence'], recorded)
         self.assertEqual(self.client.get(reverse('property_passport', args=[rejected.reference])).status_code, 404)
+
+    def test_rejection_retains_geometry_validation_failure(self):
+        path = self.submit('Invalid at review', rectangle(77.0001, 28.0001, .0002, .0002))
+        application = RegistrationApplication.objects.get(unit_number='Invalid at review')
+        application.footprint = rectangle(77.0011, 28.0001, .0002, .0002)
+        application.save(update_fields=['footprint'])
+        self.client.force_login(self.reviewer)
+        self.assertContains(self.client.post(path, {'action': 'approve'}), 'beyond the parcel boundary')
+        application.refresh_from_db()
+        self.assertIsNone(application.review_snapshot)
+        self.assertEqual(self.client.post(path, {'action': 'reject', 'note': 'Boundary changed'}).status_code, 302)
+        application.refresh_from_db()
+        self.assertIn('beyond the parcel boundary', application.review_snapshot['error'])
+        self.assertContains(self.client.get(path), 'Geometry could not be inspected at review')
 
     def test_passport_detects_changed_snapshot(self):
         path = self.submit('A', rectangle(77.0001, 28.0001, 0.0002, 0.0002))

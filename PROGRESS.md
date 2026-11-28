@@ -214,11 +214,21 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
   previous approved volume alongside the proposal. The 51-test Django
   suite passed and the JavaScript syntax check passed.
 
+## Historical spatial review evidence
+
+- Completed registration approvals and rejections save the spatial evidence
+  computed under the review transaction. If invalid geometry prevents
+  inspection, a rejection retains that validation finding. Existing reviews
+  without a snapshot label any recomputed geometry as current.
+- Chrome opened a synthetic rejected review after the conflicting registered
+  unit moved and rendered both historical comparison panes with the original
+  545.02 m³ overlap. All 52 Django tests passed, including duplicate-review
+  protection, validation failures, and passport separation.
+
 ### Continuation checkpoint
 
-Persist a compact conflict evidence snapshot when a review is completed so
-later geometry changes do not alter the findings displayed for that decision.
-Use the evidence computed inside the existing review transaction and keep
-private review evidence out of public passports. Test a rejection followed by
-a change to the conflicting registered unit, then verify the historical review
-page in Chrome.
+Add a nullable parcel-level setback in metres, with the existing behavior
+when unset. Use the registry's existing metric projection to test containment
+against the inward-buffered parcel, and verify the same rule in draft previews
+and final approval. Test concave parcels and collapsed envelopes. Then resume
+multi-floor and BIM work.

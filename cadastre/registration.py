@@ -131,8 +131,15 @@ def review(application, user, approve, note):
     application.reviewed_by = user
     application.reviewed_at = timezone.now()
     application.review_note = note
-    if approve:
+    try:
         evidence = inspect(application)
+    except ValidationError as error:
+        if approve:
+            raise
+        application.review_snapshot = {'error': error.messages[0]}
+    else:
+        application.review_snapshot = {'evidence': evidence}
+    if approve:
         if evidence['conflicts'] or evidence['missing']:
             raise ValidationError('Resolve overlaps and missing legacy footprints before approval.')
         building = application.building

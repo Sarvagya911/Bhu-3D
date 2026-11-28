@@ -47,7 +47,7 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Shield | Browser verified | Nearby cross-parcel exclusive overlap detection in a common CRS and MSL frame, comparison overlay, and approval blocking. |
 | Shield | Browser verified | Previous-approved comparison and synchronized side-by-side views for registered and historical volumes, with the existing intersection overlay. |
 | Shield | Tested | Duplicate-volume and partial-overlap classification, blocking severity and exclusive-volume rule context. |
-| Shield | In progress | Historical resolutions. |
+| Shield | Browser verified | Completed reviews retain the original spatial findings and comparison geometry. |
 | Shield | Not started | Cross-parcel indexed coverage, configured setbacks, floor area ratio, detection of unauthorized construction, indexed candidate filtering. |
 | Vision | Browser verified | PNG/JPEG, preprocessing, closed wall and room boundary detection, surveyed alignment, scale/rotation calibration, editable candidates and mandatory human correction. |
 | Vision | Tested | PDF page selection, file validation and independently labelled synthetic room IoU. |
@@ -117,4 +117,4 @@ Each row applies to every named requirement. Tested and Browser verified require
 
 The definition of done covers the complete path from workspace and parcel location/drawing through floor-plan correction, building and composite modelling, rights, identification, conflict review, passport issuance, amendments/subdivision/merge, historical inspection, copilot, analytics, interoperable export and verified production deployment. Completion requires real persistent data, documented limitations and evidence for each workflow.
 
-Studio pointer dragging, undo and redo, subdivision and merger, scoped legal interests, and nearby cross-parcel conflict review have recorded browser evidence. Next, add a historical record of conflict findings at the time of a completed review.
+Studio pointer dragging, undo and redo, subdivision and merger, scoped legal interests, and nearby cross-parcel conflict review have recorded browser evidence. Next, support configured parcel setbacks in registry validation and conflict review.

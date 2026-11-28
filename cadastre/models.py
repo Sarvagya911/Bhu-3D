@@ -334,6 +334,7 @@ class RegistrationApplication(models.Model):
     upper = models.FloatField()
     state = models.CharField(max_length=8, choices=State.choices, default=State.PENDING)
     review_note = models.TextField(blank=True)
+    review_snapshot = models.JSONField(null=True, blank=True, editable=False)
     submitted_at = models.DateTimeField(auto_now_add=True)
     reviewed_at = models.DateTimeField(null=True)
     passport = models.JSONField(default=dict, blank=True)

@@ -214,7 +214,10 @@ def detail(request, reference):
             else:
                 return redirect('registration_detail', reference=reference)
     evidence = None
-    if not (application.unit_id and application.unit.superseded_by_id):
+    snapshot = application.review_snapshot
+    if snapshot is not None:
+        evidence = snapshot.get('evidence')
+    elif not (application.unit_id and application.unit.superseded_by_id):
         try:
             evidence = inspect(application)
         except ValidationError as exc:
