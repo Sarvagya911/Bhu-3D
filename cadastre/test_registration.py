@@ -364,6 +364,34 @@ class RegistryWorkflowTests(RegistryFixture):
         self.assertFalse(RegistrationApplication.objects.exists())
 
 
+    def test_closing_edge_moves_two_vertices_and_rejects_self_intersection(self):
+        from .geometry import metric_transform
+
+        self.client.force_login(self.surveyor)
+        ring = rectangle(77.0001, 28.0001, .0002, .0002)
+        payload = {
+            'building': self.building.pk, 'unit_number': 'Draft', 'floor_number': 1,
+            'unit_type': 'COMMERCIAL_OFFICE', 'footprint': json.dumps(ring), 'lower': 0, 'upper': 3,
+            'vertex_operation': 'move_edge', 'move_vertex': 3, 'east': 2, 'north': -1,
+        }
+        url = reverse('registry')
+        result = self.client.post(url, payload)
+        self.assertEqual(result.status_code, 200)
+        shifted = result.json()['edited_footprint']
+        self.assertEqual(shifted[1:3], [list(point) for point in ring[1:3]])
+        parcel = self.building.parcel
+        transform = metric_transform(parcel.centroid_lng, parcel.centroid_lat)
+        for index in (0, 3):
+            x, y = transform.transform(*ring[index])
+            new_x, new_y = transform.transform(*shifted[index])
+            self.assertAlmostEqual(new_x - x, 2, places=6)
+            self.assertAlmostEqual(new_y - y, -1, places=6)
+        trapezoid = [ring[0], (77.00025, ring[1][1]), (77.00035, ring[2][1]), ring[3]]
+        invalid = self.client.post(url, {**payload, 'footprint': json.dumps(trapezoid), 'east': 20, 'north': 0})
+        self.assertEqual(invalid.status_code, 400)
+        self.assertFalse(RegistrationApplication.objects.exists())
+
+
 class RestructuringTests(RegistryFixture):
     def setUp(self):
         self.footprint = rectangle(77.0001, 28.0001, 0.0002, 0.0002)

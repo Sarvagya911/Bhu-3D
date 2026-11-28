@@ -63,13 +63,13 @@ def preview_vertices(application, data):
     transform = metric_transform(parcel.centroid_lng, parcel.centroid_lat)
     if operation:
         try:
-            if operation not in {'move', 'insert', 'delete', 'translate'}:
+            if operation not in {'move', 'insert', 'delete', 'translate', 'move_edge'}:
                 raise ValueError
             if operation != 'translate':
                 index = int(data['move_vertex'])
                 if not 0 <= index < len(ring):
                     raise ValueError
-            if operation in {'move', 'translate'}:
+            if operation in {'move', 'translate', 'move_edge'}:
                 east, north = (float(data[key]) for key in ('east', 'north'))
                 if not all(isfinite(v) and abs(v) <= 2000 for v in (east, north)):
                     raise ValueError
@@ -85,10 +85,12 @@ def preview_vertices(application, data):
             start = ring[index]
             end = ring[(index + 1) % len(ring)]
             ring.insert(index + 1, [(a + b) / 2 for a, b in zip(start, end)])
-        elif operation == 'translate':
+        elif operation in {'translate', 'move_edge'}:
             geographic_geometry(ring)
-            shifted = ((x + east, y + north) for x, y in (transform.transform(*point) for point in ring))
-            ring = [list(transform.transform(x, y, direction=TransformDirection.INVERSE)) for x, y in shifted]
+            indices = range(len(ring)) if operation == 'translate' else (index, (index + 1) % len(ring))
+            for vertex in indices:
+                x, y = transform.transform(*ring[vertex])
+                ring[vertex] = list(transform.transform(x + east, y + north, direction=TransformDirection.INVERSE))
         else:
             ring[index] = list(transform.transform(east, north, direction=TransformDirection.INVERSE))
         if section is None:

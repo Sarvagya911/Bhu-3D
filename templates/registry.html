@@ -51,10 +51,14 @@
                     <label>Upper (m) <input type="number" id="component-upper" step="any"></label>
                 </div>
                 <fieldset class="space-y-2 border border-slate-700 p-3">
-                    <legend>Translate the selected simple ring</legend>
+                    <legend>Move a simple ring or edge</legend>
                     <label>East (m) <input type="number" id="translate-east" value="0" step="any" class="w-24"></label>
                     <label>North (m) <input type="number" id="translate-north" value="0" step="any" class="w-24"></label>
                     <button type="button" id="translate-ring" class="rounded border border-slate-600 px-3 py-1">Translate ring</button>
+                    <div id="edge-controls" hidden>
+                        <label>Edge <select id="move-edge-index"></select></label>
+                        <button type="button" id="move-edge" class="rounded border border-slate-600 px-3 py-1">Move edge</button>
+                    </div>
                 </fieldset>
                 <p id="component-message" role="status" class="text-sm text-slate-300"></p>
                 <button type="button" id="undo-vertex" class="rounded border border-slate-600 px-3 py-1">Undo drawing edit</button>

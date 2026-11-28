@@ -128,7 +128,9 @@ class CadastreViewTests(TestCase):
     def test_dashboard_page(self):
         response = self.client.get(reverse('dashboard'))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "3D ULPIN & Vertical Property Mapping")
+        self.assertContains(response, 'Overview | Bhu3D')
+        self.assertContains(response, f'href="{reverse("workspace")}"')
+        self.assertContains(response, f'href="{reverse("explorer_3d")}"')
         self.assertContains(response, self.parcel.ulpin_2d)
 
     def test_explorer_3d_page(self):

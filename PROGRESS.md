@@ -181,11 +181,18 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
   menu, and the route to the registry with its React panel and 3D editor.
   All 49 Django tests passed.
 
+## Numeric edge movement
+
+- A verified simple ring exposes edge selection in the registry, including
+  the closing edge. One offset moves both endpoints in the local metric CRS.
+  Server validation rejects self-intersection before the edit reaches the
+  draft history.
+- Chrome QA moved the closing edge, confirmed that the other two vertices
+  stayed fixed, and verified exact undo and redo with the WebGL canvas.
+  Updated the dashboard regression to cover the new title and primary links.
+
 ### Continuation checkpoint
 
-Extend the existing registry preview edit operation to move both vertices of
-a selected edge by one east/north offset, including the closing edge. Reuse
-the projected translation logic, make one undo entry per accepted edit, and
-test an edge move that would invalidate the ring. Follow with cross-host
-spatial interest rules using the common projection and MSL frame already
-used by cross-parcel unit conflicts.
+Extend spatial interest compatibility checks across approved hosts using the
+same parcel-local projection and MSL frame as cross-parcel unit conflicts.
+Retain shared occupancy and revocation history.

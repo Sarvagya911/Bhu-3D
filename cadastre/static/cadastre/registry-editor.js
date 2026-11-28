@@ -289,6 +289,10 @@
     const preview = document.getElementById('preview-unit');
     const output = document.getElementById('preview-result');
     const form = preview.form;
+    const edgeControls = document.getElementById('edge-controls');
+    const edgeSelect = document.getElementById('move-edge-index');
+    const eastInput = document.getElementById('translate-east');
+    const northInput = document.getElementById('translate-north');
     let query;
     let disposePreview;
     const viewport = document.getElementById('draft-volume-preview');
@@ -297,18 +301,29 @@
         disposePreview = null;
         viewport.replaceChildren();
         viewport.hidden = true;
+        edgeControls.hidden = true;
     }
-    form.addEventListener('input', () => { query?.abort(); output.textContent = ''; clearPreview(); });
+    form.addEventListener('input', event => {
+        if ([edgeSelect, eastInput, northInput].includes(event.target)) {
+            query?.abort();
+            return;
+        }
+        query?.abort();
+        output.textContent = '';
+        clearPreview();
+    });
     preview.addEventListener('click', () => checkVolume());
-    document.getElementById('translate-ring').addEventListener('click', () => {
-        const east = document.getElementById('translate-east').value;
-        const north = document.getElementById('translate-north').value;
+    function shiftGeometry(operation, index) {
+        const east = eastInput.value;
+        const north = northInput.value;
         if (!east || !north || (!Number(east) && !Number(north))) {
             output.textContent = 'Enter a nonzero east or north offset.';
             return;
         }
-        checkVolume({operation: 'translate', east, north});
-    });
+        checkVolume({operation, index, east, north});
+    }
+    document.getElementById('translate-ring').addEventListener('click', () => shiftGeometry('translate'));
+    document.getElementById('move-edge').addEventListener('click', () => shiftGeometry('move_edge', edgeSelect.value));
     componentSelect.addEventListener('change', () => {
         query?.abort();
         clearPreview();
@@ -339,7 +354,15 @@
             }
             const focusedVertex = viewport.contains(document.activeElement)
                 ? [...viewport.querySelectorAll('.volume-vertex:not(.volume-edge)')].indexOf(document.activeElement) : -1;
+            const selectedEdge = edgeSelect.value;
             clearPreview();
+            if (result.vertex_editor) {
+                const {points} = result.vertex_editor;
+                edgeSelect.replaceChildren(...points.map((_, index) =>
+                    new Option(`Vertex ${index + 1} to ${(index + 1) % points.length + 1}`, index)));
+                if (selectedEdge && Number(selectedEdge) < points.length) edgeSelect.value = selectedEdge;
+                edgeControls.hidden = false;
+            }
             viewport.hidden = false;
             disposePreview = renderVolumePreview(viewport, result, (index, east, north, operation = 'move') => checkVolume({index, east, north, operation}));
             const vertices = viewport.querySelectorAll('.volume-vertex:not(.volume-edge)');
