@@ -7,7 +7,7 @@ from django import forms
 from django.views.decorators.cache import never_cache
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, OperationalError
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render, reverse
 from django.utils.formats import date_format
 from django.utils.timezone import template_localtime
@@ -16,6 +16,7 @@ from django.views.decorators.http import require_http_methods
 from .geometry import geographic_geometry, metric_transform, project_geometry
 from .volumes import build_volume, horizontal_footprint, is_composite
 from .models import RegistrationApplication
+from .passport_pdf import render_passport_pdf
 from .registration import digest, inspect, review, revoke_passport
 from .restructuring import lineage_successors
 from .views import officer_required
@@ -266,16 +267,23 @@ def passport_volume(snapshot):
 
 @never_cache
 @require_http_methods(['GET'])
-def passport(request, reference):
+def passport(request, reference, download=False):
     application = get_object_or_404(
         RegistrationApplication, reference=reference, state=RegistrationApplication.State.APPROVED,
     )
     intact = digest(application.passport) == application.passport_digest
     replacement = successor(application)
     replacements = lineage_successors(application)
-    preview = None
-    if intact and not (application.passport_revoked_at or replacement or replacements):
-        preview = passport_volume(application.passport)
+    active = intact and not (application.passport_revoked_at or replacement or replacements)
+    verification_url = request.build_absolute_uri(reverse('property_passport', args=[reference]))
+    if download:
+        if not active:
+            raise Http404('No active passport PDF is available.')
+        content = render_passport_pdf(application.passport, application.passport_digest, verification_url)
+        response = HttpResponse(content, content_type='application/pdf')
+        response['Content-Disposition'] = f'attachment; filename="bhu3d-passport-{reference}.pdf"'
+        return response
+    preview = passport_volume(application.passport) if active else None
     return render(request, 'property_passport.html', {
         'revoked_at': application.passport_revoked_at,
         'successor': replacement,
@@ -283,5 +291,5 @@ def passport(request, reference):
         'source_passports': application.restructuring.source_versions.all() if application.restructuring_id else (),
         'snapshot': application.passport, 'digest': application.passport_digest,
         'intact': intact, 'preview': preview,
-        'verification_url': request.build_absolute_uri(request.path),
+        'verification_url': verification_url, 'pdf_reference': reference,
     })

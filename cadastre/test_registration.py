@@ -178,6 +178,29 @@ class RegistryWorkflowTests(RegistryFixture):
         self.assertIn('leaves no buildable envelope', result.json()['error'])
         self.assertContains(self.client.get(inside_path), 'Parcel setback checked · 10')
 
+    def test_public_pdf_uses_verified_snapshot_and_canonical_verification_link(self):
+        import pypdfium2 as pdfium
+
+        path = self.submit('Suite & Annex', rectangle(77.0001, 28.0001, .0002, .0002))
+        self.client.force_login(self.reviewer)
+        self.assertEqual(self.client.post(path, {'action': 'approve'}).status_code, 302)
+        passport = RegistrationApplication.objects.get(unit_number='Suite & Annex')
+        self.client.logout()
+        url = reverse('passport_pdf', args=[passport.reference])
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers['Content-Type'], 'application/pdf')
+        self.assertIn('attachment', response.headers['Content-Disposition'])
+        with pdfium.PdfDocument(response.content) as pdf:
+            self.assertEqual(len(pdf), 1)
+            text = pdf[0].get_textpage().get_text_range()
+        self.assertIn('Suite & Annex', text)
+        self.assertIn(reverse('property_passport', args=[passport.reference]), text)
+        self.assertNotIn('surveyor', text)
+        passport.passport_digest = 'tampered'
+        passport.save(update_fields=['passport_digest'])
+        self.assertEqual(self.client.get(url).status_code, 404)
+
     def test_passport_detects_changed_snapshot(self):
         path = self.submit('A', rectangle(77.0001, 28.0001, 0.0002, 0.0002))
         self.client.force_login(self.reviewer)

@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css">
 <link rel="stylesheet" href="{% static 'cadastre/workspace.css' %}">
 <script defer src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<script defer src="{% static 'cadastre/kml.js' %}"></script>
 <script defer src="{% static 'cadastre/workspace.js' %}"></script>
 </head>
 <body>
@@ -81,7 +82,7 @@
             </label>
             <div id="vertices"></div>
             <button type="button" id="apply-vertices">Apply coordinates</button>
-            <label class="import">Import GeoJSON footprint <input id="import" type="file" accept=".json,.geojson,application/geo+json"></label>
+            <label class="import">Import GeoJSON or KML footprint <input id="import" type="file" accept=".json,.geojson,.kml,application/geo+json,application/vnd.google-earth.kml+xml"></label>
             <div class="actions"><button class="primary">Save boundary</button><button id="cancel-edit" type="button">Cancel</button></div>
             <p id="edit-error" role="alert"></p>
         </form>

@@ -523,8 +523,9 @@ if (byId('editor')) {
         const file = event.target.files[0];
         if (!file) return;
         try {
-            if (file.size > 100_000) throw new Error('Choose a GeoJSON file below 100 KB.');
-            const json = JSON.parse(await file.text());
+            if (file.size > 100_000) throw new Error('Choose a footprint file below 100 KB.');
+            const input = await file.text();
+            const json = /\.kml$/i.test(file.name) ? parseKmlFootprint(input) : JSON.parse(input);
             const geometry = json.type === 'Feature' ? json.geometry : json;
             const ring = footprintPoints(geometry);
             if (!ring.length || ring.length > 4096 || !ring.every(point => Array.isArray(point) &&

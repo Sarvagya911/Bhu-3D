@@ -289,6 +289,21 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
 - Live PostGIS remains unavailable locally. IFC import still requires the
   verified georeferencing fixture described below.
 
+## Passport PDF and KML footprint intake
+
+- Active, integrity-verified public passports offer a PDF containing the
+  registered facts, verification address, QR and integrity digest. The same
+  activity rules apply to the PDF as to the HTML record.
+- The parcel editor accepts KML 2.2 polygon footprints, including multipart
+  geometry and holes. A Bhu3D export's single labelled parcel is selected
+  when building and unit placemarks are also present. Elevation coordinates
+  are excluded from footprint import and normal parcel validation applies
+  on save.
+- Chrome loaded an exported parcel into the editor, checked multipart and
+  hole decoding, rejected an ambiguous KML file, and received an attached
+  PDF. All 59 Django tests passed, including extraction of PDF text and
+  denial of tampered records.
+
 ### Continuation checkpoint
 
 For IFC intake, validate a

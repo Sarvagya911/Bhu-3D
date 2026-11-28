@@ -6,7 +6,7 @@
 <style>
 @media print {
     @page { margin: 16mm; }
-    header, footer, #print-passport, #passport-3d { display: none !important; }
+    header, footer, #print-passport, #download-passport, #passport-3d { display: none !important; }
     html { color-scheme: light; }
     body, article { background: white !important; color: black !important; }
     article { border: none !important; padding: 0 !important; margin: 0 !important; }
@@ -54,7 +54,9 @@
         <p class="break-all">SHA-256 {{ digest }}</p>
         <div class="inline-block bg-white p-2" id="passport-qr" aria-label="Passport verification QR code"></div>
         <p><a class="underline" href="{{ verification_url }}">Verification link</a></p>
-        <button id="print-passport" class="rounded bg-amber-400 px-4 py-2 text-slate-950" onclick="window.print()">Print or save PDF</button>
+        <a id="download-passport" class="inline-block rounded bg-amber-400 px-4 py-2 text-slate-950"
+           href="{% url 'passport_pdf' pdf_reference %}">Download PDF</a>
+        <button id="print-passport" class="rounded bg-amber-400 px-4 py-2 text-slate-950" onclick="window.print()">Print passport</button>
         {{ verification_url|json_script:"passport-url" }}
         {% if source_passports %}
             <h2 class="font-semibold">Source passports</h2>

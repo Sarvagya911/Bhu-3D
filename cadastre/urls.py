@@ -14,6 +14,7 @@ urlpatterns = [
     path('registry/', registry_views.registry, name='registry'),
     path('registry/<uuid:reference>/interests/', interest_views.spatial_interests, name='spatial_interests'),
     path('registry/<uuid:reference>/', registry_views.detail, name='registration_detail'),
+    path('passport/<uuid:reference>/pdf/', registry_views.passport, {'download': True}, name='passport_pdf'),
     path('passport/<uuid:reference>/', registry_views.passport, name='property_passport'),
     path('', views.dashboard_view, name='dashboard'),
     path('explorer-3d/', views.explorer_3d_view, name='explorer_3d'),
