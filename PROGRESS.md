@@ -237,9 +237,18 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
   tests passed, including a valid inset, an empty buildable envelope, and
   retention of the reviewed setback after the configured distance changes.
 
+## Individual floor-plan corrections
+
+- An officer can replace or remove an individual reviewed level. Failed
+  validation retains the existing level, and accepted changes invalidate
+  earlier registry prefills. The 54-test Django suite passed.
+- Chrome verification remains pending. The shared Chrome profile could not
+  be reopened after the disconnect, and isolated headless Chrome exited
+  during startup on the Mac.
+
 ### Continuation checkpoint
 
-Extend reviewed floor-plan stacking with removal and replacement of an
-individual level. Invalidate older prefills when the stack changes, retain
-range and building validation, and verify the corrected composite draft in
-Chrome. Then investigate a validated BIM geometry import path.
+Verify level replacement and removal in Chrome. For IFC intake, validate a
+surveyed IFC fixture with explicit map conversion, vertical datum and a
+supported extruded solid before wiring intake into the registry. The Mac
+environment lacks IfcOpenShell and ezdxf.

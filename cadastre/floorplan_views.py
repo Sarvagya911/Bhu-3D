@@ -41,6 +41,31 @@ class PlacementForm(forms.Form):
     confirmed = forms.BooleanField(label='I reviewed the boundary and both map control points')
 
 
+def save_stack(session, stack, components):
+    draft = session.get('floorplan_draft')
+    if draft and draft.get('stack_version'):
+        session.pop('floorplan_draft', None)
+    if components:
+        session['floorplan_stack'] = {
+            **stack, 'version': uuid4().hex,
+            'components': sorted(components, key=lambda part: part['lower']),
+        }
+    else:
+        session.pop('floorplan_stack', None)
+
+
+def level_index(stack, version, value):
+    if not stack or version != stack['version']:
+        raise ValidationError('The reviewed stack changed. Reload before editing that level.')
+    try:
+        index = int(value)
+    except (TypeError, ValueError):
+        index = -1
+    if not 0 <= index < len(stack['components']):
+        raise ValidationError('Choose an existing reviewed level.')
+    return index
+
+
 @never_cache
 @officer_required
 @require_http_methods(['GET', 'POST'])
@@ -54,12 +79,20 @@ def floorplan(request):
     upload_token = ''
     stack = request.session.get('floorplan_stack')
     stage = request.POST.get('stage')
+    stack_error = None
     if request.method == 'POST' and stage == 'clear-stack':
-        request.session.pop('floorplan_stack', None)
-        draft = request.session.get('floorplan_draft')
-        if draft and draft.get('stack_version'):
-            request.session.pop('floorplan_draft', None)
+        save_stack(request.session, stack, [])
         return redirect('floorplan')
+    if request.method == 'POST' and stage == 'remove-level':
+        try:
+            index = level_index(stack, request.POST.get('stack_version'), request.POST.get('level'))
+        except ValidationError as error:
+            stack_error = error.messages[0]
+        else:
+            parts = list(stack['components'])
+            del parts[index]
+            save_stack(request.session, stack, parts)
+            return redirect('floorplan')
     if request.method == 'POST' and stage == 'open-stack':
         if not stack:
             return redirect('floorplan')
@@ -98,16 +131,17 @@ def floorplan(request):
                     validate_bounds(lower, upper)
                     if stack and building.pk != stack['building']:
                         raise ValidationError('Calibrate every stacked level against the same building.')
-                    parts = stack['components'] if stack else []
+                    parts = list(stack['components']) if stack else []
+                    replacement = request.POST.get('replace_level', '')
+                    if replacement:
+                        index = level_index(stack, request.POST.get('stack_version'), replacement)
+                        del parts[index]
                     if len(parts) >= MAX_COMPONENTS:
                         raise ValidationError(f'Stack up to {MAX_COMPONENTS} reviewed levels.')
                     if any(max(lower, part['lower']) < min(upper, part['upper']) for part in parts):
                         raise ValidationError('Stacked levels must use non-overlapping elevation ranges.')
-                    request.session['floorplan_stack'] = {
-                        'building': building.pk, 'building_name': building.name, 'version': uuid4().hex,
-                        'components': sorted([*parts, {'lower': lower, 'upper': upper, 'footprint': ring}],
-                                             key=lambda part: part['lower']),
-                    }
+                    save_stack(request.session, {'building': building.pk, 'building_name': building.name},
+                               [*parts, {'lower': lower, 'upper': upper, 'footprint': ring}])
                     request.session.pop('floorplan_upload', None)
                     return redirect('floorplan')
             except ValidationError as error:
@@ -117,7 +151,7 @@ def floorplan(request):
                 request.session['floorplan_draft'] = {'token': token, 'building': building.pk, 'footprint': ring}
                 request.session.pop('floorplan_upload', None)
                 return redirect(f'{reverse("registry")}?floorplan={token}')
-    elif request.method == 'POST':
+    elif request.method == 'POST' and stage != 'remove-level':
         request.session.pop('floorplan_upload', None)
         upload = UploadForm(request.POST, request.FILES)
         if upload.is_valid():
@@ -131,7 +165,7 @@ def floorplan(request):
                     'token': upload_token, 'dimensions': [extraction['width'], extraction['height']],
                 }
     return render(request, 'floorplan.html', {
-        'stack': stack,
+        'stack': stack, 'stack_error': stack_error,
         'upload': upload, 'placement': placement, 'extraction': extraction,
         'show_placement': extraction is not None or placement.is_bound, 'upload_token': upload_token,
     })

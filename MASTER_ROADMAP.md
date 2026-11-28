@@ -54,7 +54,7 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Vision | Tested | PDF page selection, file validation and independently labelled synthetic room IoU. |
 | Vision | In progress | Noise reduction, irregular-room coverage, quality indicators and evaluation precision/recall. |
 | Vision | Browser verified | Independent surveyed calibration of two reviewed PDF boundaries, stacking by elevation and opening a prefilled composite registry draft. |
-| Vision | Tested | Composite stack submission, approval and passport geometry. |
+| Vision | Tested | Composite stack submission, approval, passport geometry, individual level replacement/removal and stale draft invalidation. |
 | Vision | Not started | OCR, interior void extraction, door handling, automatic multi-floor reconstruction, and practical DXF/IFC/CAD/BIM investigation. |
 | Verify | Browser verified | Public pages, QR, integrity checks, versioning, revocation, supersession, historical verification, privacy, snapshots, location reference, elevations and area/volume. |
 | Verify | In progress | Professional PDF presentation and passport 3D preview. |

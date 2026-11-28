@@ -6,7 +6,7 @@ from django import forms
 from django.views.decorators.cache import never_cache
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, OperationalError
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render, reverse
 from django.utils.formats import date_format
 from django.utils.timezone import template_localtime
@@ -118,7 +118,13 @@ def registry(request):
             return redirect('registration_detail', reference=previous.reference)
     initial = {'building': request.GET.get('building')}
     draft = request.session.get('floorplan_draft')
-    if draft and not previous and request.GET.get('floorplan') == draft['token']:
+    floorplan_token = request.GET.get('floorplan')
+    if floorplan_token and (not draft or floorplan_token != draft['token']):
+        message = 'This floor-plan draft expired. Open a new draft from the floor-plan importer.'
+        if request.POST.get('preview') == '1':
+            return JsonResponse({'error': message}, status=409)
+        return HttpResponse(message, status=409)
+    if draft and not previous and floorplan_token == draft['token']:
         initial.update(building=draft['building'], footprint=draft['footprint'])
         initial.update({key: draft[key] for key in ('lower', 'upper') if key in draft})
     if previous:

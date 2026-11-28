@@ -149,3 +149,45 @@ class FloorplanWorkflowTests(TestCase):
         self.assertNotIn('floorplan_stack', self.client.session)
         self.assertEqual(self.client.post(saved.url, {'action': 'approve'}).status_code, 302)
         self.assertEqual(RegistrationApplication.objects.get().passport['footprint'], initial['footprint'])
+
+    def test_replace_and_remove_levels_invalidate_older_registry_prefills(self):
+        self.client.force_login(self.staff)
+        original = [
+            {'lower': 0, 'upper': 3, 'footprint': [[77, 28], [77.0001, 28], [77.0001, 28.0001]]},
+            {'lower': 3, 'upper': 6, 'footprint': [[77, 28], [77.0002, 28], [77.0002, 28.0002]]},
+        ]
+        session = self.client.session
+        session['floorplan_stack'] = {'building': self.building.pk, 'building_name': self.building.name,
+                                      'version': 'first', 'components': original}
+        session.save()
+        old_draft = self.client.post(self.url, {'stage': 'open-stack'}).url
+        upload = self.client.post(self.url, {'image': sample_pdf(), 'page': 2})
+        self.assertContains(upload, 'Replace 0 to 3 m')
+        payload = {
+            'stage': 'place', 'destination': 'stack', 'replace_level': '0', 'stack_version': 'first',
+            'building': self.building.pk, 'upload_token': upload.context['upload_token'],
+            'boundary': json.dumps(upload.context['extraction']['candidates'][0]['points']),
+            'pixel_a': '[20,20]', 'pixel_b': '[320,20]',
+            'longitude_a': 77.0002, 'latitude_a': 28.0007,
+            'longitude_b': 77.0003, 'latitude_b': 28.0007, 'confirmed': 'on',
+            'lower': 0, 'upper': 3,
+        }
+        self.assertContains(self.client.post(self.url, {**payload, 'upper': 4}), 'non-overlapping')
+        self.assertEqual(self.client.session['floorplan_stack']['components'], original)
+        self.assertRedirects(self.client.post(self.url, payload), self.url)
+        stack = self.client.session['floorplan_stack']
+        self.assertNotEqual(stack['components'][0]['footprint'], original[0]['footprint'])
+        self.assertEqual(stack['components'][1], original[1])
+        self.assertEqual(self.client.get(old_draft).status_code, 409)
+        self.assertEqual(self.client.post(old_draft, {'preview': '1'}).status_code, 409)
+
+        new_draft = self.client.post(self.url, {'stage': 'open-stack'}).url
+        remove = {'stage': 'remove-level', 'level': '1'}
+        stale = self.client.post(self.url, {**remove, 'stack_version': 'first'})
+        self.assertContains(stale, 'stack changed')
+        self.assertRedirects(self.client.post(self.url, {**remove, 'stack_version': stack['version']}), self.url)
+        self.assertEqual(self.client.get(new_draft).status_code, 409)
+        draft = self.client.post(self.url, {'stage': 'open-stack'}).url
+        initial = self.client.get(draft).context['form'].initial
+        self.assertEqual((initial['lower'], initial['upper']), (0, 3))
+        self.assertEqual(initial['footprint']['components'], stack['components'][:1])
