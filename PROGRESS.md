@@ -152,10 +152,20 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
 - All 48 Django tests passed. GeoJSON polygons with holes and multipolygons
   continue to use the coordinate input for topology edits.
 
+## Numeric draft translation
+
+- The registry translates a selected simple ring in the same metric CRS used
+  for inspection. The full proposed volume must still satisfy boundary and
+  elevation constraints. An invalid shift leaves the draft intact.
+- Live Chrome QA shifted a draft 2 m east and 1 m south, verified exact undo
+  and redo, and rejected a 300 m shift outside the boundary. All 49 Django
+  tests passed, including projected offset and containment assertions.
+
 ### Continuation checkpoint
 
-Add numeric east and north translation for the selected simple-ring draft or
-composite component. Use the existing preview endpoint and local metric
-transform, validate the complete translated volume, and record the accepted
-edit in the draft undo history. Verify valid translation, out-of-building
-rejection, and browser undo/redo before moving to cross-host interest rules.
+Extend the existing registry preview edit operation to move both vertices of
+a selected edge by one east/north offset, including the closing edge. Reuse
+the projected translation logic, make one undo entry per accepted edit, and
+test an edge move that would invalidate the ring. Follow with cross-host
+spatial interest rules using the common projection and MSL frame already
+used by cross-parcel unit conflicts.

@@ -61,10 +61,13 @@ def preview_vertices(application, data):
     transform = metric_transform(parcel.centroid_lng, parcel.centroid_lat)
     if operation:
         try:
-            index = int(data['move_vertex'])
-            if not 0 <= index < len(ring) or operation not in {'move', 'insert', 'delete'}:
+            if operation not in {'move', 'insert', 'delete', 'translate'}:
                 raise ValueError
-            if operation == 'move':
+            if operation != 'translate':
+                index = int(data['move_vertex'])
+                if not 0 <= index < len(ring):
+                    raise ValueError
+            if operation in {'move', 'translate'}:
                 east, north = (float(data[key]) for key in ('east', 'north'))
                 if not all(isfinite(v) and abs(v) <= 2000 for v in (east, north)):
                     raise ValueError
@@ -80,6 +83,10 @@ def preview_vertices(application, data):
             start = ring[index]
             end = ring[(index + 1) % len(ring)]
             ring.insert(index + 1, [(a + b) / 2 for a, b in zip(start, end)])
+        elif operation == 'translate':
+            geographic_geometry(ring)
+            shifted = ((x + east, y + north) for x, y in (transform.transform(*point) for point in ring))
+            ring = [list(transform.transform(x, y, direction=TransformDirection.INVERSE)) for x, y in shifted]
         else:
             ring[index] = list(transform.transform(east, north, direction=TransformDirection.INVERSE))
         if section is None:
@@ -132,7 +139,7 @@ def registry(request):
                     'points': [transform.transform(*point) for point in ring],
                     'height': elevation - application.lower,
                 }
-                if 'move_vertex' in request.POST:
+                if 'move_vertex' in request.POST or request.POST.get('vertex_operation'):
                     evidence['edited_footprint'] = application.footprint
         except ValidationError as error:
             form.add_error(None, error)

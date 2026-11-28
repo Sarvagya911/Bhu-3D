@@ -300,6 +300,15 @@
     }
     form.addEventListener('input', () => { query?.abort(); output.textContent = ''; clearPreview(); });
     preview.addEventListener('click', () => checkVolume());
+    document.getElementById('translate-ring').addEventListener('click', () => {
+        const east = document.getElementById('translate-east').value;
+        const north = document.getElementById('translate-north').value;
+        if (!east || !north || (!Number(east) && !Number(north))) {
+            output.textContent = 'Enter a nonzero east or north offset.';
+            return;
+        }
+        checkVolume({operation: 'translate', east, north});
+    });
     componentSelect.addEventListener('change', () => {
         query?.abort();
         clearPreview();
@@ -313,7 +322,7 @@
         payload.set('preview', '1');
         payload.set('edit_component', componentIndex);
         if (move) {
-            payload.set('move_vertex', move.index);
+            if (move.index !== undefined) payload.set('move_vertex', move.index);
             payload.set('vertex_operation', move.operation);
             payload.set('east', move.east);
             payload.set('north', move.north);

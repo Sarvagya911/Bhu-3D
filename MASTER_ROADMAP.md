@@ -27,7 +27,7 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Studio | Browser verified | Direct 3D pointer dragging on simple draft rings, with exact coordinate undo and redo and refreshed validation. |
 | Studio | Implemented | Accessible 3D vertex handles and arrow-key nudging. |
 | Studio | Implemented | Fullscreen and camera shortcuts. |
-| Studio | Browser verified | Insert a midpoint using a 3D edge marker, delete a focused vertex, undo and redo with a refreshed WebGL preview. |
+| Studio | Browser verified | Insert a midpoint using a 3D edge marker, delete a focused vertex, translate a simple ring in the local metric frame, and undo and redo with a refreshed WebGL preview. |
 | Studio | Not started | Moving an entire edge, gizmos, edge snapping, numeric dimensions, geometry translation, building and property duplication, shared spaces, orientation cube and annotations. |
 | Registry | Tested | Stable internal unit identity, human-readable proposed identifiers, parent/building links, checksums, uniqueness, duplicate prevention, serialized registration, signed basement elevations, multi-floor records, classifications, registration and amendment, historical identifiers and verification. |
 | Registry | In progress | Ownership audit, lifecycle management and provenance. |
@@ -114,4 +114,4 @@ Each row applies to every named requirement. Tested and Browser verified require
 
 The definition of done covers the complete path from workspace and parcel location/drawing through floor-plan correction, building and composite modelling, rights, identification, conflict review, passport issuance, amendments/subdivision/merge, historical inspection, copilot, analytics, interoperable export and verified production deployment. Completion requires real persistent data, documented limitations and evidence for each workflow.
 
-Studio pointer dragging, undo and redo, subdivision and merger, scoped legal interests, and nearby cross-parcel conflict review have recorded browser evidence. The next studio task is to add validated numeric translation of a draft ring in the local metric frame and record it in the existing undo/redo history.
+Studio pointer dragging, undo and redo, subdivision and merger, scoped legal interests, and nearby cross-parcel conflict review have recorded browser evidence. The next studio task is to support moving an entire edge with a numeric east/north offset and validate both consecutive vertices as a single undoable edit.

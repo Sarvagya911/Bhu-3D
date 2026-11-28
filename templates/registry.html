@@ -45,6 +45,12 @@
                     <label>Lower (m) <input type="number" id="component-lower" step="any"></label>
                     <label>Upper (m) <input type="number" id="component-upper" step="any"></label>
                 </div>
+                <fieldset class="space-y-2 border border-slate-700 p-3">
+                    <legend>Translate the selected simple ring</legend>
+                    <label>East (m) <input type="number" id="translate-east" value="0" step="any" class="w-24"></label>
+                    <label>North (m) <input type="number" id="translate-north" value="0" step="any" class="w-24"></label>
+                    <button type="button" id="translate-ring" class="rounded border border-slate-600 px-3 py-1">Translate ring</button>
+                </fieldset>
                 <p id="component-message" role="status" class="text-sm text-slate-300"></p>
                 <button type="button" id="undo-vertex" class="rounded border border-slate-600 px-3 py-1">Undo drawing edit</button>
                 <button type="button" id="redo-vertex" class="rounded border border-slate-600 px-3 py-1">Redo drawing edit</button>

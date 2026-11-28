@@ -338,6 +338,32 @@ class RegistryWorkflowTests(RegistryFixture):
         self.assertFalse(RegistrationApplication.objects.exists())
 
 
+    def test_ring_translation_uses_metric_offsets_and_checks_containment(self):
+        from .geometry import metric_transform
+
+        self.client.force_login(self.surveyor)
+        ring = rectangle(77.0001, 28.0001, 0.0002, 0.0002)
+        payload = {
+            'building': self.building.pk, 'unit_number': 'Draft', 'floor_number': 1,
+            'unit_type': 'COMMERCIAL_OFFICE', 'footprint': json.dumps(ring), 'lower': 0, 'upper': 3,
+            'vertex_operation': 'translate', 'east': 2, 'north': -1,
+        }
+        url = reverse('registry')
+        result = self.client.post(url, payload)
+        self.assertEqual(result.status_code, 200)
+        parcel = self.building.parcel
+        transform = metric_transform(parcel.centroid_lng, parcel.centroid_lat)
+        for old, new in zip(ring, result.json()['edited_footprint']):
+            x, y = transform.transform(*old)
+            new_x, new_y = transform.transform(*new)
+            self.assertAlmostEqual(new_x - x, 2, places=6)
+            self.assertAlmostEqual(new_y - y, -1, places=6)
+        rejected = self.client.post(url, {**payload, 'east': 300})
+        self.assertEqual(rejected.status_code, 400)
+        self.assertIn('boundary', rejected.json()['error'])
+        self.assertFalse(RegistrationApplication.objects.exists())
+
+
 class RestructuringTests(RegistryFixture):
     def setUp(self):
         self.footprint = rectangle(77.0001, 28.0001, 0.0002, 0.0002)
