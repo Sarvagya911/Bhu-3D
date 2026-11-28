@@ -56,7 +56,7 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Vision | Browser verified | Independent surveyed calibration of two reviewed PDF boundaries, stacking by elevation and opening a prefilled composite registry draft. |
 | Vision | Tested | Composite stack submission, approval and passport geometry. |
 | Vision | Browser verified | Individual level replacement and removal, stack clearing and stale draft invalidation. |
-| Vision | Not started | OCR, interior void extraction, door handling, automatic multi-floor reconstruction, and practical DXF/IFC/CAD/BIM investigation. |
+| Vision | Not started | OCR, interior void extraction, door handling, automatic multi-floor reconstruction, and DXF and broader IFC/CAD/BIM support and fixture validation. |
 | Verify | Browser verified | Public pages, QR, integrity checks, versioning, revocation, supersession, historical verification, privacy, snapshots, location reference, elevations and area/volume. |
 | Verify | Browser verified | Snapshot-based 3D preview for intact active passports. |
 | Verify | Browser verified | Dedicated active-passport PDF download with verification QR, record facts and digest. |
@@ -74,7 +74,8 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Connect | Tested | GeoJSON import/export for supported records. |
 | Connect | Tested | KML export of parcel, building and active-unit footprints. |
 | Connect | Browser verified | KML Polygon and MultiGeometry footprint intake into the parcel editor. |
-| Connect | Not started | CSV, IFC/BIM, DXF, CityGML, survey and registry datasets, OGC interfaces. Investigate LiDAR, LAS/LAZ, drones, photogrammetry, 3D Tiles, reconstruction and imagery change detection. |
+| Connect | Browser verified | Optional IFC4 rectangular space conversion with explicit georeferencing and registry draft intake. |
+| Connect | Not started | CSV, general IFC/BIM, DXF, CityGML, survey and registry datasets, OGC interfaces. Investigate LiDAR, LAS/LAZ, drones, photogrammetry, 3D Tiles, reconstruction and imagery change detection. |
 | Digital Twin | Browser verified | Multiple parcels, examples of residential/commercial/mixed-use development, underground and composite property geometry, selected property inspector and status styling. |
 | Digital Twin | Not started | Urban-scale hierarchies, citywide status layers and history, spatial filtering, level of detail and large-scene optimization. |
 

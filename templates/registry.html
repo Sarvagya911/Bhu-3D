@@ -32,6 +32,13 @@
             {% csrf_token %}
             <h2 class="text-xl font-semibold">{% if previous %}Amend {{ previous.unit_number }}{% else %}Submit a unit for review{% endif %}</h2>
             {{ form.as_div }}
+            {% if not previous %}
+            <div>
+                <label for="ifc-draft" class="block font-semibold">Load an IFC draft</label>
+                <p id="ifc-draft-help" class="text-sm text-slate-300">Select the matching building, then choose the JSON produced by the IFC import command.</p>
+                <input id="ifc-draft" type="file" accept=".json,application/json" aria-describedby="ifc-draft-help">
+            </div>
+            {% endif %}
             <fieldset class="space-y-2">
                 <legend class="font-semibold">Draw the unit footprint</legend>
                 <p id="editor-help" class="text-sm text-slate-300">Select a building, then click to add ordered vertices and drag the handles to adjust them. You can also enter coordinates directly in the footprint field.</p>

@@ -1,0 +1,86 @@
+import json
+from importlib.util import find_spec
+from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import skipUnless
+
+from django.core.exceptions import ValidationError
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from pyproj import Transformer
+
+from .ifc import read_ifc_space
+from .models import BuildingStructure, RegistrationApplication
+from .test_registration import RegistryFixture
+
+
+def make_ifc(path, *, mapped=True, datum='MSL', tilt=False):
+    import ifcopenshell
+
+    model = ifcopenshell.file(schema='IFC4')
+    point = model.create_entity('IfcCartesianPoint', (0.0, 0.0, 0.0))
+    origin = model.create_entity('IfcAxis2Placement3D', point)
+    context = model.create_entity('IfcGeometricRepresentationContext', None, 'Model', 3, 1e-6, origin)
+    metre = model.create_entity('IfcSIUnit', UnitType='LENGTHUNIT', Name='METRE')
+    units = model.create_entity('IfcUnitAssignment', (metre,))
+    model.create_entity('IfcProject', GlobalId=ifcopenshell.guid.new(),
+                        RepresentationContexts=(context,), UnitsInContext=units)
+    if mapped:
+        crs = model.create_entity('IfcProjectedCRS', Name='EPSG:32643', VerticalDatum=datum, MapUnit=metre)
+        model.create_entity('IfcMapConversion', context, crs, 700000., 3100000., 210., 0., 1., 1.)
+    direction = model.create_entity('IfcDirection', (0.1 if tilt else 0., 0., 1.))
+    profile = model.create_entity('IfcRectangleProfileDef', 'AREA', None, None, 10., 6.)
+    solid = model.create_entity('IfcExtrudedAreaSolid', profile, origin, direction, 3.)
+    representation = model.create_entity('IfcShapeRepresentation', context, 'Body', 'SweptSolid', (solid,))
+    shape = model.create_entity('IfcProductDefinitionShape', None, None, (representation,))
+    model.create_entity('IfcSpace', GlobalId=ifcopenshell.guid.new(), Representation=shape)
+    model.write(str(path))
+
+
+@skipUnless(find_spec('ifcopenshell'), 'Optional IFC toolchain is unavailable.')
+class IfcIntakeTests(RegistryFixture):
+    def test_rotated_map_conversion_produces_expected_registry_draft(self):
+        to_wgs84 = Transformer.from_crs(32643, 4326, always_xy=True)
+        boundary = [to_wgs84.transform(x, y) for x, y in (
+            (699980, 3099980), (700020, 3099980), (700020, 3100020), (699980, 3100020),
+        )]
+        parcel = self.building.parcel
+        parcel.boundary_geojson = json.dumps(boundary)
+        parcel.centroid_lng, parcel.centroid_lat = to_wgs84.transform(700000, 3100000)
+        parcel.save()
+        BuildingStructure.objects.filter(pk=self.building.pk).update(
+            footprint_geojson=json.dumps(boundary), ground_elevation_msl=205,
+        )
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / 'space.ifc'
+            make_ifc(source)
+            output = StringIO()
+            call_command('import_ifc_space', str(source), building=self.building.pk,
+                         confirm_datum=True, stdout=output)
+            with self.assertRaisesMessage(CommandError, 'same vertical datum'):
+                call_command('import_ifc_space', str(source), building=self.building.pk, stdout=StringIO())
+        result = json.loads(output.getvalue())
+        self.assertEqual((result['lower'], result['upper']), (5, 8))
+        to_map = Transformer.from_crs(4326, 32643, always_xy=True)
+        corners = {tuple(round(value, 4) for value in to_map.transform(*point))
+                   for point in result['footprint']}
+        self.assertEqual(corners, {
+            (699997, 3099995), (700003, 3099995), (700003, 3100005), (699997, 3100005),
+        })
+        self.assertEqual(result['overlaps'], 0)
+        self.assertFalse(RegistrationApplication.objects.exists())
+
+    def test_rejects_missing_georeferencing_unknown_datum_and_slanted_extrusion(self):
+        cases = (
+            ({'mapped': False}, 'explicit map conversion'),
+            ({'datum': 'Unknown'}, 'mean sea level'),
+            ({'tilt': True}, 'vertical extrusion'),
+        )
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / 'space.ifc'
+            for options, message in cases:
+                with self.subTest(options=options):
+                    make_ifc(source, **options)
+                    with self.assertRaisesMessage(ValidationError, message):
+                        read_ifc_space(source)

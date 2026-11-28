@@ -329,6 +329,35 @@
         clearPreview();
     });
 
+    document.getElementById('ifc-draft')?.addEventListener('change', async event => {
+        const upload = event.target;
+        const file = upload.files[0];
+        if (!file) return;
+        try {
+            if (file.size > 100_000) throw new Error('Choose an IFC draft JSON file below 100 KB.');
+            const draft = JSON.parse(await file.text());
+            if (!draft || String(draft.building) !== select.value || !select.value) {
+                throw new Error('Select the building named in the IFC draft before loading it.');
+            }
+            if (!Array.isArray(draft.footprint) || draft.footprint.length !== 5 ||
+                !draft.footprint.every(point => Array.isArray(point) && point.length === 2 &&
+                    point.every(Number.isFinite) && Math.abs(point[0]) <= 180 && Math.abs(point[1]) <= 85) ||
+                !Number.isFinite(draft.lower) || !Number.isFinite(draft.upper) || draft.lower >= draft.upper) {
+                throw new Error('The IFC draft does not contain a valid rectangular footprint and elevation range.');
+            }
+            recordEdit();
+            lower.value = draft.lower;
+            upper.value = draft.upper;
+            input.value = JSON.stringify(draft.footprint);
+            input.dispatchEvent(new Event('input', {bubbles: true}));
+            output.textContent = 'IFC draft loaded. Review the footprint and elevations, then check conflicts.';
+        } catch (error) {
+            output.textContent = error.message;
+        } finally {
+            upload.value = '';
+        }
+    });
+
     async function checkVolume(move) {
         query?.abort();
         const controller = new AbortController();

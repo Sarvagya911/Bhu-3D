@@ -304,9 +304,22 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
   PDF. All 59 Django tests passed, including extraction of PDF text and
   denial of tampered records.
 
+## Georeferenced IFC4 space intake
+
+- Installed and verified the optional IfcOpenShell toolchain. A local command
+  converts a single IFC4 rectangular space with an explicit metre-based EPSG
+  map conversion and confirmed mean sea level datum. The command uses the
+  normal registry geometry checks and emits editable draft JSON.
+- A synthetic fixture verified a 90-degree map rotation, four surveyed-frame
+  corners, and a range of 5–8 m above the registry plinth. Tests reject absent
+  map conversion, unknown datum and tilted extrusion. All 61 tests passed.
+- Chrome loaded the generated JSON and rendered the 179.97 m³ draft in 3D.
+  No registration was submitted during browser QA. No external survey file
+  has been used for verification.
+
 ### Continuation checkpoint
 
-For IFC intake, validate a
-surveyed IFC fixture with explicit map conversion, vertical datum and a
-supported extruded solid before wiring intake into the registry. The Mac
-environment lacks IfcOpenShell and ezdxf.
+Rehearse live PostGIS when a database runtime becomes available. For wider
+BIM compatibility, add independent georeferenced fixtures for non-rectangular
+vertical profiles and multi-space files before extending the supported
+representation set.

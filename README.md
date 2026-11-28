@@ -250,3 +250,22 @@ to create a separate recovery copy. Run `manage.py check` and inspect known
 records with `DJANGO_DB_PATH` pointing at that copy. Apply any required
 migrations to the copy before rechecking it. To switch an application to a
 verified recovery copy, stop writers and explicitly change `DJANGO_DB_PATH`.
+
+
+## IFC space intake
+
+Install the optional toolchain with `python -m pip install -r requirements-ifc.txt`.
+Run `python manage.py import_ifc_space model.ifc --building 1 --confirm-datum > draft.json`
+with the selected registry building ID. Confirm that the model and building
+use the same mean sea level reference before using the flag. The command
+checks the parcel and building envelopes and reports observed overlaps
+without saving a registration. Select the same building in the registry,
+load the JSON under **Load an IFC draft**, and review the 3D preview before
+submission.
+
+The importer supports a single IFC4 IfcSpace with one vertical rectangular
+extrusion and one explicit IfcMapConversion. The map CRS must have an EPSG
+code and metre axes, and the vertical datum must explicitly identify mean
+sea level. Use locally trusted STEP files up to 2 MB. The browser loads the
+generated draft JSON. Curved profiles, arbitrary solids, multiple spaces
+and automatic datum conversion remain outside this workflow.
