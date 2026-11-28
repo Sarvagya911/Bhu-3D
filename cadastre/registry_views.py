@@ -7,7 +7,9 @@ from django.views.decorators.cache import never_cache
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, OperationalError
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, redirect, render, reverse
+from django.utils.formats import date_format
+from django.utils.timezone import template_localtime
 from django.views.decorators.http import require_http_methods
 
 from .geometry import geographic_geometry, metric_transform
@@ -158,9 +160,21 @@ def registry(request):
     applications = RegistrationApplication.objects.select_related('building').order_by('-submitted_at')
     if not request.user.has_perm('cadastre.change_registrationapplication'):
         applications = applications.filter(submitted_by=request.user)
+    applications = list(applications[:100])
+    application_data = [
+        {
+            'unit': application.unit_number,
+            'building': application.building.name,
+            'state': application.state,
+            'status': application.get_state_display(),
+            'date': date_format(template_localtime(application.submitted_at), 'j M Y'),
+            'url': reverse('registration_detail', args=[application.reference]),
+        }
+        for application in applications
+    ]
     footprints = {building.pk: building.footprint_coords for building in form.fields['building'].queryset}
     return render(request, 'registry.html', {
-        'form': form, 'applications': applications[:100], 'footprints': footprints, 'previous': previous,
+        'form': form, 'applications': applications, 'application_data': application_data, 'footprints': footprints, 'previous': previous,
     })
 
 

@@ -215,3 +215,13 @@ The extractor works best with high-contrast closed wall lines. It proposes exter
 ## Elevation components
 
 In the registry, draw or enter the first footprint and its elevations. Use **Add elevation component** to add a different footprint above or below it. Select each component to draw its outline or change its elevations. **Check conflicts** displays the calculated volume and an orbitable preview of the draft and any intersections before submission. The approved model is available in the 3D explorer, with horizontal and vertical section controls.
+
+
+### Registry frontend
+
+Django serves the built React application panel with the registry page.
+The panel searches and filters the latest 100 applications available to the
+signed-in officer. To rebuild after editing the source, run `npm --prefix
+frontend install` and `npm --prefix frontend run build` from the repository
+root. Commit the rebuilt static bundle alongside source changes. Starting
+Django with the checked-in bundle requires no Node.js runtime.

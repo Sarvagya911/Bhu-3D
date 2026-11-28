@@ -76,6 +76,7 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Track | Status | Requirements |
 | --- | --- | --- |
 | Design | In progress | Original branding, landing page, cohesive shell, workspace tooling, inspector, layer manager, theme, responsive layouts, typography, spacing, icons, transitions, loading, empty states, error recovery, tables, validation feedback and accessibility. |
+| Design | Browser verified | Responsive registry layout and local React application panel with search, status filters and empty states. |
 | Design | Not started | Command palette, complete keyboard coverage, resizable panels, collapsible navigation, floating toolbar, reusable design system and production assets. |
 | Architecture | Tested | Django/MapLibre/Three.js structure, SQLite, database migrations, environment configuration, integrity constraints and transactional approvals. |
 | Architecture | Blocked | Actual PostGIS integration, spatial indexes, migration performance and concurrency rehearsal require a live PostGIS instance. Compose pilot exists. |

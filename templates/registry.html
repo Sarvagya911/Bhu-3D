@@ -2,6 +2,7 @@
 {% load static %}
 {% block title %}Property Registry | Bhu3D{% endblock %}
 {% block extra_head %}
+<link rel="stylesheet" href="{% static 'cadastre/registry.css' %}">
 <style>
 .volume-vertex {
     position: absolute; z-index: 1; width: 20px; height: 20px; border-radius: 50%;
@@ -18,11 +19,15 @@
 </style>
 {% endblock %}
 {% block content %}
-<section class="mx-auto max-w-5xl space-y-6 px-4 py-8">
-    <h1 class="text-3xl font-bold">Property registry</h1>
-    <a href="{% url 'floorplan' %}" class="text-amber-300 underline">Import a floor plan</a>
-    <a href="{% url 'restructurings' %}" class="ml-4 text-amber-300 underline">Subdivide or merge properties</a>
-    <div class="grid gap-8 md:grid-cols-2">
+<section class="registry-workspace">
+    <div class="registry-header">
+        <h1 class="registry-title">Property registry</h1>
+        <nav class="registry-actions" aria-label="Registry tools">
+            <a href="{% url 'floorplan' %}">Import a floor plan</a>
+            <a href="{% url 'restructurings' %}">Subdivide or merge properties</a>
+        </nav>
+    </div>
+    <div class="registry-layout">
         <form method="post" class="space-y-4 rounded-lg border border-slate-700 p-5 [&_input]:bg-slate-900 [&_select]:bg-slate-900 [&_textarea]:bg-slate-900 [&_textarea]:w-full">
             {% csrf_token %}
             <h2 class="text-xl font-semibold">{% if previous %}Amend {{ previous.unit_number }}{% else %}Submit a unit for review{% endif %}</h2>
@@ -63,8 +68,8 @@
             <div id="draft-volume-preview" class="relative h-72 overflow-hidden rounded border border-slate-700" aria-label="Interactive 3D draft and conflicts" hidden></div>
             <button class="rounded bg-amber-400 px-4 py-2 font-semibold text-slate-950">Submit application</button>
         </form>
-        <section>
-            <h2 class="mb-4 text-xl font-semibold">Applications</h2>
+        <section id="registry-applications" class="registry-panel" aria-labelledby="registry-applications-title">
+            <h2 id="registry-applications-title" class="mb-4 text-xl font-semibold">Applications</h2>
             <ul class="divide-y divide-slate-700">
             {% for application in applications %}
                 <li class="py-3">
@@ -81,6 +86,8 @@
 {% endblock %}
 
 {% block extra_scripts %}
+{{ application_data|json_script:"registry-application-data" }}
+<script defer src="{% static 'cadastre/registry-panel.js' %}"></script>
 {{ footprints|json_script:"building-footprints" }}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>

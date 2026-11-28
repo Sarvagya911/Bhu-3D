@@ -161,6 +161,16 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
   and redo, and rejected a 300 m shift outside the boundary. All 49 Django
   tests passed, including projected offset and containment assertions.
 
+## React registry panel
+
+- The registry has a responsive layout and a locally built React list for
+  the latest 100 authorized records, with unit/building search, status filters,
+  and clearer empty states. Existing Django form and Three.js draft controls
+  remain in the registry.
+- Chrome QA verified search, combined filters, the no-match state, and links
+  to application details with two synthetic records. The full 49-test Django
+  suite passed.
+
 ### Continuation checkpoint
 
 Extend the existing registry preview edit operation to move both vertices of
