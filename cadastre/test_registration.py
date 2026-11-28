@@ -79,7 +79,10 @@ class RegistryWorkflowTests(RegistryFixture):
         self.assertContains(self.client.get(valid), 'Registration history')
         self.client.logout()
         passport = reverse('property_passport', args=[application.reference])
-        self.assertContains(self.client.get(passport), 'Record integrity verified')
+        public = self.client.get(passport)
+        self.assertContains(public, 'Record integrity verified')
+        self.assertContains(public, 'Registered 3D volume')
+        self.assertEqual(public.context['preview']['sections'][0]['bottom'], application.passport['lower'])
         self.assertNotContains(self.client.get(passport), 'surveyor')
 
         conflict = self.submit('B', rectangle(77.0002, 28.0002, 0.0002, 0.0002))
@@ -105,6 +108,28 @@ class RegistryWorkflowTests(RegistryFixture):
         rejected.refresh_from_db()
         self.assertEqual(rejected.review_snapshot['evidence'], recorded)
         self.assertEqual(self.client.get(reverse('property_passport', args=[rejected.reference])).status_code, 404)
+
+    def test_kml_export_preserves_multipart_and_holes(self):
+        from xml.etree import ElementTree as ET
+
+        def closed(x, y, width, height):
+            ring = rectangle(x, y, width, height)
+            return [*ring, ring[0]]
+
+        parcel = self.building.parcel
+        parcel.boundary_geojson = json.dumps({'type': 'MultiPolygon', 'coordinates': [
+            [closed(77, 28, .0005, .0005), closed(77.0001, 28.0001, .0001, .0001)],
+            [closed(77.0006, 28, .0003, .0003)],
+        ]})
+        parcel.save(update_fields=['boundary_geojson'])
+        response = self.client.get(reverse('export_parcel_kml', args=[parcel.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers['Content-Type'], 'application/vnd.google-earth.kml+xml')
+        root = ET.fromstring(response.content)
+        ns = {'k': 'http://www.opengis.net/kml/2.2'}
+        parcel_feature = root.find(f'.//k:Placemark[@id="parcel-{parcel.pk}"]', ns)
+        self.assertEqual(len(parcel_feature.findall('.//k:MultiGeometry/k:Polygon', ns)), 2)
+        self.assertIsNotNone(parcel_feature.find('.//k:innerBoundaryIs/k:LinearRing', ns))
 
     def test_rejection_retains_geometry_validation_failure(self):
         path = self.submit('Invalid at review', rectangle(77.0001, 28.0001, .0002, .0002))
@@ -162,6 +187,7 @@ class RegistryWorkflowTests(RegistryFixture):
         application.save(update_fields=['passport'])
         response = self.client.get(reverse('property_passport', args=[application.reference]))
         self.assertContains(response, 'failed its integrity check')
+        self.assertNotContains(response, 'passport-geometry')
 
     def test_builder_saves_surveyed_boundary_and_starts_empty_registry(self):
         self.client.force_login(self.surveyor)
@@ -195,6 +221,7 @@ class RegistryWorkflowTests(RegistryFixture):
         self.client.logout()
         public = self.client.get(reverse('property_passport', args=[application.reference]))
         self.assertContains(public, 'This passport was revoked')
+        self.assertNotContains(public, 'passport-geometry')
         self.assertNotContains(public, 'Record integrity verified')
         self.assertNotContains(public, 'Correction')
         self.assertIn('no-store', public['Cache-Control'])
@@ -347,6 +374,11 @@ class RegistryWorkflowTests(RegistryFixture):
         self.assertGreater(application.unit.volume_cubic_meters, 0)
         self.assertLess(application.unit.volume_cubic_meters, application.unit.built_up_area_sqm * 5)
         self.assertEqual(application.passport['footprint'], json.loads(json.dumps(shape)))
+        public = self.client.get(reverse('property_passport', args=[application.reference]))
+        sections = public.context['preview']['sections']
+        self.assertEqual(len(sections), 2)
+        self.assertEqual(sections[0]['bottom'], application.passport['lower'])
+        self.assertEqual(sections[-1]['top'], application.passport['upper'])
         result = self.client.get(reverse('api_parcel_3d_data', args=[self.building.parcel_id]))
         unit = result.json()['buildings'][0]['units'][0]
         self.assertEqual([(part['bottom'], part['top']) for part in unit['sections_xy']], [(-6, -3), (-3, -1)])

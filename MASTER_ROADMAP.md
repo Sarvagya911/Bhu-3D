@@ -19,7 +19,7 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Earth | Tested | GeoJSON import/export and appropriate supported CRS transformations. |
 | Earth | In progress | Spatial filters, property identifier and address coverage, legends. |
 | Earth | Blocked | Satellite imagery in production requires a licensed provider. Terrain requires a suitable elevation provider. |
-| Earth | Not started | Camera bookmarks, heatmaps, KML import/export and city-scale visualization. |
+| Earth | Not started | Camera bookmarks, heatmaps, KML import and city-scale visualization. |
 | Studio | Browser verified | Ring vertex editing, building-vertex and approximate grid snapping, numeric coordinates and elevations, undo and redo, approved amendments, composite preview, stepped and multi-floor properties, underground properties, perspective presets, clipping, explosion, wireframe, transparency and contextual inspector. |
 | Studio | Tested | Concave polygons, holes, multipolygons, composite geometries, persistent records, authorization and validation. |
 | Studio | In progress | Editable floors and layouts, elevation adjustment, continuous validation. |
@@ -58,7 +58,8 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Vision | Browser verified | Individual level replacement and removal, stack clearing and stale draft invalidation. |
 | Vision | Not started | OCR, interior void extraction, door handling, automatic multi-floor reconstruction, and practical DXF/IFC/CAD/BIM investigation. |
 | Verify | Browser verified | Public pages, QR, integrity checks, versioning, revocation, supersession, historical verification, privacy, snapshots, location reference, elevations and area/volume. |
-| Verify | In progress | Professional PDF presentation and passport 3D preview. |
+| Verify | Browser verified | Snapshot-based 3D preview for intact active passports. |
+| Verify | In progress | Dedicated downloadable PDF and print verification. |
 | Verify | Browser verified | Source and replacement passport lineage. |
 | Timeline | Browser verified | Historical parcel/building editing and amendment/supersession workflows. |
 | Timeline | Tested | Historical volumes in passport snapshots, registration events and ownership change history. |
@@ -70,7 +71,8 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Administration | In progress | Government officer, surveyor, registrar, owner and public roles, user management, conflict resolution and activity history. |
 | Administration | Not started | Document review, notifications, configurable approvals and spatial rules. |
 | Connect | Tested | GeoJSON import/export for supported records. |
-| Connect | Not started | KML, CSV, IFC/BIM, DXF, CityGML, survey and registry datasets, OGC interfaces. Investigate LiDAR, LAS/LAZ, drones, photogrammetry, 3D Tiles, reconstruction and imagery change detection. |
+| Connect | Tested | KML export of parcel, building and active-unit footprints. |
+| Connect | Not started | KML import, CSV, IFC/BIM, DXF, CityGML, survey and registry datasets, OGC interfaces. Investigate LiDAR, LAS/LAZ, drones, photogrammetry, 3D Tiles, reconstruction and imagery change detection. |
 | Digital Twin | Browser verified | Multiple parcels, examples of residential/commercial/mixed-use development, underground and composite property geometry, selected property inspector and status styling. |
 | Digital Twin | Not started | Urban-scale hierarchies, citywide status layers and history, spatial filtering, level of detail and large-scene optimization. |
 

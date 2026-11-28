@@ -25,6 +25,7 @@ urlpatterns = [
     path('officer-login/', views.officer_login_view, name='officer_login'),
     path('officer-logout/', views.officer_logout_view, name='officer_logout'),
     
+    path('parcels/<int:parcel_id>/kml/', geojson.export_parcel_kml, name='export_parcel_kml'),
     path('parcels/<int:parcel_id>/geojson/', geojson.export_parcel, name='export_parcel_geojson'),
     path('api/batch-schedule/', views.api_batch_schedule, name='api_batch_schedule'),
 

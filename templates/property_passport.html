@@ -1,11 +1,17 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Property passport | Bhu3D{% endblock %}
 {% block extra_head %}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 @media print {
-    header, footer, #print-passport { display: none !important; }
+    @page { margin: 16mm; }
+    header, footer, #print-passport, #passport-3d { display: none !important; }
+    html { color-scheme: light; }
     body, article { background: white !important; color: black !important; }
+    article { border: none !important; padding: 0 !important; margin: 0 !important; }
+    article dl, #passport-qr { break-inside: avoid; }
+    article a { color: black !important; }
 }
 </style>
 {% endblock %}
@@ -37,6 +43,13 @@
             <dt>Elevation</dt><dd>{{ snapshot.lower }} to {{ snapshot.upper }} m MSL</dd>
             <dt>Approved</dt><dd>{{ snapshot.approved_at }}</dd>
         </dl>
+        {% if preview %}
+        <section id="passport-3d" aria-labelledby="passport-3d-title">
+            <h2 id="passport-3d-title" class="mb-2 font-semibold">Registered 3D volume</h2>
+            <div id="passport-volume" class="h-72 overflow-hidden rounded-lg border border-slate-700"></div>
+        </section>
+        {{ preview|json_script:"passport-geometry" }}
+        {% endif %}
         <details><summary>Registered boundary · {{ snapshot.horizontal_crs }}</summary><p class="break-all">{{ snapshot.footprint }}</p></details>
         <p class="break-all">SHA-256 {{ digest }}</p>
         <div class="inline-block bg-white p-2" id="passport-qr" aria-label="Passport verification QR code"></div>
@@ -56,6 +69,15 @@
 {% endblock %}
 {% block extra_scripts %}
 {% if intact and not revoked_at and not successor and not lineage_successors %}
+{% if preview %}
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="{% static 'cadastre/volume-preview.js' %}"></script>
+<script>
+renderVolumePreview(document.getElementById('passport-volume'),
+    JSON.parse(document.getElementById('passport-geometry').textContent));
+</script>
+{% endif %}
 <script>
 if (typeof QRCode === 'function') {
     const url = JSON.parse(document.getElementById('passport-url').textContent);

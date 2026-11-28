@@ -273,6 +273,22 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
   Each correction rebuilt the expected registry prefill and returned HTTP
   409 for the earlier draft URL. Clearing left no reviewed levels.
 
+## Passport volume preview and KML export
+
+- The active, integrity-verified public passport now renders the stored
+  geometry as an interactive 3D view, including composite elevation
+  sections. The print stylesheet keeps the QR and registration facts
+  together and omits the interactive canvas. Chrome rendered the WebGL
+  view and QR. Automated tests cover composite sections and exclusion
+  of revoked and tampered records.
+- Parcel KML exports include public horizontal footprints and elevation
+  metadata. Multipolygons and interior rings are retained and retired
+  units are excluded through the common export logic. Verified the
+  download and parsed three synthetic placemarks over HTTP. All 58 Django
+  tests passed.
+- Live PostGIS remains unavailable locally. IFC import still requires the
+  verified georeferencing fixture described below.
+
 ### Continuation checkpoint
 
 For IFC intake, validate a

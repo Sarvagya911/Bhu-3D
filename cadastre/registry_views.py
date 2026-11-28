@@ -1,6 +1,7 @@
 from math import isfinite
 
 from pyproj.enums import TransformDirection
+from shapely.geometry import shape
 
 from django import forms
 from django.views.decorators.cache import never_cache
@@ -12,8 +13,8 @@ from django.utils.formats import date_format
 from django.utils.timezone import template_localtime
 from django.views.decorators.http import require_http_methods
 
-from .geometry import geographic_geometry, metric_transform
-from .volumes import is_composite
+from .geometry import geographic_geometry, metric_transform, project_geometry
+from .volumes import build_volume, horizontal_footprint, is_composite
 from .models import RegistrationApplication
 from .registration import digest, inspect, review, revoke_passport
 from .restructuring import lineage_successors
@@ -244,18 +245,43 @@ def successor(application):
     return application.amendments.filter(state=RegistrationApplication.State.APPROVED).first()
 
 
+def passport_volume(snapshot):
+    """Build the public preview only from the integrity-checked snapshot."""
+    try:
+        footprint = snapshot['footprint']
+        bottom, top = snapshot['lower'], snapshot['upper']
+        if is_composite(footprint):
+            lower = min(part['lower'] for part in footprint['components'])
+            upper = max(part['upper'] for part in footprint['components'])
+        else:
+            lower, upper = bottom, top
+        center = shape(horizontal_footprint(footprint, lower, upper)).representative_point()
+        bands = build_volume(footprint, lower, upper,
+                             lambda value: project_geometry(value, center.x, center.y, extent=4000),
+                             bottom - lower)
+    except (KeyError, TypeError, ValueError, ValidationError):
+        return None
+    return {'bottom': bottom, 'sections': [band.as_dict() for band in bands], 'conflicts': []}
+
+
 @never_cache
 @require_http_methods(['GET'])
 def passport(request, reference):
     application = get_object_or_404(
         RegistrationApplication, reference=reference, state=RegistrationApplication.State.APPROVED,
     )
+    intact = digest(application.passport) == application.passport_digest
+    replacement = successor(application)
+    replacements = lineage_successors(application)
+    preview = None
+    if intact and not (application.passport_revoked_at or replacement or replacements):
+        preview = passport_volume(application.passport)
     return render(request, 'property_passport.html', {
         'revoked_at': application.passport_revoked_at,
-        'successor': successor(application),
-        'lineage_successors': lineage_successors(application),
+        'successor': replacement,
+        'lineage_successors': replacements,
         'source_passports': application.restructuring.source_versions.all() if application.restructuring_id else (),
         'snapshot': application.passport, 'digest': application.passport_digest,
-        'intact': digest(application.passport) == application.passport_digest,
+        'intact': intact, 'preview': preview,
         'verification_url': request.build_absolute_uri(request.path),
     })
