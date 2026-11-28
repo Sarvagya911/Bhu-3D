@@ -314,6 +314,7 @@
         payload.set('edit_component', componentIndex);
         if (move) {
             payload.set('move_vertex', move.index);
+            payload.set('vertex_operation', move.operation);
             payload.set('east', move.east);
             payload.set('north', move.north);
         }
@@ -328,15 +329,17 @@
                 drawInput();
             }
             const focusedVertex = viewport.contains(document.activeElement)
-                ? [...viewport.querySelectorAll('.volume-vertex')].indexOf(document.activeElement) : -1;
+                ? [...viewport.querySelectorAll('.volume-vertex:not(.volume-edge)')].indexOf(document.activeElement) : -1;
             clearPreview();
             viewport.hidden = false;
-            disposePreview = renderVolumePreview(viewport, result, (index, east, north) => checkVolume({index, east, north}));
-            viewport.querySelectorAll('.volume-vertex')[focusedVertex]?.focus({preventScroll: true});
+            disposePreview = renderVolumePreview(viewport, result, (index, east, north, operation = 'move') => checkVolume({index, east, north, operation}));
+            const vertices = viewport.querySelectorAll('.volume-vertex:not(.volume-edge)');
+            const focusIndex = move?.operation === 'insert' ? move.index + 1 : focusedVertex;
+            vertices[Math.min(focusIndex, vertices.length - 1)]?.focus({preventScroll: true});
             const collisions = result.conflicts.map(item => `${item.unit}: ${item.volume.toFixed(2)} m³ overlap`);
             output.textContent = `Proposed volume ${result.volume.toFixed(2)} m³. ` + (collisions.length ? collisions.join(' · ') : 'No overlap among measured units.') +
                 (result.missing ? ` ${result.missing} legacy units could not be checked.` : '') +
-                (result.vertex_editor ? ' Drag a yellow handle to edit the draft in 3D.' : '');
+                (result.vertex_editor ? ' Drag a yellow vertex, select an edge marker to insert a vertex, or focus a vertex and press Delete.' : '');
         } catch (error) {
             if (error.name !== 'AbortError') output.textContent = error.message;
         }

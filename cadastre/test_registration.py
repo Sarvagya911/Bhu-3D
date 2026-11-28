@@ -315,6 +315,29 @@ class RegistryWorkflowTests(RegistryFixture):
         self.assertFalse(RegistrationApplication.objects.exists())
 
 
+    def test_3d_ring_insertion_and_deletion_validate_entire_ring(self):
+        self.client.force_login(self.surveyor)
+        ring = rectangle(77.0001, 28.0001, 0.0002, 0.0002)
+        payload = {
+            'preview': '1', 'building': self.building.pk, 'unit_number': 'Draft', 'floor_number': 1,
+            'unit_type': 'COMMERCIAL_OFFICE', 'footprint': json.dumps(ring), 'lower': 0, 'upper': 3,
+        }
+        url = reverse('registry')
+        inserted = self.client.post(url, {**payload, 'move_vertex': '0', 'vertex_operation': 'insert'})
+        self.assertEqual(inserted.status_code, 200)
+        expanded = inserted.json()['edited_footprint']
+        self.assertEqual(len(expanded), 5)
+        deleted = self.client.post(url, {
+            **payload, 'footprint': json.dumps(expanded), 'move_vertex': '1', 'vertex_operation': 'delete',
+        })
+        self.assertEqual(deleted.json()['edited_footprint'], [list(point) for point in ring])
+        rejected = self.client.post(url, {
+            **payload, 'footprint': json.dumps(ring[:3]), 'move_vertex': '0', 'vertex_operation': 'delete',
+        })
+        self.assertEqual(rejected.status_code, 400)
+        self.assertFalse(RegistrationApplication.objects.exists())
+
+
 class RestructuringTests(RegistryFixture):
     def setUp(self):
         self.footprint = rectangle(77.0001, 28.0001, 0.0002, 0.0002)

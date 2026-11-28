@@ -61,12 +61,21 @@ function renderVolumePreview(container, evidence, onMove) {
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.className = 'volume-vertex';
-                button.setAttribute('aria-label', `Move vertex ${index + 1} (arrow keys)`);
+                button.setAttribute('aria-label', `Edit vertex ${index + 1} (arrow keys or Delete)`);
                 container.append(button);
                 return {button, position: new THREE.Vector3(east, height, -north)};
             });
+            const edges = handles.map(({position}, index) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'volume-vertex volume-edge';
+                button.setAttribute('aria-label', `Insert vertex on edge ${index + 1}`);
+                button.addEventListener('click', () => onMove(index, null, null, 'insert'));
+                container.append(button);
+                return {button, position: position.clone().lerp(handles[(index + 1) % handles.length].position, 0.5)};
+            });
             placeHandles = () => {
-                for (const {button, position} of handles) {
+                for (const {button, position} of [...handles, ...edges]) {
                     const point = position.clone().project(camera);
                     button.hidden = point.z < -1 || point.z > 1 || Math.abs(point.x) > 1 || Math.abs(point.y) > 1;
                     button.style.left = `${50 + point.x * 50}%`;
@@ -85,6 +94,11 @@ function renderVolumePreview(container, evidence, onMove) {
                 button.addEventListener('keydown', event => {
                     const direction = {ArrowLeft: [-1, 0], ArrowRight: [1, 0],
                         ArrowUp: [0, 1], ArrowDown: [0, -1]}[event.key];
+                    if (event.key === 'Delete') {
+                        event.preventDefault();
+                        onMove(index, null, null, 'delete');
+                        return;
+                    }
                     if (!direction) return;
                     event.preventDefault();
                     const step = event.shiftKey ? 1 : 0.1;

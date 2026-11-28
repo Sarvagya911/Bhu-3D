@@ -140,11 +140,22 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
   No live PostGIS server, Docker or PostgreSQL command-line tools were available
   in this checkout's environment.
 
+## 3D edge insertion and vertex deletion
+
+- Simple rings and simple-ring composite sections now expose midpoint edge
+  markers and support Delete on a focused vertex. Server-side checks reject
+  invalid rings. Accepted operations update only the draft and share its undo
+  and redo history.
+- Live Chrome QA displayed the WebGL canvas, inserted one vertex, deleted it,
+  and verified exact serialized geometry after undo and redo. Automated tests
+  reject deletion from a triangle and confirm preview edits do not save records.
+- All 48 Django tests passed. GeoJSON polygons with holes and multipolygons
+  continue to use the coordinate input for topology edits.
+
 ### Continuation checkpoint
 
-Extend the simple-ring 3D draft editor in
-`cadastre/static/cadastre/volume-preview.js` and
-`cadastre/static/cadastre/registry-editor.js` with edge insertion and vertex
-deletion. Extend the registry geometry action to validate the entire modified
-ring before applying it, record accepted edits in the existing undo stack, and
-exercise insert, delete, undo and redo against an isolated browser fixture.
+Add numeric east and north translation for the selected simple-ring draft or
+composite component. Use the existing preview endpoint and local metric
+transform, validate the complete translated volume, and record the accepted
+edit in the draft undo history. Verify valid translation, out-of-building
+rejection, and browser undo/redo before moving to cross-host interest rules.

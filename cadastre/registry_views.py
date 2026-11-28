@@ -10,7 +10,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
-from .geometry import metric_transform
+from .geometry import geographic_geometry, metric_transform
 from .volumes import is_composite
 from .models import RegistrationApplication
 from .registration import digest, inspect, review, revoke_passport
@@ -34,7 +34,7 @@ def preview_vertices(application, data):
     """Edit an uncommitted ring in the same metric CRS used by registry inspection."""
     footprint = application.footprint
     elevation = application.lower
-    moving = 'move_vertex' in data
+    operation = data.get('vertex_operation', 'move' if 'move_vertex' in data else '')
     if is_composite(footprint):
         try:
             component = int(data.get('edit_component', 0))
@@ -45,30 +45,43 @@ def preview_vertices(application, data):
             ring = section['footprint']
             elevation = section['lower']
         except (KeyError, TypeError, ValueError):
-            if moving:
+            if operation:
                 raise ValidationError('Select a valid elevation component.')
             return None
     else:
         section = None
         ring = footprint
     if not isinstance(ring, list):
-        if moving:
+        if operation:
             raise ValidationError('3D vertex editing requires a simple coordinate ring.')
         return None
     if ring and ring[0] == ring[-1]:
         ring = ring[:-1]
     parcel = application.building.parcel
     transform = metric_transform(parcel.centroid_lng, parcel.centroid_lat)
-    if moving:
+    if operation:
         try:
             index = int(data['move_vertex'])
-            east, north = (float(data[key]) for key in ('east', 'north'))
-            if not 0 <= index < len(ring) or not all(isfinite(v) and abs(v) <= 2000 for v in (east, north)):
+            if not 0 <= index < len(ring) or operation not in {'move', 'insert', 'delete'}:
                 raise ValueError
+            if operation == 'move':
+                east, north = (float(data[key]) for key in ('east', 'north'))
+                if not all(isfinite(v) and abs(v) <= 2000 for v in (east, north)):
+                    raise ValueError
         except (KeyError, ValueError, OverflowError) as error:
-            raise ValidationError('The vertex move is outside the editable geometry.') from error
+            raise ValidationError('The vertex edit is outside the editable geometry.') from error
         ring = list(ring)
-        ring[index] = list(transform.transform(east, north, direction=TransformDirection.INVERSE))
+        if operation == 'delete':
+            if len(ring) <= 3:
+                raise ValidationError('A ring must retain at least three vertices.')
+            del ring[index]
+        elif operation == 'insert':
+            geographic_geometry(ring)
+            start = ring[index]
+            end = ring[(index + 1) % len(ring)]
+            ring.insert(index + 1, [(a + b) / 2 for a, b in zip(start, end)])
+        else:
+            ring[index] = list(transform.transform(east, north, direction=TransformDirection.INVERSE))
         if section is None:
             application.footprint = ring
         else:
@@ -104,7 +117,7 @@ def registry(request):
     if previous:
         form.fields['building'].disabled = True
     preview = request.method == 'POST' and (
-        request.POST.get('preview') == '1' or 'move_vertex' in request.POST
+        request.POST.get('preview') == '1' or 'move_vertex' in request.POST or 'vertex_operation' in request.POST
     )
     if request.method == 'POST' and form.is_valid():
         application = form.save(commit=False)
