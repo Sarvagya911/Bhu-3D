@@ -1,4 +1,6 @@
+import csv
 import json
+from io import StringIO
 
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -7,7 +9,9 @@ from django.db.models import F
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
-from django.views.decorators.http import require_http_methods, require_safe
+from django.views.decorators.http import require_http_methods, require_POST, require_safe
+from shapely import from_wkt, to_geojson
+from shapely.errors import GEOSException
 
 from .geometry import AREA_TOLERANCE, geographic_geometry, geojson_geometry, project_geometry
 from .models import BuildingRevision, BuildingStructure, CadastralZone, LandParcel, ParcelRevision
@@ -179,6 +183,39 @@ def save_geometry(payload, user, parcel_id):
     ParcelRevision.objects.create(parcel=parcel, version=version + 1, author=user,
                                   snapshot={**snapshot(parcel), 'perimeter': perimeter})
     return parcel
+
+
+@require_POST
+def import_parcel_csv(request):
+    if not can_edit(request.user):
+        raise PermissionDenied
+    data = request.read(100_001)
+    if len(data) > 100_000:
+        return JsonResponse({'error': 'Choose a CSV file of at most 100 KB.'}, status=413)
+    identifier = request.GET.get('identifier', '').strip()
+    try:
+        reader = csv.DictReader(StringIO(data.decode('utf-8-sig'), newline=''), strict=True)
+        headers = reader.fieldnames or []
+        expected = {'kind', 'identifier', 'horizontal_crs', 'footprint_wkt'}
+        if not expected.issubset(headers) or len(set(headers)) != len(headers):
+            raise ValidationError('CSV requires kind, identifier, horizontal_crs and footprint_wkt columns.')
+        rows = [row for row in reader if row['kind'] == 'parcel'
+                and (not identifier or row['identifier'] == identifier)]
+        if len(rows) != 1:
+            raise ValidationError('Choose one parcel row by its identifier or import a single-parcel CSV.')
+        row = rows[0]
+        if row['horizontal_crs'] != 'EPSG:4326':
+            raise ValidationError('The selected parcel must declare EPSG:4326 longitude and latitude.')
+        footprint = from_wkt(row['footprint_wkt'])
+        if (footprint is None or footprint.geom_type not in {'Polygon', 'MultiPolygon'}
+                or footprint.has_z or footprint.has_m):
+            raise ValidationError('The parcel WKT must contain a 2D Polygon or MultiPolygon.')
+        geometry = geojson_geometry(json.loads(to_geojson(footprint)))
+    except ValidationError as error:
+        return JsonResponse({'error': error.messages[0]}, status=400)
+    except (UnicodeError, csv.Error, GEOSException, TypeError, ValueError):
+        return JsonResponse({'error': 'The CSV or its footprint WKT could not be read.'}, status=400)
+    return JsonResponse({'geometry': geometry})
 
 
 @require_http_methods(['GET', 'POST'])

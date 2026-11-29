@@ -75,8 +75,8 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Connect | Tested | KML export of parcel, building and active-unit footprints. |
 | Connect | Browser verified | KML Polygon and MultiGeometry footprint intake into the parcel editor. |
 | Connect | Browser verified | Optional IFC4 rectangular and straight-sided profile intake, including interior holes, with explicit georeferencing, space selection by GlobalId and batch draft preparation with overlap reporting. |
-| Connect | Browser verified | Parcel CSV export with EPSG:4326 WKT footprints. |
-| Connect | Not started | CSV import, general IFC/BIM, DXF, CityGML, survey and registry datasets, OGC interfaces. Investigate LiDAR, LAS/LAZ, drones, photogrammetry, 3D Tiles, reconstruction and imagery change detection. |
+| Connect | Browser verified | Parcel CSV export and footprint intake with explicit EPSG:4326 WKT and parcel selection. |
+| Connect | Not started | General IFC/BIM, DXF, CityGML, survey and registry datasets, OGC interfaces. Investigate LiDAR, LAS/LAZ, drones, photogrammetry, 3D Tiles, reconstruction and imagery change detection. |
 | Digital Twin | Browser verified | Multiple parcels, examples of residential/commercial/mixed-use development, underground and composite property geometry, selected property inspector and status styling. |
 | Digital Twin | Not started | Urban-scale hierarchies, citywide status layers and history, spatial filtering, level of detail and large-scene optimization. |
 

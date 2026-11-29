@@ -24,6 +24,35 @@ class WorkspaceTests(TestCase):
             'ring': boundary or rectangle(77, 28),
         })
 
+    def test_csv_intake_round_trip_and_multiple_parcel_selection(self):
+        import csv
+        from io import StringIO
+
+        url = reverse('workspace_import_csv')
+        self.assertEqual(self.client.post(url, b'', content_type='text/csv').status_code, 403)
+        self.client.force_login(self.editor)
+        self.assertEqual(self.create_parcel().status_code, 201)
+        parcel = LandParcel.objects.get()
+        exported = self.client.get(reverse('export_parcel_csv', args=[parcel.pk]))
+        response = self.client.post(url, exported.content, content_type='text/csv')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['geometry']['type'], 'Polygon')
+
+        buffer = StringIO()
+        writer = csv.writer(buffer)
+        writer.writerow(('kind', 'identifier', 'horizontal_crs', 'footprint_wkt'))
+        wkt = 'POLYGON ((77 28, 77.002 28, 77.002 28.002, 77 28.002, 77 28), (77.0005 28.0005, 77.001 28.0005, 77.001 28.001, 77.0005 28.0005))'
+        writer.writerow(('parcel', 'FIRST', 'EPSG:4326', wkt))
+        writer.writerow(('parcel', 'SECOND', 'EPSG:32643', wkt))
+        payload = buffer.getvalue()
+        self.assertEqual(self.client.post(url, payload, content_type='text/csv').status_code, 400)
+        selected = self.client.post(url + '?identifier=FIRST', payload, content_type='text/csv')
+        self.assertEqual(len(selected.json()['geometry']['coordinates']), 2)
+        self.assertContains(self.client.post(url + '?identifier=SECOND', payload, content_type='text/csv'),
+                            'must declare EPSG:4326', status_code=400)
+        self.assertEqual(self.client.post(url, 'x' * 100001, content_type='text/csv').status_code, 413)
+        self.assertEqual(LandParcel.objects.count(), 1)
+
     def test_parcel_revisions_overlap_and_invalid_geometry(self):
         payload = {'zone': self.zone.pk, 'name': 'Workspace parcel', 'survey': 'S-1', 'ring': rectangle(77, 28)}
         url = reverse('workspace_new_parcel')

@@ -82,7 +82,8 @@
             </label>
             <div id="vertices"></div>
             <button type="button" id="apply-vertices">Apply coordinates</button>
-            <label class="import">Import GeoJSON or KML footprint <input id="import" type="file" accept=".json,.geojson,.kml,application/geo+json,application/vnd.google-earth.kml+xml"></label>
+            <label>CSV parcel identifier (for files with multiple parcels) <input id="csv-parcel-identifier" maxlength="100"></label>
+            <label class="import">Import GeoJSON, KML or CSV footprint <input id="import" type="file" accept=".json,.geojson,.kml,.csv,text/csv,application/geo+json,application/vnd.google-earth.kml+xml"></label>
             <div class="actions"><button class="primary">Save boundary</button><button id="cancel-edit" type="button">Cancel</button></div>
             <p id="edit-error" role="alert"></p>
         </form>
@@ -91,6 +92,6 @@
 </div>
 <footer><span id="coordinates">Latitude — · Longitude —</span><span id="elevation">Elevation —</span><span><kbd>/</kbd> search <kbd>Esc</kbd> cancel</span></footer>
 {{ satellite|json_script:"satellite-config" }}
-<div id="workspace-config" data-list="{% url 'workspace_data' %}" data-create="{% url 'workspace_new_parcel' %}" data-building-editable="{{ building_editable|yesno:'true,false' }}" hidden></div>
+<div id="workspace-config" data-list="{% url 'workspace_data' %}" data-create="{% url 'workspace_new_parcel' %}" data-import-csv="{% url 'workspace_import_csv' %}" data-building-editable="{{ building_editable|yesno:'true,false' }}" hidden></div>
 </body>
 </html>

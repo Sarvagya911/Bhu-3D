@@ -283,3 +283,8 @@ contains the public parcel, building and active-unit footprints as EPSG:4326
 WKT, with available mean sea level bounds as separate columns. The
 `X-Skipped-Geometries` header counts records omitted because their
 footprints were unusable.
+
+To load a parcel footprint back into the editor, choose the CSV using the
+footprint file input. For files with multiple parcel rows, enter the desired
+identifier before choosing the file. Intake accepts 2D WKT with an explicit
+EPSG:4326 declaration. Review and save the draft through the usual workflow.

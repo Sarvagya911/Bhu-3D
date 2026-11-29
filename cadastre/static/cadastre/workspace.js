@@ -525,8 +525,23 @@ if (byId('editor')) {
         if (!file) return;
         try {
             if (file.size > 100_000) throw new Error('Choose a footprint file below 100 KB.');
-            const input = await file.text();
-            const json = /\.kml$/i.test(file.name) ? parseKmlFootprint(input) : JSON.parse(input);
+            let json;
+            if (/\.csv$/i.test(file.name)) {
+                const url = new URL(config.importCsv, location.href);
+                const identifier = byId('csv-parcel-identifier').value.trim();
+                if (identifier) url.searchParams.set('identifier', identifier);
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'text/csv', 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value},
+                    body: file,
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error);
+                json = result.geometry;
+            } else {
+                const input = await file.text();
+                json = /\.kml$/i.test(file.name) ? parseKmlFootprint(input) : JSON.parse(input);
+            }
             const geometry = json.type === 'Feature' ? json.geometry : json;
             const ring = footprintPoints(geometry);
             if (!ring.length || ring.length > 4096 || !ring.every(point => Array.isArray(point) &&

@@ -6,6 +6,7 @@ urlpatterns = [
     path('workspace/', workspace.page, name='workspace'),
     path('api/workspace/parcels/', workspace.data, name='workspace_data'),
     path('api/workspace/parcels/<int:parcel_id>/buildings/', workspace.building_endpoint, name='workspace_building'),
+    path('api/workspace/parcels/import-csv/', workspace.import_parcel_csv, name='workspace_import_csv'),
     path('api/workspace/parcels/new/', workspace.parcel_endpoint, name='workspace_new_parcel'),
     path('api/workspace/parcels/<int:parcel_id>/', workspace.parcel_endpoint, name='workspace_parcel'),
     path('registry/restructuring/', restructuring_views.restructurings, name='restructurings'),

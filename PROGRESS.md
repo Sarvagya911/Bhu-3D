@@ -346,9 +346,17 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
 - Chrome verified selecting a space from a two-space batch, the overlap
   note, and the CSV attachment. All 64 Django tests passed.
 
+## CSV parcel footprint intake
+
+- The parcel editor loads a single CSV parcel row or one explicitly selected
+  by identifier. The server validates 2D EPSG:4326 WKT and returns an editable
+  draft without saving a parcel. Polygon holes and multipolygons are supported.
+- Chrome loaded a parcel export back into the editor with all four vertices.
+  All 65 Django tests passed, including a polygon with a hole, ambiguous row
+  selection, unsupported CRS, access control and the upload size limit.
+
 ### Continuation checkpoint
 
-For interoperability, add CSV footprint intake with explicit CRS and
-parcel selection, then verify against independent fixtures. Real
-georeferenced IFC survey validation and live PostGIS rehearsal still
-require their respective inputs.
+Continue interoperability with a bounded DXF footprint importer using an
+explicit surveyed coordinate reference. Real IFC survey-model verification
+and live PostGIS rehearsal still require their respective inputs.
