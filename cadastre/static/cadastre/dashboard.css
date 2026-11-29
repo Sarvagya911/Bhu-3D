@@ -10,7 +10,7 @@
     background: #101f2b;
 }
 .dashboard-hero-copy { position: relative; z-index: 1; padding: clamp(1.25rem, 4vw, 4rem); }
-.dashboard-hero h1 { max-width: 11ch; margin: 0; color: #effcf9; font-size: clamp(2.4rem, 6.1vw, 6rem); font-weight: 750; line-height: .97; letter-spacing: -.075em; }
+.dashboard-hero h1 { max-width: 24ch; margin: 0; color: #effcf9; font-size: clamp(1.9rem, 3.5vw, 3.3rem); font-weight: 750; line-height: .97; letter-spacing: -.075em; }
 .dashboard-hero p { max-width: 34ch; margin-block: 1.25rem; color: #bacdda; line-height: 1.65; }
 .dashboard-actions { display: flex; flex-wrap: wrap; gap: .55rem; }
 .dashboard-actions a { display: inline-flex; align-items: center; gap: .55rem; padding: .65rem .8rem; border: 1px solid transparent; border-radius: .45rem; font-size: .85rem; font-weight: 650; }

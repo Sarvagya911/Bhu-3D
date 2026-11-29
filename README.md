@@ -4,6 +4,10 @@
 **Problem Statement (Serial No. 11):** *3D ULPIN Generation and vertical Property Mapping System*  
 **Model references:** ISO 19152 Land Administration Domain Model and India’s DILRMP. Bhu3D vertical identifiers and passports are proposed project records.
 
+**College presentation:** Use the [demo guide](DEMO_GUIDE.md) to set up a separate
+SQLite database, seed four synthetic parcels, and run through the core workflows.
+The functional scope is frozen in [MASTER_ROADMAP.md](MASTER_ROADMAP.md).
+
 ---
 
 ## 🏛️ Executive Summary
@@ -194,7 +198,7 @@ Set both `BHU3D_SATELLITE_TILES` and `BHU3D_SATELLITE_ATTRIBUTION` to enable a l
 
 ## Synthetic geometry demonstration
 
-On a disposable development database, run `python manage.py seed_spatial_demo --reviewer <staff-username>` using an existing authorized reviewer. The command adds two labelled parcels with courtyard buildings, approved L-shaped suites, basements, amended property versions, and pending conflicts. Running it again after a successful seed leaves the dataset unchanged.
+On a disposable development database, run `python manage.py seed_spatial_demo --reviewer <staff-username>` using an existing authorized reviewer. The command adds up to four labelled parcels with residential and commercial buildings, approved L-shaped suites, basements, amended property versions, and pending conflicts. Running it again after a successful seed adds no duplicate parcels.
 
 In **Workspace**, search for **Synthetic**, open a tower and select a suite to inspect its 3D shape. In **Registry**, open **Demo collision** to see the measured intersection volume. Open the approved suite versions to compare the amendment and superseded passport.
 

@@ -397,8 +397,37 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
   property with two approved versions. The Django suite passed 68 tests
   and skipped the live PostGIS test.
 
-### Continuation checkpoint
+## College presentation scope freeze and functional wrap-up
 
-Add date-based timeline navigation and scoped traversal across restructuring
-descendants. Live PostGIS rehearsal and real IFC survey verification still
-require their respective inputs.
+- Started from `9285d08`, the current local descendant of the requested
+  `0fcd73c` baseline. Retained analytics, documents and timeline functionality.
+- Added four repeatable synthetic parcels, including an eight-storey
+  residential tower, commercial sites, basements, irregular multi-floor
+  properties, clear pending applications and visible overlap examples.
+  Two consecutive seed runs on migrated SQLite added four, then zero parcels.
+- Added live dashboard metrics for active approvals, pending registrations,
+  verified passports, conflict findings, and residential/commercial mix.
+  Removed misleading official-issuer and fabricated signature wording from
+  legacy views and removed the admin link from presentation navigation.
+- Served core map, WebGL and QR assets locally. Added a map startup mode
+  without a street provider. The street basemap and decorative web fonts
+  and icons still use external services.
+- Chrome rehearsed identifier and coordinate search, GeoJSON parcel import,
+  boundary revision through the editor, and three-storey building generation
+  with a basement. It rendered saved units in the 3D explorer, registered
+  a valid two-floor unit, blocked an overlapping approval, and rendered
+  the 2,730.83 m³ intersection in overlay and split views.
+- Chrome rendered the QR and opened its public verification URL, checked
+  the registered identifier checksum and downloaded the PDF. It uploaded
+  a two-page drawing, extracted two candidates from page 2, calibrated a
+  reviewed room and opened its registry draft.
+- A browser rehearsal amended an approved unit, then split and merged it
+  using two reviewer accounts. Chrome opened the merged passport from a
+  fresh Django process using the same SQLite file and read the saved
+  parcel revision and replacement unit.
+- The final regression suite ran 70 tests. 69 passed and the live PostGIS-only
+  test was skipped. Django configuration and migration-drift checks passed.
+- Physical phone QR scanning and printing were outside this rehearsal.
+  Verification used the same on-screen QR URL and the dedicated PDF route.
+
+Functional scope is frozen. Premium UI/UX is the next milestone.

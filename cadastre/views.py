@@ -13,6 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
+from .registration import digest
 from .volumes import build_volume, is_composite
 from .geometry import AREA_TOLERANCE, polygon_parts, project_geometry, validate_bounds
 from .models import (
@@ -62,7 +63,19 @@ def dashboard_view(request):
     govt_count = active_units.filter(status='GOVERNMENT').count()
     
     # Active conflicts
-    conflicts_count = SpatialEncroachmentLog.objects.count()
+    applications = RegistrationApplication.objects.all()
+    approved = applications.filter(
+        state=RegistrationApplication.State.APPROVED, unit__isnull=False, unit__superseded_by__isnull=True,
+    ).exclude(amendments__state=RegistrationApplication.State.APPROVED)
+    verified = sum(digest(snapshot) == checksum for snapshot, checksum in approved.filter(
+        passport_revoked_at__isnull=True,
+    ).values_list('passport', 'passport_digest').iterator())
+    findings = applications.filter(review_snapshot__isnull=False).values_list('review_snapshot', flat=True)
+    conflicts_count = SpatialEncroachmentLog.objects.exclude(severity='COMPLIANT').count() + sum(
+        len(snapshot.get('evidence', {}).get('conflicts', ())) for snapshot in findings.iterator()
+    )
+    residential = active_units.filter(unit_type__startswith='RESIDENTIAL_').count()
+    commercial = active_units.filter(unit_type__in=('COMMERCIAL_OFFICE', 'RETAIL_SHOP')).count()
     
     parcels = LandParcel.objects.select_related('zone').prefetch_related('buildings__units').all()
     recent_units = active_units.select_related('building__parcel').order_by('-created_at')[:8]
@@ -79,6 +92,12 @@ def dashboard_view(request):
         'disputed_count': disputed_count,
         'govt_count': govt_count,
         'conflicts_count': conflicts_count,
+        'approved_count': approved.count(),
+        'pending_count': applications.filter(state=RegistrationApplication.State.PENDING).count(),
+        'verified_count': verified,
+        'residential_count': residential,
+        'commercial_count': commercial,
+        'other_count': total_units - residential - commercial,
         'parcels': parcels,
         'recent_units': recent_units,
     }
@@ -626,7 +645,7 @@ def api_generate_ulpin_3d(request):
     REST API to calculate 3D ULPIN on the fly (authorized officers only).
     """
     if not (request.user.is_authenticated and request.user.is_staff):
-        return JsonResponse({'error': 'Authorized government officer credentials required.'}, status=403)
+        return JsonResponse({'error': 'Authorized Bhu3D staff credentials required.'}, status=403)
     if request.method != 'POST':
         return JsonResponse({'error': 'POST method required'}, status=405)
         

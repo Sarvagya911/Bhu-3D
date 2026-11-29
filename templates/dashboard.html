@@ -8,7 +8,7 @@
 <div class="dashboard-wrap space-y-8">
     <section class="dashboard-hero" aria-labelledby="dashboard-title">
         <div class="dashboard-hero-copy">
-            <h1 id="dashboard-title">Property beyond<br>the parcel.</h1>
+            <h1 id="dashboard-title">3D ULPIN Generation and Vertical Property Mapping System</h1>
             <p>Explore land, buildings and individual property volumes in three dimensions.</p>
             <div class="dashboard-actions">
                 <a class="dashboard-primary" href="{% url 'explorer_3d' %}"><i class="fa-solid fa-cube" aria-hidden="true"></i> Launch 3D Explorer</a>
@@ -85,7 +85,7 @@
             </div>
             <div class="mt-4">
                 <span class="text-3xl font-black text-rose-400">{{ conflicts_count }}</span>
-                <span class="text-xs text-rose-400/80 ml-2 font-semibold">Audit records</span>
+                <span class="text-xs text-rose-400/80 ml-2 font-semibold">Recorded findings</span>
             </div>
             <p class="text-xs text-slate-500 mt-2">
                 {% if user.is_staff %}
@@ -96,6 +96,26 @@
             </p>
         </div>
     </div>
+
+    <section class="grid gap-4 rounded-xl border border-slate-800 p-5 md:grid-cols-2" aria-label="Registry summary">
+        <div class="space-y-2">
+            <h2 class="font-semibold">Registration and verification</h2>
+            <p>Approved properties <strong>{{ approved_count }}</strong></p>
+            <p>Pending registrations <strong>{{ pending_count }}</strong></p>
+            <p>Verified active passports <strong>{{ verified_count }}</strong></p>
+            {% if approved_count or pending_count %}
+            <meter class="w-full" min="0" max="{{ approved_count|add:pending_count }}" value="{{ approved_count }}" aria-label="Approved share of approved and pending registrations"></meter>
+            {% endif %}
+        </div>
+        <div class="space-y-2">
+            <h2 class="font-semibold">Property distribution</h2>
+            <p>Residential <strong>{{ residential_count }}</strong> · Commercial <strong>{{ commercial_count }}</strong> · Other <strong>{{ other_count }}</strong></p>
+            {% if total_units %}
+            <label class="block">Residential <meter class="w-full" min="0" max="{{ total_units }}" value="{{ residential_count }}"></meter></label>
+            <label class="block">Commercial <meter class="w-full" min="0" max="{{ total_units }}" value="{{ commercial_count }}"></meter></label>
+            {% endif %}
+        </div>
+    </section>
 
     <!-- Strata Classification Breakdown Banner -->
     <div class="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
@@ -166,7 +186,7 @@
         </div>
 
         <div class="flex flex-col sm:flex-row gap-3">
-            <input type="text" id="ulpinInput" aria-label="3D property identifier" value="06GG0184920184-V3-F05-U502-Z1518-8A" placeholder="e.g. 06GG0184920184-V3-F05-U502-Z1518-8A" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm font-mono text-amber-300 focus:outline-none focus:border-amber-500">
+            <input type="text" id="ulpinInput" aria-label="3D property identifier" placeholder="e.g. 06GG0184920184-V3-F05-U502-Z1518-8A" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm font-mono text-amber-300 focus:outline-none focus:border-amber-500">
             <button onclick="decodeUlpin()" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition flex items-center justify-center gap-2">
                 <i class="fa-solid fa-bolt"></i> Decode & Verify
             </button>
@@ -364,12 +384,8 @@
                         <span class="text-[10px] text-slate-400 block mt-1 font-sans">Luhn-36 Verification</span>
                     </div>
                 `;
-            });
+            })
+            .catch(() => { container.textContent = 'The identifier check could not be loaded. Try again.'; });
     }
-
-    // Trigger on page load
-    document.addEventListener('DOMContentLoaded', () => {
-        decodeUlpin();
-    });
 </script>
 {% endblock %}

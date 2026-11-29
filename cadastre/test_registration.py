@@ -843,3 +843,24 @@ class SpatialInterestTests(RegistryFixture):
             'action': 'revoke', 'reference': recorded.reference, 'reason': 'Instrument withdrawn',
         }).status_code, 302)
         self.assertEqual(self.client.post(path, {**exclusive, 'instrument_reference': 'CROSS-HOST'}).status_code, 302)
+
+
+class PresentationSeedTests(RegistryFixture):
+    def test_demo_seed_and_dashboard_figures_use_persisted_records(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        for _ in range(2):
+            call_command('seed_spatial_demo', reviewer=self.reviewer.username, stdout=StringIO())
+        parcels = LandParcel.objects.filter(ulpin_2d__startswith='07DEMO')
+        self.assertEqual(parcels.count(), 4)
+        self.assertEqual(BuildingStructure.objects.filter(parcel__in=parcels).count(), 4)
+        self.assertTrue(BuildingStructure.objects.filter(parcel__in=parcels, total_floors_above_ground=8).exists())
+        dashboard = self.client.get(reverse('dashboard'))
+        self.assertEqual(dashboard.context['approved_count'], 9)
+        self.assertEqual(dashboard.context['verified_count'], 9)
+        self.assertEqual(dashboard.context['pending_count'], 8)
+        self.assertEqual(dashboard.context['conflicts_count'], 2)
+        self.assertEqual(dashboard.context['residential_count'], 2)
+        self.assertEqual(dashboard.context['commercial_count'], 3)
