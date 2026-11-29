@@ -1,6 +1,6 @@
 'use strict';
 
-function renderVolumePreview(container, evidence, onMove, {frameSections, cameraLink, background = 0x0f172a, primary = 0x38bdf8, scrollZoom = true, distance = 3, grid = false, motionButton} = {}) {
+function renderVolumePreview(container, evidence, onMove, {frameSections, cameraLink, background = 0x0f172a, primary = 0x38bdf8, scrollZoom = true, distance = 3, grid = false} = {}) {
     try {
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(background);
@@ -20,13 +20,9 @@ function renderVolumePreview(container, evidence, onMove, {frameSections, camera
             mesh.position.y = bottom - evidence.bottom;
             mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry), new THREE.LineBasicMaterial({color})));
             group.add(mesh);
-            return mesh;
         }
 
-        const floors = evidence.sections.map(part => {
-            const mesh = prism(part.polygons, part.bottom, part.top, part.color ?? primary, part.opacity ?? 0.16);
-            return {mesh, height: mesh.position.y};
-        });
+        evidence.sections.forEach(part => prism(part.polygons, part.bottom, part.top, primary, 0.16));
         evidence.conflicts.forEach(conflict => conflict.sections.forEach(
             part => prism(part.polygons, part.bottom, part.top, 0xfb7185, 0.65)
         ));
@@ -183,64 +179,7 @@ function renderVolumePreview(container, evidence, onMove, {frameSections, camera
             }
         });
         resize();
-        let animationFrame = 0;
-        let time = 0;
-        let previous;
-        let visible = false;
-        let visibilityObserver;
-        const preference = matchMedia('(prefers-reduced-motion: reduce)');
-        let playing = !preference.matches;
-
-        function animate(now) {
-            time += previous === undefined ? 0 : Math.min(now - previous, 50) / 1000;
-            previous = now;
-            group.rotation.y = Math.sin(time * .42) * .40;
-            const spread = (1 - Math.cos(time * .9)) / 2;
-            floors.forEach(({mesh, height}, index) => {
-                mesh.position.y = height + index * spread * .62;
-            });
-            render();
-            animationFrame = requestAnimationFrame(animate);
-        }
-
-        function syncMotion() {
-            cancelAnimationFrame(animationFrame);
-            previous = undefined;
-            motionButton.textContent = playing ? 'Pause animation' : 'Play animation';
-            if (playing && visible && !document.hidden) animationFrame = requestAnimationFrame(animate);
-        }
-
-        function toggleMotion() {
-            playing = !playing;
-            syncMotion();
-        }
-
-        function applyPreference() {
-            playing = !preference.matches;
-            syncMotion();
-        }
-
-        if (motionButton) {
-            visibilityObserver = new IntersectionObserver(([entry]) => {
-                visible = entry.isIntersecting;
-                syncMotion();
-            });
-            visibilityObserver.observe(container);
-            motionButton.addEventListener('click', toggleMotion);
-            preference.addEventListener('change', applyPreference);
-            document.addEventListener('visibilitychange', syncMotion);
-            syncMotion();
-            motionButton.hidden = false;
-        }
         return () => {
-            if (motionButton) {
-                cancelAnimationFrame(animationFrame);
-                visibilityObserver.disconnect();
-                motionButton.removeEventListener('click', toggleMotion);
-                preference.removeEventListener('change', applyPreference);
-                document.removeEventListener('visibilitychange', syncMotion);
-                motionButton.hidden = true;
-            }
             cameraLink?.delete(receiveCamera);
             observer.disconnect();
             orbit.dispose();

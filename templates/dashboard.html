@@ -7,8 +7,7 @@
 <link rel="stylesheet" href="{% static 'cadastre/dashboard.css' %}">
 <script defer src="{% static 'cadastre/landing-preview.js' %}"
         data-three="{% static 'vendor/three.min.js' %}"
-        data-orbit="{% static 'vendor/OrbitControls.js' %}"
-        data-preview="{% static 'cadastre/volume-preview.js' %}?view=landing"></script>
+        data-texture="{% static 'cadastre/earth-surface.webp' %}"></script>
 {% endblock %}
 {% block content %}
 <div class="dashboard-wrap space-y-8">
@@ -28,15 +27,12 @@
             </div>
         </div>
         <figure class="dashboard-figure">
-            <div class="hero-scene" id="hero-scene" aria-label="Interactive building section">
-                <div class="dashboard-plot" aria-hidden="true"></div>
-                <div class="dashboard-stack" aria-hidden="true">
-                    <span></span><span></span><span></span><span></span><span></span><span></span>
-                </div>
+            <div class="hero-scene" id="hero-scene" role="img" aria-label="Earth globe">
+                <div class="earth-fallback" aria-hidden="true"></div>
             </div>
             <figcaption class="hero-annotation">
-                <span><strong>Vertical property section</strong><small>Illustrative geometry</small></span>
-                <button type="button" id="hero-orbit" hidden>Pause animation</button>
+                <span><strong>Earth in 3D</strong><small>Made with Natural Earth</small></span>
+                <button type="button" id="hero-orbit" hidden>Pause rotation</button>
             </figcaption>
             <p id="hero-status" class="hero-status" role="status" hidden></p>
         </figure>

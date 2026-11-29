@@ -482,3 +482,12 @@ pausing, respects reduced motion and suspends animation offscreen. The Studio
 adds a building and unit filter to the model hierarchy. Existing model and
 property inspector controls remain available. Django reported 69 passing
 tests and one PostGIS-only skip.
+
+## Rotating Earth on the homepage
+
+The homepage introduces Bhu3D with a rotating globe, atmospheric lighting and
+a pause control. Rotation respects reduced-motion preferences and stops when
+the globe is offscreen or the tab is hidden. A static illustration is
+available when WebGL is unavailable. The globe uses a locally bundled
+2048 × 1024 WebP surface rasterized from the Natural Earth 1:110m land layer.
+The Studio continues to show actual parcel and property geometry.

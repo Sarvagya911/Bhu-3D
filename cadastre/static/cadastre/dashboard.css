@@ -25,40 +25,10 @@
     overflow: hidden;
     background: radial-gradient(ellipse at center, #16413c 0, #102731 47%, #101f2b 78%);
 }
-.dashboard-plot {
-    position: absolute;
-    width: 88%;
-    aspect-ratio: 1;
-    left: 6%;
-    top: 50%;
-    transform: translateY(-44%) rotateX(58deg) rotateZ(-36deg);
-    border: 1px solid #61beaa;
-    background: repeating-linear-gradient(0deg, #62c5b134 0 1px, transparent 1px 12.5%),
-                repeating-linear-gradient(90deg, #62c5b134 0 1px, transparent 1px 12.5%), #10353580;
-}
-.dashboard-stack { position: absolute; inset: 0; }
-.dashboard-stack span {
-    position: absolute;
-    display: block;
-    width: 34%;
-    aspect-ratio: 1.15;
-    top: calc(63% - var(--level, 0) * 11%);
-    left: 33%;
-    transform: translateY(-50%) rotateX(58deg) rotateZ(-36deg);
-    border: 1px solid #8ffadd;
-    border-radius: .15rem;
-    background: #307a71c9;
-    box-shadow: 5px 8px 0 #0b554c, 6px 9px 0 #73e8ca;
-}
-.dashboard-stack span:nth-child(2) { --level: 1; }
-.dashboard-stack span:nth-child(3) { --level: 2; width: 29%; left: 35.5%; }
-.dashboard-stack span:nth-child(4) { --level: 3; width: 23%; left: 38.5%; background: #6ee9ca; }
 .dashboard-metrics > div { background: var(--app-panel); border-color: var(--app-border); }
 @media (max-width: 740px) {
     .dashboard-hero { grid-template-columns: minmax(0, 1fr); }
     .dashboard-figure { min-height: 14rem; }
-    .dashboard-plot { width: min(80%, 23rem); left: 50%; transform: translate(-50%, -45%) rotateX(58deg) rotateZ(-36deg); }
-    .dashboard-stack { max-width: 26rem; margin-inline: auto; }
 }
 
 .dashboard-wrap { max-width: 100rem; }
@@ -73,14 +43,8 @@
     font-size: .72rem; font-weight: 750; text-transform: uppercase; letter-spacing: .12em;
 }
 .dashboard-figure { background: radial-gradient(ellipse at 50% 44%, #2a5748, #152e26 65%, #142b24); }
-.dashboard-plot { opacity: .68; }
-.dashboard-stack span { background: #317a65dd; border-color: #93dfc2; top: calc(72% - var(--level, 0) * 9%); }
 .dashboard-stack span:nth-child(2), .dashboard-stack span:nth-child(3),
 .dashboard-stack span:nth-child(4), .dashboard-stack span:nth-child(5),
-.dashboard-stack span:nth-child(6) { width: 30%; left: 35%; }
-.dashboard-stack span:nth-child(4) { background: #a3eaca; }
-.dashboard-stack span:nth-child(5) { --level: 4; }
-.dashboard-stack span:nth-child(6) { --level: 5; }
 .figure-caption { position: absolute; right: 1rem; bottom: 1rem; color: #b4d6c6; font-size: .72rem; }
 .dashboard-metrics, .dashboard-analytics { display: grid; gap: .8rem; }
 .dashboard-metrics { grid-template-columns: repeat(4,minmax(0,1fr)); }
@@ -114,8 +78,7 @@
 .dashboard-hero { min-height: clamp(28rem, 54vw, 43rem); }
 .dashboard-hero h1 { font-size: clamp(2.8rem, 6.4vw, 6.5rem); }
 .hero-scene { position: absolute; inset: 0; }
-.hero-scene canvas { display: block; width: 100%; height: 100%; cursor: grab; }
-.hero-scene canvas:active { cursor: grabbing; }
+.hero-scene canvas { display: block; width: 100%; height: 100%; }
 .hero-annotation {
     position: absolute;
     inset: auto 1rem 1rem;
@@ -188,4 +151,17 @@
     .dashboard-figure { position: relative; inset: auto; min-height: 23rem; }
     .hero-scene::after { background: linear-gradient(180deg, #101c1e, transparent 17%); }
     .hero-annotation { left: 1rem; }
+}
+
+.earth-fallback {
+    position: absolute;
+    width: min(77%, 64vh);
+    aspect-ratio: 1;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 26%, transparent 28%, #071922e8 95%),
+                url("earth-surface.webp") 73% 49% / 218% 107%;
+    box-shadow: 0 0 2.5rem #71ded340, inset 0 0 1rem #93e2d7a3;
 }
