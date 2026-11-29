@@ -6,7 +6,7 @@
     <a href="{% url 'registry' %}" class="text-amber-300 underline">Back to registry</a>
     <p class="page-context">Floor plan review</p>
     <h1 class="text-3xl font-bold">Import a floor plan</h1>
-    <form method="post" enctype="multipart/form-data" class="space-y-3 [&_input]:bg-slate-900">
+    <form method="post" enctype="multipart/form-data" class="record-panel space-y-3 [&_input]:bg-slate-900">
         {% csrf_token %}
         <input type="hidden" name="stage" value="extract">
         {{ upload.as_div }}
@@ -15,7 +15,7 @@
     </form>
     {% if stack_error %}<p role="alert" class="text-rose-300">{{ stack_error }}</p>{% endif %}
     {% if stack %}
-    <section class="space-y-3 rounded border border-slate-700 p-4">
+    <section class="record-panel space-y-3">
         <h2 class="text-lg font-semibold">Reviewed levels · {{ stack.building_name }}</h2>
         <ol class="list-decimal pl-6">{% for part in stack.components %}
             <li class="py-1">
@@ -39,14 +39,14 @@
     {% if show_placement %}
     <div class="grid gap-6 lg:grid-cols-2">
         {% if extraction %}
-        <section class="space-y-3">
+        <section class="record-panel space-y-3">
             <h2 class="text-lg font-semibold">Review candidates</h2>
             {% if extraction.page_count %}
             <p class="text-sm text-slate-300">PDF page {{ extraction.page_number }} of {{ extraction.page_count }}</p>
             {% endif %}
             <p class="text-sm text-slate-300">Candidate fill measures enclosed pixels as a share of the bounding box. It is a shape indicator, not a confidence estimate.</p>
             <div id="plan-candidates" class="flex flex-wrap gap-2"></div>
-            <svg id="plan-canvas" viewBox="0 0 {{ extraction.width }} {{ extraction.height }}" class="w-full bg-white" aria-label="Raster plan and proposed boundary">
+            <svg id="plan-canvas" viewBox="0 0 {{ extraction.width }} {{ extraction.height }}" class="plan-surface w-full bg-white" aria-label="Raster plan and proposed boundary">
                 <image href="{{ extraction.preview }}" width="{{ extraction.width }}" height="{{ extraction.height }}"></image>
                 <polygon id="plan-outline" fill="#0284c766" stroke="#0369a1" stroke-width="3"></polygon>
                 <g id="plan-points"></g>
@@ -60,7 +60,7 @@
             <p id="plan-status" role="status"></p>
         </section>
         {% endif %}
-        <form method="post" class="space-y-3 [&_input]:bg-slate-900 [&_select]:bg-slate-900 [&_textarea]:w-full [&_textarea]:bg-slate-900">
+        <form method="post" class="record-panel space-y-3 [&_input]:bg-slate-900 [&_select]:bg-slate-900 [&_textarea]:w-full [&_textarea]:bg-slate-900">
             {% csrf_token %}
             <input type="hidden" name="stage" value="place">
             <input type="hidden" name="upload_token" value="{{ upload_token }}">

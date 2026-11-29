@@ -86,7 +86,7 @@ class RegistryWorkflowTests(RegistryFixture):
         self.assertNotContains(self.client.get(passport), 'surveyor')
 
         conflict = self.submit('B', rectangle(77.0002, 28.0002, 0.0002, 0.0002))
-        self.assertContains(self.client.get(conflict), 'm³ in volume')
+        self.assertContains(self.client.get(conflict), 'Overlap volume</dt><dd>')
         self.client.force_login(self.reviewer)
         self.assertContains(self.client.post(conflict, {'action': 'approve'}), 'Resolve overlaps')
         self.assertEqual(self.client.post(conflict, {'action': 'reject', 'note': 'Overlapping volume'}).status_code, 302)
@@ -489,7 +489,7 @@ class RegistryWorkflowTests(RegistryFixture):
         self.client.force_login(self.reviewer)
         self.assertEqual(self.client.post(second, {'action': 'approve'}).status_code, 302)
         third = self.submit('Overlap', rectangle(77.00012, 28.00012, 0.00004, 0.00004))
-        self.assertContains(self.client.get(third), 'm³ in volume')
+        self.assertContains(self.client.get(third), 'Overlap volume</dt><dd>')
         export = self.client.get(reverse('export_parcel_geojson', args=[self.building.parcel_id]))
         item = next(feature for feature in json.loads(export.content)['features']
                     if feature['geometry']['type'] == 'MultiPolygon')

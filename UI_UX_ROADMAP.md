@@ -33,3 +33,10 @@ classes and renderer-adjacent legends that fail contrast checks. Continue with
 the floor-plan review, passport, timeline and restructuring layout passes,
 then rerun the full [presentation sequence](DEMO_GUIDE.md) and capture visual
 comparisons. External Font Awesome and the Tailwind runtime remain in use.
+
+## Follow-up implementation
+
+Conflict review now prominently displays overlap area and volume next to the
+geometry and groups the record navigation links. Floor-plan upload, candidate
+review and placement use matching panels. Browser checks confirmed public
+search on the seeded dataset and registry status filtering after staff sign-in.

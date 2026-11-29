@@ -440,3 +440,9 @@ Functional scope is frozen. Premium UI/UX is the next milestone.
   registry and selected public and staff templates. It adds no schema or API changes.
 - Django regression suite reported 69 passed and one PostGIS-only skip. The
   production React bundle built successfully.
+- Chrome on the synthetic rehearsal database confirmed command search and focus,
+  live overview metrics, map and studio WebGL canvases, cross-page light theme
+  persistence, public parcel lookup, and the authenticated React status filter.
+- Conflict findings now label area and volume separately. Updated two existing
+  display assertions for the new label. The complete Django suite still reports
+  69 passed and one PostGIS-only skip.

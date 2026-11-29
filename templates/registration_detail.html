@@ -3,12 +3,14 @@
 {% block title %}Registration review | Bhu3D{% endblock %}
 {% block content %}
 <section class="mx-auto max-w-5xl space-y-5 px-4 py-8">
-    <a class="text-amber-300 underline" href="{% url 'registry' %}">Property registry</a>
-    <a class="ml-4 text-amber-300 underline" href="{% url 'export_parcel_geojson' application.building.parcel_id %}">Download parcel GeoJSON</a>
-    <a class="ml-4 text-amber-300 underline" href="{% url 'export_parcel_kml' application.building.parcel_id %}">Download parcel KML</a>
-    <a class="ml-4 text-amber-300 underline" href="{% url 'export_parcel_csv' application.building.parcel_id %}">Download parcel CSV</a>
-    <a class="ml-4 text-amber-300 underline" href="{% url 'registry_documents' application.reference %}">Supporting documents</a>
-    <a class="ml-4 text-amber-300 underline" href="{% url 'property_timeline' application.reference %}">Property timeline</a>
+    <nav class="record-navigation" aria-label="Registration tools">
+        <a href="{% url 'registry' %}">Property registry</a>
+        <a href="{% url 'export_parcel_geojson' application.building.parcel_id %}">Download parcel GeoJSON</a>
+        <a href="{% url 'export_parcel_kml' application.building.parcel_id %}">Download parcel KML</a>
+        <a href="{% url 'export_parcel_csv' application.building.parcel_id %}">Download parcel CSV</a>
+        <a href="{% url 'registry_documents' application.reference %}">Supporting documents</a>
+        <a href="{% url 'property_timeline' application.reference %}">Property timeline</a>
+    </nav>
     <p class="page-context">Registration review</p>
     <h1 class="text-3xl font-bold">{{ application.building.name }} · {{ application.unit_number }}</h1>
     <p>{{ application.get_state_display }} · {{ application.get_unit_type_display }}</p>
@@ -22,7 +24,7 @@
         <p class="text-sm text-slate-300">Current geometry shown. This review predates saved spatial findings.</p>
     {% endif %}
     {% if evidence %}
-    <div class="grid gap-6 md:grid-cols-2">
+    <div class="review-layout grid gap-4 lg:grid-cols-2">
         <div>
             <div id="conflict-preview" class="h-80 overflow-hidden rounded-lg border border-slate-700" aria-label="3D unit and overlap preview"></div>
             <div id="split-comparison" hidden>
@@ -38,7 +40,7 @@
                 </div>
             </div>
         </div>
-        <section class="space-y-3">
+        <section class="record-panel space-y-3">
             <h2 class="text-xl font-semibold">Spatial review</h2>
             <p>Footprint {{ evidence.area|floatformat:2 }} m² · Elevation {{ evidence.bottom|floatformat:2 }} to {{ evidence.top|floatformat:2 }} m MSL</p>
             {% if evidence.setback %}<p class="text-sm text-slate-300">Parcel setback checked · {{ evidence.setback }} m</p>{% endif %}
@@ -55,7 +57,11 @@
             {% endif %}
             <ul class="space-y-2">
                 {% for conflict in evidence.conflicts %}
-                <li class="text-rose-300">{{ conflict.unit }} overlaps {{ conflict.area|floatformat:2 }} m² projected overlap and {{ conflict.volume|floatformat:2 }} m³ in volume. {{ conflict.kind }} · {{ conflict.severity }}. {{ conflict.rule }}{% if conflict.cross_parcel %} Cross-parcel · {{ conflict.parcel }}.{% endif %}</li>
+                <li class="conflict-finding">
+                    <strong>{{ conflict.unit }} · {{ conflict.severity }}</strong>
+                    <dl><div><dt>Overlap area</dt><dd>{{ conflict.area|floatformat:2 }} m²</dd></div><div><dt>Overlap volume</dt><dd>{{ conflict.volume|floatformat:2 }} m³</dd></div></dl>
+                    <p>{{ conflict.kind }} · {{ conflict.rule }}{% if conflict.cross_parcel %} · Cross-parcel {{ conflict.parcel }}{% endif %}</p>
+                </li>
                 {% empty %}
                 <li>No overlap found among units with usable geometry.</li>
                 {% endfor %}
