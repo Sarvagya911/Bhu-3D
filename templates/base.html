@@ -2,11 +2,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <link rel="icon" href="data:,">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Bhu-3D | 3D ULPIN & Vertical Property Mapping System{% endblock %}</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Local Tailwind styles runtime -->
+    <script src="{% static 'vendor/tailwind.js' %}"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -56,7 +57,6 @@
                     <a href="{% url 'parcel_builder' %}">Strata Builder</a>
                     <a href="{% url 'ulpin_generator' %}">3D identifier generator</a>
                     <a href="{% url 'spatial_audit' %}">Spatial Audit</a>
-                    <a href="{% url 'admin:index' %}">Admin</a>
                     <form action="{% url 'officer_logout' %}" method="post">
                         {% csrf_token %}
                         <button type="submit">Sign out</button>

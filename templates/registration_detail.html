@@ -123,8 +123,8 @@
 {% endblock %}
 {% block extra_scripts %}
 {% if evidence %}
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="{% static 'vendor/three.min.js' %}"></script>
+<script src="{% static 'vendor/OrbitControls.js' %}"></script>
 <script src="{% static 'cadastre/volume-preview.js' %}"></script>
 <script>
 const preview = document.getElementById('conflict-preview');

@@ -2,12 +2,13 @@
 <!doctype html>
 <html lang="en">
 <head>
+    <link rel="icon" href="data:,">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spatial Workspace · Bhu3D</title>
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css">
+<link rel="stylesheet" href="{% static 'vendor/maplibre-gl.css' %}">
 <link rel="stylesheet" href="{% static 'cadastre/workspace.css' %}">
-<script defer src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<script defer src="{% static 'vendor/maplibre-gl.js' %}"></script>
 <script defer src="{% static 'cadastre/kml.js' %}"></script>
 <script defer src="{% static 'cadastre/workspace.js' %}"></script>
 </head>

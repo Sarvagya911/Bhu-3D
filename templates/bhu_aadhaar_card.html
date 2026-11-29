@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% load static %}
 
-{% block title %}3D Bhu-Aadhaar Certificate | {{ unit.ulpin_3d }}{% endblock %}
+{% block title %}Bhu3D property record | {{ unit.ulpin_3d }}{% endblock %}
 
 {% block extra_head %}
 <!-- QRCode.js CDN for client-side QR generation -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="{% static 'vendor/qrcode.min.js' %}"></script>
 <style>
     @media print {
         body { background: white !important; color: black !important; }
@@ -44,7 +45,7 @@
             <a href="{% url 'explorer_3d' %}?parcel_id={{ parcel.id }}&unit_id={{ unit.id }}" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 flex items-center gap-1.5 transition">
                 <i class="fa-solid fa-arrow-left"></i> Back to 3D Explorer
             </a>
-            <span class="text-xs text-slate-400">Official Volumetric e-RoR Record</span>
+            <span class="text-xs text-slate-400">Prototype property record</span>
         </div>
         <div class="flex items-center gap-3">
             <button onclick="window.print()" class="px-5 py-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-slate-950 font-bold text-xs flex items-center gap-2 shadow-md transition">
@@ -67,16 +68,12 @@
                 <i class="fa-solid fa-landmark"></i>
             </div>
             <div class="space-y-1">
-                <p class="text-xs font-bold uppercase tracking-widest text-amber-400">भारत सरकार | GOVERNMENT OF INDIA</p>
-                <h2 class="text-xl sm:text-2xl font-black text-white tracking-tight">ग्रामीण विकास मंत्रालय | MINISTRY OF RURAL DEVELOPMENT</h2>
-                <h3 class="text-sm font-semibold text-emerald-400">भू-संसाधन विभाग | Department of Land Resources (DoLR)</h3>
-                <p class="text-[11px] text-slate-400 font-medium uppercase tracking-wider">
-                    Digital India Land Records Modernization Programme (DILRMP) | ISO 19152 LADM 3D
-                </p>
+                <h2 class="text-xl sm:text-2xl font-black text-white tracking-tight">Bhu3D property record</h2>
+                <p class="text-sm text-slate-400">College project prototype. Proposed vertical identifier for demonstration use.</p>
             </div>
             <div class="pt-3">
                 <span class="inline-block px-4 py-1 rounded-full bg-gradient-to-r from-amber-500/20 via-orange-500/20 to-emerald-500/20 border border-amber-500/40 text-amber-300 font-extrabold text-xs uppercase tracking-wider">
-                    DIGITAL 3D BHU-AADHAAR PROPERTY CERTIFICATE (e-RoR)
+                    VERTICAL PROPERTY RECORD
                 </span>
             </div>
         </div>
@@ -287,17 +284,14 @@
                     <i class="fa-solid fa-signature"></i>
                 </div>
                 <div>
-                    <h5 class="font-bold text-slate-200 cert-text-white">Digitally Signed & Validated</h5>
-                    <p class="text-[11px] text-slate-400 cert-text-slate">Automated 3D Cadastre Registry Server | NIC DILRMP Gateway</p>
-                    <p class="text-[10px] font-mono text-slate-500 cert-text-slate">Timestamp: {{ now|date:"d-M-Y H:i:s" }} UTC</p>
+                    <h5 class="font-bold text-slate-200 cert-text-white">Bhu3D registry lookup</h5>
+                    <p class="text-[11px] text-slate-400 cert-text-slate">Verify the identifier against this Bhu3D instance.</p>
+                    <p class="text-[10px] font-mono text-slate-500 cert-text-slate">Viewed: {{ now|date:"d-M-Y H:i:s" }} UTC</p>
                 </div>
             </div>
 
             <div class="text-center sm:text-right space-y-1">
-                <div class="inline-block px-3 py-1 rounded bg-slate-950 border border-slate-800 font-mono text-[11px] text-amber-400 cert-text-amber">
-                    SHA256: e8b941...7410ac
-                </div>
-                <p class="text-[10px] text-slate-500 cert-text-slate">Scan QR code above to verify live validity at official government portal.</p>
+                <p class="text-[10px] text-slate-500 cert-text-slate">Scan the QR code to open the Bhu3D verification link.</p>
             </div>
         </div>
 

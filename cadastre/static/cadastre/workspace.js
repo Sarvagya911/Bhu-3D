@@ -208,14 +208,21 @@ function setTheme(theme) {
 async function setupMap() {
     if (!window.maplibregl) return status('Map library unavailable. Parcel search, records, and downloads remain available.');
     let street = {};
-    try {
-        street = await request('https://tiles.openfreemap.org/styles/liberty', {signal: AbortSignal.timeout(4500)});
-        if (!street.sources || !Array.isArray(street.layers)) throw new Error('Invalid basemap style');
-    } catch {
-        street = {};
+    const plainMap = new URLSearchParams(location.search).get('basemap') === 'none';
+    if (plainMap) {
         byId('basemap').value = 'none';
         byId('basemap').querySelector('[value=street]').disabled = true;
-        status('Street basemap unavailable. Saved geometry remains available.');
+        status('No basemap mode. Saved geometry remains available.');
+    } else {
+        try {
+            street = await request('https://tiles.openfreemap.org/styles/liberty', {signal: AbortSignal.timeout(4500)});
+            if (!street.sources || !Array.isArray(street.layers)) throw new Error('Invalid basemap style');
+        } catch {
+            street = {};
+            byId('basemap').value = 'none';
+            byId('basemap').querySelector('[value=street]').disabled = true;
+            status('Street basemap unavailable. Saved geometry remains available.');
+        }
     }
     streetSources = Object.keys(street.sources || {});
     const baseLayers = (street.layers || []).map(layer => ({...layer, id: 'street-' + layer.id}));

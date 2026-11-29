@@ -147,7 +147,9 @@ class CadastreViewTests(TestCase):
         self.client.force_login(self.officer)
         response = self.client.get(reverse('bhu_aadhaar_card', kwargs={'ulpin_3d': self.unit.ulpin_3d}))
         self.assertContains(response, "Vikram Seth")
-        self.assertContains(response, "DIGITAL 3D BHU-AADHAAR PROPERTY CERTIFICATE")
+        self.assertContains(response, "Bhu3D property record")
+        self.assertContains(response, "College project prototype")
+        self.assertNotContains(response, "official government portal")
 
     def test_spatial_audit_requires_officer(self):
         # Anonymous citizen redirected to officer login
