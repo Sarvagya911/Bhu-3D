@@ -26,13 +26,16 @@ high-contrast text and explicit labels for measured values and record status.
 
 ## Continuation
 
-Start with authenticated Chrome checks at mobile and desktop widths. Exercise
-the registry filters, then open a seeded pending overlap and compare the two
-conflict renderings in both themes. Extend the theme to any remaining utility
-classes and renderer-adjacent legends that fail contrast checks. Continue with
-the floor-plan review, passport, timeline and restructuring layout passes,
-then rerun the full [presentation sequence](DEMO_GUIDE.md) and capture visual
-comparisons. External Font Awesome and the Tailwind runtime remain in use.
+Chrome verified the seeded overlap overlay and both linked comparison canvases,
+and opened a passport with eight facts, a rendered QR and the PDF link. The
+overview fit within the 500 CSS-pixel viewport reported by Chrome after a
+narrow resize. The floor-plan screen exposed its file input.
+
+The next check is the authenticated registry and conflict review at a true
+390 CSS-pixel viewport in both themes. Continue with floor-plan candidate
+placement, lifecycle and restructuring layouts. Then rerun the full
+[presentation sequence](DEMO_GUIDE.md) and capture visual comparisons.
+External Font Awesome and the Tailwind runtime remain in use.
 
 ## Follow-up implementation
 

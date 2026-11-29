@@ -7,6 +7,7 @@
 **College presentation:** Use the [demo guide](DEMO_GUIDE.md) to set up a separate
 SQLite database, seed four synthetic parcels, and run through the core workflows.
 The functional scope is frozen in [MASTER_ROADMAP.md](MASTER_ROADMAP.md).
+The [presentation design roadmap](UI_UX_ROADMAP.md) tracks the interface refresh.
 
 ---
 
