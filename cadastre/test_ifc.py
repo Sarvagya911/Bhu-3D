@@ -16,7 +16,7 @@ from .models import BuildingStructure, RegistrationApplication
 from .test_registration import RegistryFixture
 
 
-def make_ifc(path, *, mapped=True, datum='MSL', tilt=False, extra_space=False):
+def make_ifc(path, *, mapped=True, datum='MSL', tilt=False, extra_space=False, void=False):
     import ifcopenshell
 
     model = ifcopenshell.file(schema='IFC4')
@@ -32,6 +32,14 @@ def make_ifc(path, *, mapped=True, datum='MSL', tilt=False, extra_space=False):
         model.create_entity('IfcMapConversion', context, crs, 700000., 3100000., 210., 0., 1., 1.)
     direction = model.create_entity('IfcDirection', (0.1 if tilt else 0., 0., 1.))
     profile = model.create_entity('IfcRectangleProfileDef', 'AREA', None, None, 10., 6.)
+    if void:
+        def polyline(coords):
+            return model.create_entity('IfcPolyline', [
+                model.create_entity('IfcCartesianPoint', (float(x), float(y))) for x, y in coords
+            ])
+        outer = polyline([(-5, -3), (5, -3), (5, 3), (-5, 3), (-5, -3)])
+        inner = polyline([(-1, -1), (-1, 1), (1, 1), (1, -1), (-1, -1)])
+        profile = model.create_entity('IfcArbitraryProfileDefWithVoids', 'AREA', None, outer, [inner])
     solid = model.create_entity('IfcExtrudedAreaSolid', profile, origin, direction, 3.)
     representation = model.create_entity('IfcShapeRepresentation', context, 'Body', 'SweptSolid', (solid,))
     shape = model.create_entity('IfcProductDefinitionShape', None, None, (representation,))
@@ -113,3 +121,23 @@ class IfcIntakeTests(RegistryFixture):
         self.assertAlmostEqual(geometry.area, 39, places=5)
         self.assertGreater(geometry.convex_hull.area, geometry.area)
         self.assertEqual((lower, upper), (210, 214))
+
+
+    def test_import_preserves_void_and_excludes_it_from_volume(self):
+        from .geometry import project_geometry
+        from .volumes import build_volume, volume_of
+
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / 'void.ifc'
+            make_ifc(source, void=True)
+            footprint, lower, upper = read_ifc_space(source)
+        self.assertEqual((lower, upper), (210, 213))
+        self.assertEqual(footprint['type'], 'Polygon')
+        outer, inner = footprint['coordinates']
+        to_map = Transformer.from_crs(4326, 32643, always_xy=True)
+        polygon = Polygon([to_map.transform(*point) for point in outer],
+                          [[to_map.transform(*point) for point in inner]])
+        self.assertAlmostEqual(polygon.area, 56, places=5)
+        origin = Transformer.from_crs(32643, 4326, always_xy=True).transform(700000, 3100000)
+        volume = build_volume(footprint, lower, upper, lambda value: project_geometry(value, *origin))
+        self.assertAlmostEqual(volume_of(volume), 168, delta=.1)

@@ -68,18 +68,25 @@ def read_ifc_space(path, space_guid=None):
         raise ValidationError('The space Body must use the georeferenced model context.')
     solid = body.Items[0]
     profile = solid.SweptArea if solid.is_a('IfcExtrudedAreaSolid') else None
-    if not profile or profile.is_a() not in {'IfcRectangleProfileDef', 'IfcArbitraryClosedProfileDef'}:
+    supported = {'IfcRectangleProfileDef', 'IfcArbitraryClosedProfileDef', 'IfcArbitraryProfileDefWithVoids'}
+    if not profile or profile.is_a() not in supported:
         raise ValidationError('Choose one rectangular or straight-sided closed profile extrusion.')
+    holes = []
     if profile.is_a('IfcArbitraryClosedProfileDef'):
-        curve = profile.OuterCurve
-        if not curve or not curve.is_a('IfcPolyline') or not 4 <= len(curve.Points) <= 129:
-            raise ValidationError('The profile requires a closed polyline with up to 128 vertices.')
-        points = [point.Coordinates for point in curve.Points]
-        if points[0] != points[-1] or not all(
-            len(point) == 2 and all(isfinite(value) for value in point) for point in points
-        ):
-            raise ValidationError('The profile must use a closed, finite 2D polyline.')
-        if not Polygon(points).is_valid:
+        holes = profile.InnerCurves if profile.is_a('IfcArbitraryProfileDefWithVoids') else []
+        if len(holes) > 30:
+            raise ValidationError('The IFC profile supports up to 30 interior rings.')
+        rings = []
+        for curve in [profile.OuterCurve, *holes]:
+            if not curve or not curve.is_a('IfcPolyline') or not 4 <= len(curve.Points) <= 129:
+                raise ValidationError('Each profile ring requires a closed polyline with up to 128 vertices.')
+            points = [point.Coordinates for point in curve.Points]
+            if points[0] != points[-1] or not all(
+                len(point) == 2 and all(isfinite(value) for value in point) for point in points
+            ):
+                raise ValidationError('The profile must use closed, finite 2D polylines.')
+            rings.append(points)
+        if not Polygon(rings[0], rings[1:]).is_valid:
             raise ValidationError('The IFC profile boundary has invalid topology.')
 
     try:
@@ -110,10 +117,12 @@ def read_ifc_space(path, space_guid=None):
                 caps[side].append(Polygon([vertex[:2] for vertex in triangle]))
     bottom, top = map(union_all, caps)
     if (bottom.geom_type != 'Polygon' or bottom.is_empty or not bottom.is_valid
-            or bottom.interiors or not top.equals(bottom)):
+            or len(bottom.interiors) != len(holes) or not top.equals(bottom)):
         raise ValidationError('The mapped space must be a vertical extrusion with matching polygonal ends.')
     try:
-        footprint = [list(to_wgs84.transform(x, y, errcheck=True)) for x, y in bottom.exterior.coords]
+        rings = [[list(to_wgs84.transform(x, y, errcheck=True)) for x, y in ring.coords]
+                 for ring in [bottom.exterior, *bottom.interiors]]
+        footprint = {'type': 'Polygon', 'coordinates': rings} if holes else rings[0]
         geographic_geometry(footprint)
     except ProjError as error:
         raise ValidationError('The IFC footprint could not be transformed to WGS84.') from error

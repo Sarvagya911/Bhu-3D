@@ -325,8 +325,17 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
 - Chrome rendered a six-corner synthetic draft at 155.97 m³. Django tests
   verify the known concave area, mapped elevations and invalid selections.
 
+## IFC interior voids
+
+- Straight-sided profiles with interior rings now retain their voids in
+  registry drafts. The importer validates the ring topology and checks
+  both reconstructed caps before exporting the footprint.
+- All 63 Django tests passed. The synthetic fixture measured 56 m² in its
+  map CRS after subtracting the 4 m² opening. Chrome loaded two rings and
+  rendered the draft at 167.97 m³ in the registry.
+
 ### Continuation checkpoint
 
 Rehearse live PostGIS when a database runtime becomes available. For IFC,
-verify against a real georeferenced survey model and add independent fixtures
-before enabling profiles with holes or batch drafts.
+verify against a real georeferenced survey model and define batch draft
+selection and validation before enabling batch intake.

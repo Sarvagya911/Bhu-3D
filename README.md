@@ -269,5 +269,6 @@ For a file containing multiple spaces, add `--space-guid <GlobalId>` to
 select the space to import. The map CRS must have an EPSG
 code and metre axes, and the vertical datum must explicitly identify mean
 sea level. Use locally trusted STEP files up to 2 MB. The browser loads the
-generated draft JSON. Curved profiles, profiles with holes, arbitrary solids, batch registration
-and automatic datum conversion remain outside this workflow.
+generated draft JSON. Straight-sided interior holes are preserved. Curved profiles, arbitrary
+solids, batch registration and automatic datum conversion remain outside
+this workflow.
