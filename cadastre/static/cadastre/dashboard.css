@@ -163,3 +163,29 @@
 @media (max-width: 740px) {
     .landing-story { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
 }
+
+/* Let the model occupy the right side of a single continuous hero. */
+.dashboard-hero {
+    position: relative;
+    isolation: isolate;
+    min-height: clamp(31rem, 53vw, 48rem);
+    background: radial-gradient(ellipse at 75% 31%, #223f38, #0e191c 72%);
+}
+.dashboard-hero-copy { z-index: 2; }
+.dashboard-hero h1 { max-width: 12ch; line-height: .99; }
+.dashboard-figure { position: absolute; inset: 0 0 0 36%; background: transparent; }
+.hero-scene::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, #101c1e, transparent 34%), linear-gradient(0deg, #101c1e, transparent 24%);
+}
+.hero-annotation { left: auto; gap: .9rem; }
+.hero-annotation button[hidden] { display: none; }
+@media (max-width: 740px) {
+    .dashboard-hero { min-height: 0; }
+    .dashboard-figure { position: relative; inset: auto; min-height: 23rem; }
+    .hero-scene::after { background: linear-gradient(180deg, #101c1e, transparent 17%); }
+    .hero-annotation { left: 1rem; }
+}

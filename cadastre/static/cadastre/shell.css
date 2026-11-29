@@ -353,3 +353,15 @@
 .studio-heading .studio-title { border: 0; padding-inline: 0; }
 .studio-heading > a { padding: .4rem .65rem; color: var(--app-accent); border: 1px solid var(--app-border); border-radius: .4rem; font-size: .78rem; white-space: nowrap; }
 .studio-heading > a:hover { background: var(--app-raised); }
+
+#scene-filter {
+    display: block;
+    width: 100%;
+    margin-block: .55rem;
+    padding: .4rem .5rem;
+    background: var(--app-panel);
+    border: 1px solid var(--app-border);
+    border-radius: .35rem;
+}
+#scene-hierarchy { margin-bottom: .4rem; }
+#scene-hierarchy [hidden] { display: none; }

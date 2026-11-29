@@ -121,7 +121,10 @@
         <aside class="studio-controls space-y-3" aria-label="Scene controls">
             <h2>Scene controls</h2>
             <details class="bg-slate-900 border border-slate-700 rounded-lg p-3 pointer-events-auto text-xs">
-                <summary>Scene hierarchy</summary>
+                <summary>Model hierarchy</summary>
+                <label for="scene-filter" class="sr-only">Filter buildings and units</label>
+                <input id="scene-filter" type="search" placeholder="Filter buildings and units" autocomplete="off">
+                <p id="scene-filter-empty" role="status" hidden>No matching buildings or units.</p>
                 <div id="scene-hierarchy" class="max-h-40 overflow-y-auto"></div>
                 <p>Shortcuts: 1 Isometric, 2 Front, 3 Plan, 4 Side, F Fullscreen.</p>
             </details>
@@ -774,6 +777,7 @@
             const summary = document.createElement('summary');
             summary.textContent = building.name;
             group.append(summary);
+            group.dataset.building = building.name;
             for (const unit of building.units) {
                 const button = document.createElement('button');
                 button.type = 'button';
@@ -795,6 +799,23 @@
             tree.append(group);
         }
     }
+
+    document.getElementById('scene-filter').addEventListener('input', event => {
+        const query = event.target.value.trim().toLowerCase();
+        let found = false;
+        for (const building of document.querySelectorAll('#scene-hierarchy > details')) {
+            const buildingMatches = building.dataset.building.toLowerCase().includes(query);
+            let unitMatches = false;
+            for (const unit of building.querySelectorAll('.studio-tree-item')) {
+                unit.hidden = !buildingMatches && !unit.textContent.toLowerCase().includes(query);
+                unitMatches ||= !unit.hidden;
+            }
+            building.hidden = !buildingMatches && !unitMatches;
+            if (query && !building.hidden) building.open = true;
+            found ||= !building.hidden;
+        }
+        document.getElementById('scene-filter-empty').hidden = found;
+    });
 
     function applyStudioDisplay() {
         const enabled = document.getElementById('sectionEnabled').checked;

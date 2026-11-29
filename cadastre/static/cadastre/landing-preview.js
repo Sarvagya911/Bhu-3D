@@ -4,7 +4,6 @@
     const button = document.getElementById('hero-orbit');
     const status = document.getElementById('hero-status');
     const illustration = [...mount.children];
-    let dispose;
 
     const load = url => new Promise((resolve, reject) => {
         const script = document.createElement('script');
@@ -19,44 +18,36 @@
         [east + width, length], [east - width, length], [east - width, -length],
     ]]];
 
-    button.addEventListener('click', async () => {
-        if (dispose) {
-            dispose();
-            dispose = undefined;
-            mount.append(...illustration);
-            button.textContent = 'Explore in 3D';
-            status.hidden = true;
-            return;
-        }
-
-        button.disabled = true;
-        status.textContent = 'Loading the interactive section…';
-        status.hidden = false;
+    async function showScene() {
         try {
             if (!window.THREE) await load(assets.three);
             if (!window.THREE.OrbitControls) await load(assets.orbit);
             if (!window.renderVolumePreview) await load(assets.preview);
-            const sections = Array.from({length: 7}, (_, level) => ({
-                bottom: level * 4,
-                top: level * 4 + 2.8,
-                polygons: level < 2 ? footprint(10, 8) : footprint(7, 6, 1),
+
+            const sections = Array.from({length: 8}, (_, level) => ({
+                bottom: level * 3.8,
+                top: level * 3.8 + 3.2,
+                polygons: level < 2 ? footprint(12, 9) : footprint(9, 7, 1),
+                color: level === 3 ? 0xffce80 : 0x8ee7d1,
+                opacity: level === 3 ? .48 : .22,
             }));
+            sections.unshift({bottom: -4.5, top: -1.2, polygons: footprint(13, 10), color: 0x999bfa});
             mount.replaceChildren();
-            dispose = window.renderVolumePreview(mount, {
-                bottom: -1,
+            const dispose = window.renderVolumePreview(mount, {
+                bottom: -4.5,
                 sections,
                 conflicts: [],
-                comparison_sections: [{bottom: -1, top: -.6, polygons: footprint(15, 12)}],
-            }, undefined, {background: 0x132b24, primary: 0xa7efd3, scrollZoom: false, distance: 2.2, grid: true});
+                comparison_sections: [{bottom: -.6, top: 0, polygons: footprint(18, 14)}],
+            }, undefined, {
+                background: 0x101f20, scrollZoom: false, distance: 1.85, grid: true, motionButton: button,
+            });
             if (!dispose) throw new Error('WebGL preview unavailable');
-            button.textContent = 'Show illustration';
-            status.textContent = 'Drag the model to rotate.';
         } catch {
             mount.replaceChildren(...illustration);
-            status.textContent = 'Interactive 3D is unavailable on this device.';
-        } finally {
-            button.disabled = false;
-            button.focus();
+            status.textContent = 'Static model preview';
+            status.hidden = false;
         }
-    });
+    }
+
+    showScene();
 })();

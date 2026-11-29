@@ -473,3 +473,12 @@ grid and floor outlines, with an amber highlight for the active unit.
 Map and Studio links carry the parcel and available unit selection, including
 the no-basemap preference when returning to the map. The regression suite
 reported 69 passed and one PostGIS-only skip.
+
+## Animated landing model and Studio hierarchy
+
+The landing hero now starts a locally rendered building animation, with an
+amber floor highlight, a basement and an exploded floor stack. It supports
+pausing, respects reduced motion and suspends animation offscreen. The Studio
+adds a building and unit filter to the model hierarchy. Existing model and
+property inspector controls remain available. Django reported 69 passing
+tests and one PostGIS-only skip.
