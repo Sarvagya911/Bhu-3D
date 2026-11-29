@@ -12,6 +12,8 @@ urlpatterns = [
     path('registry/restructuring/', restructuring_views.restructurings, name='restructurings'),
     path('registry/restructuring/<uuid:reference>/', restructuring_views.restructuring_detail,
          name='restructuring_detail'),
+    path('registry/analytics/', registry_views.analytics, name='registry_analytics'),
+    path('registry/analytics/csv/', registry_views.analytics, {'download': True}, name='registry_analytics_csv'),
     path('registry/', registry_views.registry, name='registry'),
     path('registry/<uuid:reference>/interests/', interest_views.spatial_interests, name='spatial_interests'),
     path('registry/<uuid:reference>/', registry_views.detail, name='registration_detail'),

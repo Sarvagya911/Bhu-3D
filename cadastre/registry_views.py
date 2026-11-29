@@ -1,3 +1,4 @@
+import csv
 from math import isfinite
 
 from pyproj.enums import TransformDirection
@@ -7,8 +8,11 @@ from django import forms
 from django.views.decorators.cache import never_cache
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, OperationalError
+from django.db.models import Avg, Count, F
+from django.db.models.functions import TruncMonth
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render, reverse
+from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.timezone import template_localtime
 from django.views.decorators.http import require_http_methods
@@ -102,6 +106,48 @@ def preview_vertices(application, data):
     return ring, elevation, transform
 
 
+def visible_applications(user):
+    applications = RegistrationApplication.objects.all()
+    if not user.has_perm('cadastre.change_registrationapplication'):
+        applications = applications.filter(submitted_by=user)
+    return applications
+
+
+@never_cache
+@officer_required
+@require_http_methods(['GET'])
+def analytics(request, download=False):
+    now = timezone.localtime()
+    start = now.replace(year=now.year - (now.month != 12), month=now.month % 12 + 1,
+                        day=1, hour=0, minute=0, second=0, microsecond=0)
+    groups = (
+        visible_applications(request.user).filter(submitted_at__gte=start, submitted_at__lte=now)
+        .annotate(month=TruncMonth('submitted_at'))
+        .values('month', 'state')
+        .annotate(count=Count('pk'), average_review=Avg(F('reviewed_at') - F('submitted_at')))
+        .order_by('-month', 'state')
+    )
+    labels = dict(RegistrationApplication.State.choices)
+    rows = [
+        {
+            'month': row['month'].strftime('%Y-%m'),
+            'status': labels[row['state']],
+            'count': row['count'],
+            'average_hours': round(row['average_review'].total_seconds() / 3600, 2)
+            if row['average_review'] is not None else None,
+        }
+        for row in groups
+    ]
+    if download:
+        response = HttpResponse(content_type='text/csv; charset=utf-8')
+        response['Content-Disposition'] = 'attachment; filename="registry-analytics.csv"'
+        writer = csv.DictWriter(response, fieldnames=('month', 'status', 'count', 'average_hours'))
+        writer.writeheader()
+        writer.writerows(rows)
+        return response
+    return render(request, 'registry_analytics.html', {'rows': rows, 'start': start, 'end': now})
+
+
 @officer_required
 @require_http_methods(['GET', 'POST'])
 def registry(request):
@@ -167,10 +213,7 @@ def registry(request):
             return redirect('registration_detail', reference=application.reference)
     if preview:
         return JsonResponse({'error': ' '.join(str(message) for errors in form.errors.values() for message in errors)}, status=400)
-    applications = RegistrationApplication.objects.select_related('building').order_by('-submitted_at')
-    if not request.user.has_perm('cadastre.change_registrationapplication'):
-        applications = applications.filter(submitted_by=request.user)
-    applications = list(applications[:100])
+    applications = list(visible_applications(request.user).select_related('building').order_by('-submitted_at')[:100])
     application_data = [
         {
             'unit': application.unit_number,

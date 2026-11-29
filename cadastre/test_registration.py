@@ -109,6 +109,44 @@ class RegistryWorkflowTests(RegistryFixture):
         self.assertEqual(rejected.review_snapshot['evidence'], recorded)
         self.assertEqual(self.client.get(reverse('property_passport', args=[rejected.reference])).status_code, 404)
 
+    def test_registry_analytics_scopes_monthly_counts_and_review_time(self):
+        import csv
+        from datetime import timedelta
+        from io import StringIO
+
+        from django.utils import timezone
+
+        url = reverse('registry_analytics')
+        self.assertEqual(self.client.get(url).status_code, 302)
+        footprint = rectangle(77.0001, 28.0001, .0002, .0002)
+        first = self.submit('First', footprint)
+        self.submit('Second', footprint)
+        second = RegistrationApplication.objects.get(unit_number='Second')
+        second.submitted_by = self.other
+        second.save(update_fields=['submitted_by'])
+        self.client.force_login(self.reviewer)
+        self.assertEqual(self.client.post(first, {'action': 'approve'}).status_code, 302)
+        submitted = timezone.now() - timedelta(days=45)
+        RegistrationApplication.objects.filter(unit_number='First').update(
+            submitted_at=submitted, reviewed_at=submitted + timedelta(hours=24),
+        )
+        rows = self.client.get(url).context['rows']
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[1]['average_hours'], 24)
+        self.assertEqual(rows[0]['status'], 'Pending review')
+
+        self.client.force_login(self.surveyor)
+        self.assertEqual(self.client.get(url).context['rows'], rows[1:])
+        csv_url = reverse('registry_analytics_csv')
+        result = self.client.get(csv_url)
+        self.assertIn('attachment', result.headers['Content-Disposition'])
+        exported = list(csv.DictReader(StringIO(result.content.decode())))
+        self.assertEqual(exported, [{
+            'month': rows[1]['month'], 'status': 'Approved', 'count': '1', 'average_hours': '24.0',
+        }])
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(url).context['rows'], rows[:1])
+
     def test_csv_export_uses_public_footprints_and_escapes_spreadsheet_formulas(self):
         import csv
         from io import StringIO

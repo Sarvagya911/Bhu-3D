@@ -67,7 +67,8 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Timeline | Not started | Unified rights and restructuring chronology, interactive time selection, historical 3D visualization and before/after overlays. |
 | AI | Not started | Permission-aware natural-language search and queries, disputed locale listing, exclusive overlaps, unverified commercial properties, height violations, version comparison, rejection explanation, missing documents, ownership summaries, map/studio results, document extraction, inconsistencies, recommendations, uncertainty, deterministic fallback, configurable providers and injection defenses. |
 | Analytics | In progress | Persisted counts, classifications, verification and status. |
-| Analytics | Not started | Trends, conflict distribution/severity, heatmaps, utilization, density, vertical development, historical growth, processing time, volume statistics, spatial analysis and report exports. |
+| Analytics | Browser verified | Monthly submission counts by current status, mean review time, and permission-scoped CSV export. |
+| Analytics | Not started | Broader trends, conflict distribution/severity, heatmaps, utilization, density, vertical development, historical growth, additional processing-time metrics, volume statistics, spatial analysis and additional report exports. |
 | Administration | Tested | Backend officer scope, permissions, object-level registry access, review, approval/rejection and ownership audit events. |
 | Administration | In progress | Government officer, surveyor, registrar, owner and public roles, user management, conflict resolution and activity history. |
 | Administration | Not started | Document review, notifications, configurable approvals and spatial rules. |

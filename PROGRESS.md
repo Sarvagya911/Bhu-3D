@@ -366,9 +366,18 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
   local suite passed 66 tests and skipped this PostGIS-only test. No hosted
   run or local database service was available for verification.
 
+## Registry analytics
+
+- The registry now reports monthly application counts by current status
+  and mean review time over a twelve-month window. The screen and CSV
+  apply the same application visibility rules as the registry.
+- Chrome verified approved and rejected records and the CSV attachment.
+  The Django suite passed 67 tests and skipped the PostGIS-only test.
+  Automated assertions cover date grouping, review duration, access scope,
+  and CSV parity.
+
 ### Continuation checkpoint
 
-Run the PostGIS job when a hosted run or database becomes available, and
-then evaluate indexed candidate filtering. Independent work can proceed
-with CSV analytics reporting and supporting-document workflows. Real IFC
-survey-model verification still needs a georeferenced survey file.
+Continue with supporting-document workflows for registry applications and
+role-scoped document review. Live PostGIS rehearsal and real IFC survey
+verification still require their respective inputs.
