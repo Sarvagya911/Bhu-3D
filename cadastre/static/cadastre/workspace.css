@@ -88,3 +88,18 @@ footer{display:flex;gap:18px;align-items:center;padding:5px 14px;border-top:1px 
     .layout { grid-template-columns: 11rem minmax(0, 1fr) 16rem; }
     .layout.nav-hidden { grid-template-columns: minmax(0, 1fr) 16rem; }
 }
+
+.layer-swatch { display: inline-block; width: .72rem; height: .72rem; border-radius: .16rem; vertical-align: -.03em; background: var(--swatch); }
+.parcel-swatch { --swatch: #6acbb9; }
+.building-swatch { --swatch: #9ac7ff; }
+.unit-swatch { --swatch: #39cfa5; }
+.disputed-swatch { --swatch: #ed7768; }
+.government-swatch { --swatch: #819eef; }
+.focus-swatch { --swatch: #efbe67; border: 2px solid var(--swatch); background: transparent; }
+.focus-swatch.is-filled { background: var(--swatch); }
+.map-key { position: absolute; right: .65rem; bottom: 2.35rem; z-index: 1; max-width: calc(100% - 1.3rem); padding: .45rem .65rem; background: var(--panel); border: 1px solid var(--line); border-radius: .5rem; font-size: .76rem; }
+.map-key summary { cursor: pointer; font-weight: 650; }
+.map-key ul { list-style: none; padding: 0; margin: .45rem 0 .1rem; }
+.map-key li + li { margin-top: .25rem; }
+.inspector a.studio-link { display: inline-block; border-radius: .45rem; padding: .5rem .75rem; background: var(--accent); color: var(--accent-text); font-weight: 700; }
+@media (max-width: 400px) { .workplace-title { display: none; } }

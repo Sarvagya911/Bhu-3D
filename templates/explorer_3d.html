@@ -43,7 +43,12 @@
 {% block content %}
 <div id="studio-root" class="relative w-full flex flex-col">
 
-    <h1 class="studio-title">3D Studio</h1>
+    <div class="studio-heading">
+        <h1 class="studio-title">3D Studio</h1>
+        {% if active_parcel %}
+        <a id="studio-map-link" href="{% url 'workspace' %}?parcel_id={{ active_parcel.id }}{% if request.GET.basemap == 'none' %}&amp;basemap=none{% endif %}">Locate on map ↗</a>
+        {% endif %}
+    </div>
     <!-- Top Floating Toolbar -->
     <div class="studio-toolbar bg-slate-900/90 backdrop-blur border-b border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 z-20">
         <!-- Parcel Selector -->
@@ -487,7 +492,7 @@
         // Ground Plane (Z=0)
         const groundGeo = new THREE.PlaneGeometry(120, 120);
         const groundMat = new THREE.MeshStandardMaterial({
-            color: 0x090d16,
+            color: 0x142920,
             roughness: 0.9,
             metalness: 0.1,
             side: THREE.DoubleSide
@@ -498,7 +503,7 @@
         groundGroup.add(ground);
 
         // Grid
-        const grid = new THREE.GridHelper(120, 60, 0x1e293b, 0x0f172a);
+        const grid = new THREE.GridHelper(120, 60, 0x46675c, 0x294239);
         grid.position.y = 0.02;
         groundGroup.add(grid);
 
@@ -546,7 +551,7 @@
         }
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-        const material = new THREE.LineBasicMaterial({color: 0x7a9db5, transparent: true, opacity: .55});
+        const material = new THREE.LineBasicMaterial({color: 0x9ebfcd, transparent: true, opacity: .72});
         const outline = new THREE.LineSegments(geometry, material);
         buildingOutlines.push(outline);
         buildingGroup.add(outline);
@@ -992,18 +997,30 @@
         }
     }
 
+    function syncMapSelection(unitId) {
+        const link = document.getElementById('studio-map-link');
+        if (!link) return;
+        const url = new URL(link.href);
+        if (unitId == null) url.searchParams.delete('unit_id');
+        else url.searchParams.set('unit_id', unitId);
+        link.href = url.href;
+    }
+
     function selectUnit(mesh) {
         if (selectedMesh) {
             selectedMesh.userData.wireframeLine.material.color.setHex(0xffffff);
             selectedMesh.userData.wireframeLine.material.opacity = 0.3;
             selectedMesh.material.color.setHex(selectedMesh.userData.originalColor);
+            selectedMesh.material.emissive.setHex(0x000000);
         }
 
         selectedMesh = mesh;
+        syncMapSelection(mesh.userData.unit.id);
         updateStudioSelection();
-        selectedMesh.userData.wireframeLine.material.color.setHex(0xf59e0b);
+        selectedMesh.userData.wireframeLine.material.color.setHex(0xffd47a);
         selectedMesh.userData.wireframeLine.material.opacity = 1.0;
-        selectedMesh.material.color.setHex(0xf59e0b);
+        selectedMesh.material.color.setHex(0xffbf57);
+        selectedMesh.material.emissive.setHex(0x4d2810);
 
         // Populate side inspector drawer
         const u = mesh.userData.unit;
@@ -1057,7 +1074,9 @@
             selectedMesh.userData.wireframeLine.material.color.setHex(0xffffff);
             selectedMesh.userData.wireframeLine.material.opacity = 0.3;
             selectedMesh.material.color.setHex(selectedMesh.userData.originalColor);
+            selectedMesh.material.emissive.setHex(0x000000);
             selectedMesh = null;
+            syncMapSelection();
             updateStudioSelection();
         }
         isolatedUnit = null;

@@ -29,9 +29,9 @@
     <aside id="navigation" aria-label="Workspace navigation">
         <nav><a href="{% url 'workspace' %}" aria-current="page">Spatial workspace</a><a href="{% url 'dashboard' %}">Overview</a><a href="{% url 'explorer_3d' %}">3D explorer</a><a href="{% url 'registry' %}">Registry</a><a href="{% url 'public_search' %}">Public verification</a></nav>
         <fieldset class="map-layers"><legend>Visible layers</legend>
-        <label><input type="checkbox" data-layer="parcel" checked> Parcels</label>
-        <label><input type="checkbox" data-layer="building" checked> Buildings</label>
-        <label><input type="checkbox" data-layer="unit" checked> Units</label>
+        <label><input type="checkbox" data-layer="parcel" checked> <span class="layer-swatch parcel-swatch"></span> Parcels</label>
+        <label><input type="checkbox" data-layer="building" checked> <span class="layer-swatch building-swatch"></span> Buildings</label>
+        <label><input type="checkbox" data-layer="unit" checked> <span class="layer-swatch unit-swatch"></span> Units</label>
         <label for="basemap">Basemap</label>
         <select id="basemap"><option value="street">OpenFreeMap streets</option><option value="none">No basemap</option></select>
         </fieldset>
@@ -51,6 +51,16 @@
                 <button id="redo" disabled type="button">Redo</button>
             {% endif %}
         </div>
+        <details class="map-key">
+            <summary>Map key</summary>
+            <ul>
+                <li><span class="layer-swatch focus-swatch"></span> Selected boundary</li>
+                <li><span class="layer-swatch unit-swatch"></span> Other property units</li>
+                <li><span class="layer-swatch disputed-swatch"></span> Disputed</li>
+                <li><span class="layer-swatch focus-swatch is-filled"></span> Mortgaged</li>
+                <li><span class="layer-swatch government-swatch"></span> Government</li>
+            </ul>
+        </details>
         <output id="measure-output" hidden></output>
     </main>
     <aside class="inspector" aria-label="Property inspector">

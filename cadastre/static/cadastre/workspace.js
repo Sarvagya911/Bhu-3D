@@ -3,6 +3,7 @@
 const byId = id => document.getElementById(id);
 const config = byId('workspace-config').dataset;
 const notice = byId('map-notice');
+const workspaceQuery = new URLSearchParams(location.search);
 const collection = features => ({type: 'FeatureCollection', features});
 const satellite = JSON.parse(byId('satellite-config').textContent);
 let map, selected, selectionRequest, editorMode, activeBuilding;
@@ -21,6 +22,7 @@ function make(tag, value, parent) {
 function link(parent, label, url) {
     const item = make('a', label, parent);
     item.href = url;
+    return item;
 }
 
 function status(value) {
@@ -98,6 +100,10 @@ let inspectedFeature;
 
 function showInspector(feature) {
     inspectedFeature = feature;
+    if (map?.getLayer('unit-focus')) {
+        map.setFilter('unit-focus', ['all', ['==', ['get', 'kind'], 'unit'],
+            ['==', ['get', 'id'], feature?.properties?.kind === 'unit' ? feature.properties.id : -1]]);
+    }
     const panel = byId('inspection');
     panel.replaceChildren();
     if (!selected) {
@@ -119,7 +125,10 @@ function showInspector(feature) {
         make('dd', value, details);
     }
     if (item?.composite) make('p', 'Open the property studio to see elevation-specific sections.', panel);
-    link(panel, 'Open property studio', selected.studio + (item?.kind === 'unit' ? `&unit_id=${item.id}` : ''));
+    const studioUrl = new URL(selected.studio, location.origin);
+    if (item?.kind === 'unit') studioUrl.searchParams.set('unit_id', item.id);
+    if (byId('basemap').value === 'none') studioUrl.searchParams.set('basemap', 'none');
+    link(panel, 'Open in 3D Studio ↗', studioUrl.href).classList.add('studio-link');
     link(panel, 'Download GeoJSON', selected.export);
     link(panel, 'Download CSV', selected.export_csv);
     if (item) {
@@ -172,15 +181,22 @@ function updateParcelSelection() {
     }
 }
 
+function markParcelOnMap() {
+    if (map?.getLayer('parcel-focus')) {
+        map.setFilter('parcel-focus', ['==', ['get', 'parcel'], selected?.id ?? -1]);
+    }
+}
+
 function showSelected(entry, entryData) {
     selected = {...entryData, url: entry.url};
     updateParcelSelection();
+    markParcelOnMap();
     showInspector();
     source('details', selected.features);
     if (byId('edit')) byId('edit').disabled = !mapReady;
 }
 
-async function selectParcel(entry, move) {
+async function selectParcel(entry, move, unitId) {
     if (editorMode) return status('Save or cancel your boundary before switching parcels.');
     selectionRequest?.abort();
     const controller = new AbortController();
@@ -189,6 +205,9 @@ async function selectParcel(entry, move) {
         const entryData = await request(entry.url, {signal: controller.signal});
         if (controller.signal.aborted) return;
         showSelected(entry, entryData);
+        const unit = unitId && entryData.features.find(feature =>
+            feature.properties.kind === 'unit' && String(feature.properties.id) === unitId);
+        if (unit) showInspector(unit);
         if (move && map) {
             const ring = footprintPoints(entryData.ring);
             if (ring.length > 2 && ring.every(point => point.length === 2 && point.every(Number.isFinite))) {
@@ -212,13 +231,17 @@ function setTheme(theme) {
     document.documentElement.dataset.theme = theme;
     byId('theme').textContent = theme === 'dark' ? 'Light theme' : 'Dark theme';
     byId('theme').setAttribute('aria-pressed', String(theme === 'light'));
-    if (map?.getLayer('background')) map.setPaintProperty('background', 'background-color', theme === 'light' ? '#e1e7eb' : '#223038');
+    if (!map?.getLayer('background')) return;
+    const light = theme === 'light';
+    map.setPaintProperty('background', 'background-color', light ? '#e8efec' : '#162521');
+    map.setPaintProperty('parcel', 'fill-outline-color', light ? '#126b61' : '#6acbb9');
+    map.setPaintProperty('building', 'line-color', light ? '#225789' : '#9ac7ff');
 }
 
 async function setupMap() {
     if (!window.maplibregl) return status('Map library unavailable. Parcel search, records, and downloads remain available.');
     let street = {};
-    const plainMap = new URLSearchParams(location.search).get('basemap') === 'none';
+    const plainMap = workspaceQuery.get('basemap') === 'none';
     if (plainMap) {
         byId('basemap').value = 'none';
         byId('basemap').querySelector('[value=street]').disabled = true;
@@ -257,8 +280,10 @@ async function setupMap() {
     });
     layers.push(
         {id: 'parcel', type: 'fill', source: 'parcels', paint: {'fill-color': '#167f8e', 'fill-opacity': .27, 'fill-outline-color': '#105968'}},
+        {id: 'parcel-focus', type: 'line', source: 'parcels', filter: ['==', ['get', 'parcel'], -1], paint: {'line-color': '#deac4f', 'line-width': 3}},
         {id: 'building', type: 'line', source: 'details', filter: kind('building'), paint: {'line-color': '#1b547c', 'line-width': 2}},
-        {id: 'unit', type: 'fill', source: 'details', filter: kind('unit'), paint: {'fill-color': unitColor, 'fill-opacity': .44}},
+        {id: 'unit', type: 'fill', source: 'details', filter: kind('unit'), paint: {'fill-color': unitColor, 'fill-opacity': .52}},
+        {id: 'unit-focus', type: 'line', source: 'details', filter: ['==', ['get', 'id'], -1], paint: {'line-color': '#ffe19d', 'line-width': 3}},
         extrude('building', '#557d99', .28), extrude('unit', unitColor, .77),
         {id: 'history', type: 'line', source: 'history', paint: {'line-color': '#fab861', 'line-width': 3, 'line-dasharray': [2, 2]}},
         {id: 'draft', type: 'line', source: 'draft', paint: {'line-color': '#2559ee', 'line-width': 3}},
@@ -284,6 +309,7 @@ async function setupMap() {
     map.on('load', () => {
         mapReady = true;
         setTheme(document.documentElement.dataset.theme);
+        markParcelOnMap();
         source('parcels', parcels.map(parcel => parcel.feature).filter(Boolean));
         if (selected) { source('details', selected.features); showInspector(inspectedFeature); }
         for (const id of ['mode', 'measure', 'draw']) if (byId(id)) byId(id).disabled = false;
@@ -336,6 +362,13 @@ async function setupMap() {
 
 function applyBasemap() {
     const choice = byId('basemap').value;
+    const studioLink = document.querySelector('.studio-link');
+    if (studioLink) {
+        const url = new URL(studioLink.href);
+        if (choice === 'none') url.searchParams.set('basemap', 'none');
+        else url.searchParams.delete('basemap');
+        studioLink.href = url.href;
+    }
     for (const layer of streetLayers) {
         if (map?.getLayer(layer)) map.setLayoutProperty(layer, 'visibility', choice === 'street' ? 'visible' : 'none');
     }
@@ -347,6 +380,7 @@ function applyLayers() {
     document.querySelectorAll('[data-layer]').forEach(input => {
         const name = input.dataset.layer;
         if (map?.getLayer(name)) map.setLayoutProperty(name, 'visibility', input.checked && (name === 'parcel' || !pitched) ? 'visible' : 'none');
+        if (map?.getLayer(name + '-focus')) map.setLayoutProperty(name + '-focus', 'visibility', input.checked ? 'visible' : 'none');
         if (map?.getLayer(name + '-3d')) map.setLayoutProperty(name + '-3d', 'visibility', input.checked && pitched ? 'visible' : 'none');
     });
 }
@@ -628,4 +662,7 @@ window.addEventListener('keydown', event => {
     }
 });
 setupMap();
-refreshList().catch(error => status(error.message));
+refreshList().then(() => {
+    const parcel = parcels.find(entry => String(entry.id) === workspaceQuery.get('parcel_id'));
+    if (parcel) return selectParcel(parcel, true, workspaceQuery.get('unit_id'));
+}).catch(error => status(error.message));

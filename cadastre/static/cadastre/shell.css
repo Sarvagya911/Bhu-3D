@@ -348,3 +348,8 @@
     #studio-root:fullscreen .studio-workbench { grid-template-rows: minmax(0, 1fr) minmax(0, 28dvh); }
     #studio-root:fullscreen .studio-controls { max-height: 28dvh; }
 }
+
+.studio-heading { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding-inline: 1rem; border-bottom: 1px solid var(--app-border); }
+.studio-heading .studio-title { border: 0; padding-inline: 0; }
+.studio-heading > a { padding: .4rem .65rem; color: var(--app-accent); border: 1px solid var(--app-border); border-radius: .4rem; font-size: .78rem; white-space: nowrap; }
+.studio-heading > a:hover { background: var(--app-raised); }

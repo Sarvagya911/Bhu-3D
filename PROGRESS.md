@@ -464,3 +464,12 @@ Moved the Studio's scene controls into a separate dock and kept property
 details in the contextual inspector. On narrow screens the dock sits below
 the model. Tightened the map panels. Browser checks on the rehearsal dataset
 confirmed no-basemap parcel inspection and the Studio scene hierarchy.
+
+## Map and Studio visual clarity
+
+Added a compact map key, clearer parcel and building styling, and a gold
+outline for the selected parcel or unit. The Studio has a brighter ground
+grid and floor outlines, with an amber highlight for the active unit.
+Map and Studio links carry the parcel and available unit selection, including
+the no-basemap preference when returning to the map. The regression suite
+reported 69 passed and one PostGIS-only skip.
