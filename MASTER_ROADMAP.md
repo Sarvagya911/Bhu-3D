@@ -76,7 +76,8 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Connect | Browser verified | KML Polygon and MultiGeometry footprint intake into the parcel editor. |
 | Connect | Browser verified | Optional IFC4 rectangular and straight-sided profile intake, including interior holes, with explicit georeferencing, space selection by GlobalId and batch draft preparation with overlap reporting. |
 | Connect | Browser verified | Parcel CSV export and footprint intake with explicit EPSG:4326 WKT and parcel selection. |
-| Connect | Not started | General IFC/BIM, DXF, CityGML, survey and registry datasets, OGC interfaces. Investigate LiDAR, LAS/LAZ, drones, photogrammetry, 3D Tiles, reconstruction and imagery change detection. |
+| Connect | Tested | Surveyed DXF conversion for one closed straight-sided lightweight polyline. |
+| Connect | Not started | General IFC/BIM, broader DXF support, CityGML, survey and registry datasets, OGC interfaces. Investigate LiDAR, LAS/LAZ, drones, photogrammetry, 3D Tiles, reconstruction and imagery change detection. |
 | Digital Twin | Browser verified | Multiple parcels, examples of residential/commercial/mixed-use development, underground and composite property geometry, selected property inspector and status styling. |
 | Digital Twin | Not started | Urban-scale hierarchies, citywide status layers and history, spatial filtering, level of detail and large-scene optimization. |
 
@@ -92,7 +93,7 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Architecture | Blocked | Actual PostGIS integration, spatial indexes, migration performance and concurrency rehearsal require a live PostGIS instance. Compose pilot exists. |
 | Architecture | In progress | Modular architecture, typed interfaces, REST docs, SQLite-to-PostGIS transfer and rollback. |
 | Architecture | Tested | Application liveness and database readiness probes, SQLite backup and recovery rehearsal. |
-| Architecture | Implemented | GitHub Actions checks for Django and the React bundle. Hosted execution pending. |
+| Architecture | Implemented | GitHub Actions checks for SQLite, a PostgreSQL/PostGIS service and the React bundle. Hosted execution pending. |
 | Architecture | Not started | Workers, geometry caching, structured logging, production assets, PostgreSQL backup/recovery procedures, automated deployment and verified production deployment. |
 | Security | Tested | Authentication, CSRF, existing staff and object-level checks, file/type/size validation, public record redaction and verification privacy. |
 | Security | In progress | Session/secret configuration, backend validation, injection review, authorization audit, audit integrity and production settings. |

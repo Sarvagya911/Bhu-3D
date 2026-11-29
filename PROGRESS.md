@@ -355,8 +355,20 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
   All 65 Django tests passed, including a polygon with a hole, ambiguous row
   selection, unsupported CRS, access control and the upload size limit.
 
+## DXF footprint conversion and hosted PostGIS checks
+
+- Added an optional DXF converter that selects one closed lightweight
+  polyline by layer and uses the stated projected EPSG CRS to produce
+  editor-ready WGS84 GeoJSON. A synthetic test verifies the expected corners
+  and rejects curved or ambiguous outlines.
+- Added a hosted PostGIS regression job and a concurrency test which checks
+  that exactly one of two simultaneous overlapping approvals commits. The
+  local suite passed 66 tests and skipped this PostGIS-only test. No hosted
+  run or local database service was available for verification.
+
 ### Continuation checkpoint
 
-Continue interoperability with a bounded DXF footprint importer using an
-explicit surveyed coordinate reference. Real IFC survey-model verification
-and live PostGIS rehearsal still require their respective inputs.
+Run the PostGIS job when a hosted run or database becomes available, and
+then evaluate indexed candidate filtering. Independent work can proceed
+with CSV analytics reporting and supporting-document workflows. Real IFC
+survey-model verification still needs a georeferenced survey file.

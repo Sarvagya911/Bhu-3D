@@ -288,3 +288,19 @@ To load a parcel footprint back into the editor, choose the CSV using the
 footprint file input. For files with multiple parcel rows, enter the desired
 identifier before choosing the file. Intake accepts 2D WKT with an explicit
 EPSG:4326 declaration. Review and save the draft through the usual workflow.
+
+
+### Surveyed DXF footprints
+
+Install the optional dependencies with `python -m pip install -r requirements-dxf.txt`.
+Convert a trusted text DXF with
+`python manage.py import_dxf_footprint parcel.dxf --epsg 32643 --layer parcel > parcel.geojson`.
+Use the EPSG code supplied with the survey. The drawing must declare metre
+units and contain exactly one closed, straight-sided lightweight polyline
+on the selected layer. Open the output with the parcel editor's footprint
+input and review it before saving.
+
+The PostGIS CI job runs migrations and the Django suite against a disposable
+PostgreSQL/PostGIS service. The concurrency test requires permission to
+create the PostGIS extension in the test database. The application continues
+to process spatial geometry in GEOS while indexed PostGIS queries are pending.
