@@ -74,7 +74,7 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Connect | Tested | GeoJSON import/export for supported records. |
 | Connect | Tested | KML export of parcel, building and active-unit footprints. |
 | Connect | Browser verified | KML Polygon and MultiGeometry footprint intake into the parcel editor. |
-| Connect | Browser verified | Optional IFC4 rectangular space conversion with explicit georeferencing and registry draft intake. |
+| Connect | Browser verified | Optional IFC4 rectangular and straight-sided profile intake with explicit georeferencing and space selection by GlobalId. |
 | Connect | Not started | CSV, general IFC/BIM, DXF, CityGML, survey and registry datasets, OGC interfaces. Investigate LiDAR, LAS/LAZ, drones, photogrammetry, 3D Tiles, reconstruction and imagery change detection. |
 | Digital Twin | Browser verified | Multiple parcels, examples of residential/commercial/mixed-use development, underground and composite property geometry, selected property inspector and status styling. |
 | Digital Twin | Not started | Urban-scale hierarchies, citywide status layers and history, spatial filtering, level of detail and large-scene optimization. |

@@ -263,9 +263,11 @@ without saving a registration. Select the same building in the registry,
 load the JSON under **Load an IFC draft**, and review the 3D preview before
 submission.
 
-The importer supports a single IFC4 IfcSpace with one vertical rectangular
-extrusion and one explicit IfcMapConversion. The map CRS must have an EPSG
+The importer supports an IFC4 IfcSpace with one vertical rectangular or
+straight-sided closed-profile extrusion and one explicit IfcMapConversion.
+For a file containing multiple spaces, add `--space-guid <GlobalId>` to
+select the space to import. The map CRS must have an EPSG
 code and metre axes, and the vertical datum must explicitly identify mean
 sea level. Use locally trusted STEP files up to 2 MB. The browser loads the
-generated draft JSON. Curved profiles, arbitrary solids, multiple spaces
+generated draft JSON. Curved profiles, profiles with holes, arbitrary solids, batch registration
 and automatic datum conversion remain outside this workflow.

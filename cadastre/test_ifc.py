@@ -9,13 +9,14 @@ from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from pyproj import Transformer
+from shapely.geometry import Polygon
 
 from .ifc import read_ifc_space
 from .models import BuildingStructure, RegistrationApplication
 from .test_registration import RegistryFixture
 
 
-def make_ifc(path, *, mapped=True, datum='MSL', tilt=False):
+def make_ifc(path, *, mapped=True, datum='MSL', tilt=False, extra_space=False):
     import ifcopenshell
 
     model = ifcopenshell.file(schema='IFC4')
@@ -35,7 +36,19 @@ def make_ifc(path, *, mapped=True, datum='MSL', tilt=False):
     representation = model.create_entity('IfcShapeRepresentation', context, 'Body', 'SweptSolid', (solid,))
     shape = model.create_entity('IfcProductDefinitionShape', None, None, (representation,))
     model.create_entity('IfcSpace', GlobalId=ifcopenshell.guid.new(), Representation=shape)
+    second_guid = None
+    if extra_space:
+        points = [model.create_entity('IfcCartesianPoint', (float(x), float(y)))
+                  for x, y in [(0, 0), (8, 0), (8, 3), (3, 3), (3, 8), (0, 8), (0, 0)]]
+        curve = model.create_entity('IfcPolyline', points)
+        concave = model.create_entity('IfcArbitraryClosedProfileDef', 'AREA', None, curve)
+        prism = model.create_entity('IfcExtrudedAreaSolid', concave, origin, direction, 4.)
+        body = model.create_entity('IfcShapeRepresentation', context, 'Body', 'SweptSolid', (prism,))
+        extra = model.create_entity('IfcProductDefinitionShape', None, None, (body,))
+        second_guid = ifcopenshell.guid.new()
+        model.create_entity('IfcSpace', GlobalId=second_guid, Representation=extra)
     model.write(str(path))
+    return second_guid
 
 
 @skipUnless(find_spec('ifcopenshell'), 'Optional IFC toolchain is unavailable.')
@@ -84,3 +97,19 @@ class IfcIntakeTests(RegistryFixture):
                     make_ifc(source, **options)
                     with self.assertRaisesMessage(ValidationError, message):
                         read_ifc_space(source)
+
+
+    def test_selects_concave_space_from_multi_space_file(self):
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / 'spaces.ifc'
+            guid = make_ifc(source, extra_space=True)
+            with self.assertRaisesMessage(ValidationError, '--space-guid'):
+                read_ifc_space(source)
+            with self.assertRaisesMessage(ValidationError, 'exactly one IfcSpace'):
+                read_ifc_space(source, 'unknown')
+            footprint, lower, upper = read_ifc_space(source, guid)
+        to_map = Transformer.from_crs(4326, 32643, always_xy=True)
+        geometry = Polygon([to_map.transform(*point) for point in footprint])
+        self.assertAlmostEqual(geometry.area, 39, places=5)
+        self.assertGreater(geometry.convex_hull.area, geometry.area)
+        self.assertEqual((lower, upper), (210, 214))

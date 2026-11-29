@@ -339,11 +339,11 @@
             if (!draft || String(draft.building) !== select.value || !select.value) {
                 throw new Error('Select the building named in the IFC draft before loading it.');
             }
-            if (!Array.isArray(draft.footprint) || draft.footprint.length !== 5 ||
+            if (!Array.isArray(draft.footprint) || draft.footprint.length < 4 || draft.footprint.length > 129 ||
                 !draft.footprint.every(point => Array.isArray(point) && point.length === 2 &&
                     point.every(Number.isFinite) && Math.abs(point[0]) <= 180 && Math.abs(point[1]) <= 85) ||
                 !Number.isFinite(draft.lower) || !Number.isFinite(draft.upper) || draft.lower >= draft.upper) {
-                throw new Error('The IFC draft does not contain a valid rectangular footprint and elevation range.');
+                throw new Error('The IFC draft does not contain a valid polygon footprint and elevation range.');
             }
             recordEdit();
             lower.value = draft.lower;

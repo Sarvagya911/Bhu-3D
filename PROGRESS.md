@@ -317,9 +317,16 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
   No registration was submitted during browser QA. No external survey file
   has been used for verification.
 
+## Concave IFC profiles and multi-space selection
+
+- Straight-sided closed polylines now retain their concave corners. The
+  importer reconstructs both caps from the mesh and checks that they match.
+  Multi-space files require an explicit GlobalId to select one space.
+- Chrome rendered a six-corner synthetic draft at 155.97 m³. Django tests
+  verify the known concave area, mapped elevations and invalid selections.
+
 ### Continuation checkpoint
 
-Rehearse live PostGIS when a database runtime becomes available. For wider
-BIM compatibility, add independent georeferenced fixtures for non-rectangular
-vertical profiles and multi-space files before extending the supported
-representation set.
+Rehearse live PostGIS when a database runtime becomes available. For IFC,
+verify against a real georeferenced survey model and add independent fixtures
+before enabling profiles with holes or batch drafts.

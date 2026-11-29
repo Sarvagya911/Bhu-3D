@@ -1,4 +1,4 @@
-"""Convert a bounded IFC4 rectangular space to a registry footprint."""
+"""Convert a bounded IFC4 polygonal space to a registry footprint."""
 
 from math import isfinite
 from re import fullmatch
@@ -6,14 +6,15 @@ from re import fullmatch
 from django.core.exceptions import ValidationError
 from pyproj import CRS, Transformer
 from pyproj.exceptions import ProjError
-from shapely.geometry import MultiPoint
+from shapely import union_all
+from shapely.geometry import Polygon
 
 from .geometry import geographic_geometry
 
 MAX_IFC_BYTES = 2_000_000
 
 
-def read_ifc_space(path):
+def read_ifc_space(path, space_guid=None):
     try:
         import ifcopenshell
         import ifcopenshell.geom
@@ -34,8 +35,14 @@ def read_ifc_space(path):
         raise ValidationError('This importer supports IFC4.')
     spaces = model.by_type('IfcSpace')
     conversions = model.by_type('IfcMapConversion')
-    if len(spaces) != 1 or len(conversions) != 1:
-        raise ValidationError('Supply one IfcSpace and one explicit map conversion.')
+    if len(conversions) != 1:
+        raise ValidationError('Supply one explicit map conversion.')
+    if space_guid:
+        spaces = [space for space in spaces if space.GlobalId == space_guid]
+        if len(spaces) != 1:
+            raise ValidationError('The supplied GlobalId must identify exactly one IfcSpace.')
+    elif len(spaces) != 1:
+        raise ValidationError('Supply one IfcSpace or select one using --space-guid.')
     space, conversion = spaces[0], conversions[0]
     target = conversion.TargetCRS
     if not target or not target.is_a('IfcProjectedCRS'):
@@ -60,8 +67,20 @@ def read_ifc_space(path):
     if context != conversion.SourceCRS:
         raise ValidationError('The space Body must use the georeferenced model context.')
     solid = body.Items[0]
-    if not solid.is_a('IfcExtrudedAreaSolid') or not solid.SweptArea or not solid.SweptArea.is_a('IfcRectangleProfileDef'):
-        raise ValidationError('This importer supports one rectangular extruded space.')
+    profile = solid.SweptArea if solid.is_a('IfcExtrudedAreaSolid') else None
+    if not profile or profile.is_a() not in {'IfcRectangleProfileDef', 'IfcArbitraryClosedProfileDef'}:
+        raise ValidationError('Choose one rectangular or straight-sided closed profile extrusion.')
+    if profile.is_a('IfcArbitraryClosedProfileDef'):
+        curve = profile.OuterCurve
+        if not curve or not curve.is_a('IfcPolyline') or not 4 <= len(curve.Points) <= 129:
+            raise ValidationError('The profile requires a closed polyline with up to 128 vertices.')
+        points = [point.Coordinates for point in curve.Points]
+        if points[0] != points[-1] or not all(
+            len(point) == 2 and all(isfinite(value) for value in point) for point in points
+        ):
+            raise ValidationError('The profile must use a closed, finite 2D polyline.')
+        if not Polygon(points).is_valid:
+            raise ValidationError('The IFC profile boundary has invalid topology.')
 
     try:
         crs = CRS.from_epsg(int(epsg[1]))
@@ -78,17 +97,23 @@ def read_ifc_space(path):
         raise ValidationError('The IFC space or map conversion could not be evaluated.') from error
     if not mapped or not all(isfinite(value) for vertex in mapped for value in vertex):
         raise ValidationError('The mapped IFC space contains invalid coordinates.')
-    levels = {}
-    for x, y, z in mapped:
-        levels.setdefault(round(z, 6), set()).add((round(x, 6), round(y, 6)))
-    elevations = sorted(levels)
-    if len(elevations) != 2 or len(levels[elevations[0]]) != 4 or levels[elevations[0]] != levels[elevations[1]]:
-        raise ValidationError('The mapped space must be a vertical extrusion with matching rectangular ends.')
-    outline = MultiPoint(list(levels[elevations[0]])).convex_hull
-    if outline.geom_type != 'Polygon' or len(outline.exterior.coords) != 5:
-        raise ValidationError('The mapped space must have four exterior corners.')
+    vertices = [tuple(round(value, 6) for value in vertex) for vertex in mapped]
+    elevations = sorted({vertex[2] for vertex in vertices})
+    if len(elevations) != 2:
+        raise ValidationError('The mapped space must be a vertical extrusion with two horizontal ends.')
+    faces = mesh.geometry.faces
+    caps = [[], []]
+    for index in range(0, len(faces), 3):
+        triangle = [vertices[vertex] for vertex in faces[index:index + 3]]
+        for side, elevation in enumerate(elevations):
+            if all(vertex[2] == elevation for vertex in triangle):
+                caps[side].append(Polygon([vertex[:2] for vertex in triangle]))
+    bottom, top = map(union_all, caps)
+    if (bottom.geom_type != 'Polygon' or bottom.is_empty or not bottom.is_valid
+            or bottom.interiors or not top.equals(bottom)):
+        raise ValidationError('The mapped space must be a vertical extrusion with matching polygonal ends.')
     try:
-        footprint = [list(to_wgs84.transform(x, y, errcheck=True)) for x, y in outline.exterior.coords]
+        footprint = [list(to_wgs84.transform(x, y, errcheck=True)) for x, y in bottom.exterior.coords]
         geographic_geometry(footprint)
     except ProjError as error:
         raise ValidationError('The IFC footprint could not be transformed to WGS84.') from error
