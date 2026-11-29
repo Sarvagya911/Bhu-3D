@@ -112,10 +112,9 @@
         </div>
     </div>
 
-    <!-- 3D Canvas Container -->
-    <div id="canvas-container">
-        <!-- Floating Interactive Control Overlay (Left) -->
-        <div class="absolute top-4 left-4 z-10 studio-controls space-y-3 pointer-events-none">
+    <div class="studio-workbench">
+        <aside class="studio-controls space-y-3" aria-label="Scene controls">
+            <h2>Scene controls</h2>
             <details class="bg-slate-900 border border-slate-700 rounded-lg p-3 pointer-events-auto text-xs">
                 <summary>Scene hierarchy</summary>
                 <div id="scene-hierarchy" class="max-h-40 overflow-y-auto"></div>
@@ -198,7 +197,8 @@
                     <!-- Populated dynamically via JS -->
                 </select>
             </div>
-        </div>
+        </aside>
+        <div id="canvas-container" aria-label="3D property viewport">
 
         <!-- Hover Tooltip -->
         <div id="unitTooltip" class="absolute hidden z-30 pointer-events-none bg-slate-900/95 border border-amber-500/50 p-2.5 rounded-lg shadow-2xl text-xs font-sans text-slate-100">
@@ -297,7 +297,7 @@
         </div>
 
         <!-- Bottom Status Bar -->
-        <div class="absolute bottom-4 left-4 right-4 z-10 flex flex-wrap items-center justify-between pointer-events-none text-xs text-slate-400">
+        <div class="studio-status absolute bottom-4 left-4 right-4 z-10 flex flex-wrap items-center justify-between pointer-events-none text-xs text-slate-400">
             <div class="bg-slate-900/80 backdrop-blur px-3 py-1.5 rounded-lg border border-slate-800 pointer-events-auto flex items-center gap-4">
                 <span><i class="fa-solid fa-mouse text-amber-400"></i> <strong>Left Click + Drag:</strong> Rotate</span>
                 <span><strong>Right Click + Drag:</strong> Pan</span>
@@ -426,7 +426,7 @@
         raycaster = new THREE.Raycaster();
         mouse = new THREE.Vector2();
 
-        window.addEventListener('resize', onWindowResize);
+        new ResizeObserver(onWindowResize).observe(container);
         renderer.domElement.addEventListener('mousemove', onMouseMove);
         renderer.domElement.addEventListener('click', onMouseClick);
 

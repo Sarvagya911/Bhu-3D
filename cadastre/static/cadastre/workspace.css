@@ -75,3 +75,16 @@ footer{display:flex;gap:18px;align-items:center;padding:5px 14px;border-top:1px 
     box-shadow: inset 3px 0 var(--accent);
     padding-inline-start: 12px;
 }
+
+.workplace-title { margin: 0; padding-left: .75rem; border-left: 1px solid var(--line); color: var(--muted); font-size: .82rem; font-weight: 650; }
+#navigation, .inspector { padding: .75rem; }
+#navigation nav { border-bottom: 1px solid var(--line); padding-bottom: .65rem; }
+#navigation nav a { padding: .38rem .55rem; font-size: .8rem; }
+.inspector > h2 { margin-top: .2rem; padding-bottom: .6rem; border-bottom: 1px solid var(--line); }
+#inspection h3 { font-size: 1rem; }
+#inspection dt { color: var(--muted); }
+#inspection dd { font-variant-numeric: tabular-nums; }
+@media (min-width: 1100px) {
+    .layout { grid-template-columns: 11rem minmax(0, 1fr) 16rem; }
+    .layout.nav-hidden { grid-template-columns: minmax(0, 1fr) 16rem; }
+}

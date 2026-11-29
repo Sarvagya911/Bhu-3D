@@ -457,3 +457,10 @@ Functional scope is frozen. Premium UI/UX is the next milestone.
   across 19 application routes at the six requested widths. The sweep found
   narrow Studio and timeline overflow, addressed by viewport and control
   sizing changes.
+
+## Canvas-first workspaces
+
+Moved the Studio's scene controls into a separate dock and kept property
+details in the contextual inspector. On narrow screens the dock sits below
+the model. Tightened the map panels. Browser checks on the rehearsal dataset
+confirmed no-basemap parcel inspection and the Studio scene hierarchy.

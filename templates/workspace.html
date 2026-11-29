@@ -15,8 +15,9 @@
 </head>
 <body>
 <header class="topbar">
-    <button id="navigation-toggle" type="button" aria-label="Toggle navigation" aria-expanded="true">☰</button>
+    <button id="navigation-toggle" type="button" aria-label="Toggle map sidebar" aria-controls="navigation" aria-expanded="true">☰</button>
     <a class="brand" href="{% url 'dashboard' %}" aria-label="Bhu3D overview">Bhu<span>3D</span></a>
+    <h1 class="workplace-title">Map workspace</h1>
     <form id="search-form" role="search">
         <label class="sr-only" for="search">Find a parcel or coordinates</label>
         <input id="search" type="search" placeholder="Search parcel, address, or lat, lon" autocomplete="off">
@@ -27,7 +28,7 @@
 <div class="layout">
     <aside id="navigation" aria-label="Workspace navigation">
         <nav><a href="{% url 'workspace' %}" aria-current="page">Spatial workspace</a><a href="{% url 'dashboard' %}">Overview</a><a href="{% url 'explorer_3d' %}">3D explorer</a><a href="{% url 'registry' %}">Registry</a><a href="{% url 'public_search' %}">Public verification</a></nav>
-        <fieldset class="map-layers"><legend>Map layers</legend>
+        <fieldset class="map-layers"><legend>Visible layers</legend>
         <label><input type="checkbox" data-layer="parcel" checked> Parcels</label>
         <label><input type="checkbox" data-layer="building" checked> Buildings</label>
         <label><input type="checkbox" data-layer="unit" checked> Units</label>
