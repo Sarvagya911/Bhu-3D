@@ -15,6 +15,7 @@ urlpatterns = [
     path('registry/analytics/', registry_views.analytics, name='registry_analytics'),
     path('registry/analytics/csv/', registry_views.analytics, {'download': True}, name='registry_analytics_csv'),
     path('registry/', registry_views.registry, name='registry'),
+    path('registry/<uuid:reference>/timeline/', registry_views.timeline, name='property_timeline'),
     path('registry/<uuid:reference>/documents/', document_views.documents, name='registry_documents'),
     path('registry/<uuid:reference>/documents/<uuid:document>/', document_views.download,
          name='registry_document_download'),

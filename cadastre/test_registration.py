@@ -424,7 +424,17 @@ class RegistryWorkflowTests(RegistryFixture):
         self.assertNotEqual(amendment.passport['footprint'], original.passport['footprint'])
         self.assertContains(self.client.get(amendment_path), 'Version 1')
         self.assertContains(self.client.get(amendment_path), 'Version 2')
+        timeline = reverse('property_timeline', args=[amendment.reference])
+        history = self.client.get(timeline)
+        versions = history.context['versions']
+        self.assertEqual(len(versions), 2)
+        self.assertEqual(versions[0]['geometry']['bottom'], original.passport['lower'])
+        self.assertNotEqual(versions[0]['geometry']['sections'], versions[1]['geometry']['sections'])
+        self.assertEqual([event['label'] for event in history.context['events']].count('Approved'), 2)
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(timeline).status_code, 404)
         self.client.logout()
+        self.assertEqual(self.client.get(timeline).status_code, 302)
         self.assertContains(self.client.get(reverse('property_passport', args=[original.reference])), 'superseded')
         self.assertContains(self.client.get(reverse('property_passport', args=[amendment.reference])), 'Record integrity verified')
 

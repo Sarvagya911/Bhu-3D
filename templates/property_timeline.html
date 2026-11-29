@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Property timeline | Bhu3D{% endblock %}
+{% block content %}
+<section class="mx-auto max-w-5xl space-y-5 px-4 py-8">
+    <a class="text-amber-300 underline" href="{% url 'registration_detail' application.reference %}">Back to registration</a>
+    <h1 class="text-3xl font-bold">Property timeline</h1>
+    <p>{{ application.building.name }} · {{ application.unit_number }}</p>
+    {% if versions %}
+    <section class="space-y-3">
+        <h2 class="text-xl font-semibold">Historical 3D comparison</h2>
+        <div class="flex flex-wrap gap-4">
+            <label>Primary version
+                <select id="timeline-primary" class="rounded bg-slate-900 p-2">
+                    {% for version in versions %}<option value="{{ forloop.counter0 }}"{% if forloop.last %} selected{% endif %}>{{ version.label }}</option>{% endfor %}
+                </select>
+            </label>
+            {% if versions|length > 1 %}
+            <label>Compare with
+                <select id="timeline-compare" class="rounded bg-slate-900 p-2">
+                    <option value="">None</option>
+                    {% for version in versions %}<option value="{{ forloop.counter0 }}">{{ version.label }}</option>{% endfor %}
+                </select>
+            </label>
+            {% endif %}
+        </div>
+        <p id="timeline-legend" class="text-sm text-slate-300" role="status">Primary version in blue.</p>
+        <div id="timeline-volume" class="h-80 overflow-hidden rounded-lg border border-slate-700" aria-label="Historical property geometry"></div>
+    </section>
+    {{ versions|json_script:"timeline-versions" }}
+    {% endif %}
+    <section class="space-y-3">
+        <h2 class="text-xl font-semibold">Recorded events</h2>
+        <ol class="space-y-3">
+            {% for event in events %}
+            <li class="border-b border-slate-700 pb-3">
+                <time class="text-sm text-slate-300" datetime="{{ event.at|date:'c' }}">{{ event.at|date:"j M Y H:i T" }}</time>
+                <p class="font-medium">{{ event.label }}</p>
+                {% if event.note %}<p class="break-words text-sm text-slate-300">{{ event.note }}</p>{% endif %}
+            </li>
+            {% endfor %}
+        </ol>
+    </section>
+</section>
+{% endblock %}
+{% block extra_scripts %}
+{% if versions %}
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="{% static 'cadastre/volume-preview.js' %}"></script>
+<script src="{% static 'cadastre/property-timeline.js' %}"></script>
+{% endif %}
+{% endblock %}

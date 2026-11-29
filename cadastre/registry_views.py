@@ -8,18 +8,18 @@ from django import forms
 from django.views.decorators.cache import never_cache
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, OperationalError
-from django.db.models import Avg, Count, F
+from django.db.models import Avg, Count, F, Q
 from django.db.models.functions import TruncMonth
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render, reverse
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.timezone import template_localtime
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_safe
 
 from .geometry import geographic_geometry, metric_transform, project_geometry
 from .volumes import build_volume, horizontal_footprint, is_composite
-from .models import RegistrationApplication
+from .models import PropertyRestructuring, RegistrationApplication, SpatialInterest
 from .passport_pdf import render_passport_pdf
 from .registration import digest, inspect, review, revoke_passport
 from .restructuring import lineage_successors
@@ -289,7 +289,7 @@ def successor(application):
     return application.amendments.filter(state=RegistrationApplication.State.APPROVED).first()
 
 
-def passport_volume(snapshot):
+def passport_volume(snapshot, origin=None):
     """Build the public preview only from the integrity-checked snapshot."""
     try:
         footprint = snapshot['footprint']
@@ -299,13 +299,66 @@ def passport_volume(snapshot):
             upper = max(part['upper'] for part in footprint['components'])
         else:
             lower, upper = bottom, top
-        center = shape(horizontal_footprint(footprint, lower, upper)).representative_point()
+        if origin is None:
+            center = shape(horizontal_footprint(footprint, lower, upper)).representative_point()
+            origin = (center.x, center.y)
         bands = build_volume(footprint, lower, upper,
-                             lambda value: project_geometry(value, center.x, center.y, extent=4000),
+                             lambda value: project_geometry(value, *origin, extent=4000),
                              bottom - lower)
     except (KeyError, TypeError, ValueError, ValidationError):
         return None
     return {'bottom': bottom, 'sections': [band.as_dict() for band in bands], 'conflicts': []}
+
+
+@never_cache
+@officer_required
+@require_safe
+def timeline(request, reference):
+    scoped = visible_applications(request.user)
+    application = get_object_or_404(scoped.select_related('building__parcel', 'unit'), reference=reference)
+    history = scoped.filter(unit_id=application.unit_id) if application.unit_id else scoped.filter(pk=application.pk)
+    records = list(history.order_by('submitted_at', 'pk'))
+    events = []
+    versions = []
+    parcel = application.building.parcel
+    origin = (parcel.centroid_lng, parcel.centroid_lat)
+
+    def add(at, label, note=''):
+        if at:
+            events.append({'at': at, 'label': label, 'note': note})
+
+    for record in records:
+        add(record.submitted_at, 'Application submitted', record.unit_number)
+        add(record.reviewed_at, record.get_state_display(), record.unit_number)
+        add(record.passport_revoked_at, 'Passport revoked', record.passport_revocation_reason)
+        if record.state == RegistrationApplication.State.APPROVED and digest(record.passport) == record.passport_digest:
+            geometry = passport_volume(record.passport, origin)
+            if geometry:
+                versions.append({
+                    'label': f"Version {record.passport.get('version', '—')} · {record.passport.get('identifier', '')}",
+                    'geometry': geometry,
+                })
+
+    if request.user.has_perm('cadastre.view_spatialinterest'):
+        for interest in SpatialInterest.objects.filter(registration__in=history).defer('footprint'):
+            add(interest.recorded_at, 'Spatial interest recorded', interest.get_kind_display())
+            add(interest.revoked_at, 'Spatial interest revoked', interest.get_kind_display())
+    if application.unit_id and request.user.has_perm('cadastre.view_propertyownership'):
+        for entry in application.unit.ownership_events.defer('before', 'after'):
+            add(entry.recorded_at, 'Ownership record changed', entry.action)
+    operations = PropertyRestructuring.objects.filter(
+        Q(source_versions__in=history) | Q(results__in=history),
+    ).distinct()
+    if not request.user.has_perm('cadastre.change_registrationapplication'):
+        operations = operations.filter(submitted_by=request.user)
+    for operation in operations:
+        add(operation.submitted_at, f'{operation.get_kind_display()} proposed')
+        add(operation.reviewed_at, f'{operation.get_kind_display()} · {operation.get_state_display()}')
+
+    return render(request, 'property_timeline.html', {
+        'application': application, 'versions': versions,
+        'events': sorted(events, key=lambda event: event['at'], reverse=True),
+    })
 
 
 @never_cache

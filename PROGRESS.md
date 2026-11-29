@@ -386,8 +386,19 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
   Chrome verified a rejected document and review note plus the private
   PDF attachment. The upload and review changes were tested in Django.
 
+## Property timeline and historical geometry
+
+- Registration details link to a scoped timeline with submission, review,
+  passport revocation, and eligible ownership, spatial-interest and
+  restructuring events. Historical passport volumes share a parcel-local
+  coordinate frame for comparison. The version picker compares intact
+  snapshots belonging to the same registered unit.
+- Chrome rendered the blue and amber overlay for a synthetic
+  property with two approved versions. The Django suite passed 68 tests
+  and skipped the live PostGIS test.
+
 ### Continuation checkpoint
 
-Continue with the unified property timeline and historical comparison.
-Live PostGIS rehearsal and real IFC survey verification still require
-their respective inputs.
+Add date-based timeline navigation and scoped traversal across restructuring
+descendants. Live PostGIS rehearsal and real IFC survey verification still
+require their respective inputs.

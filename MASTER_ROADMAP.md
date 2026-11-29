@@ -65,7 +65,8 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Verify | Browser verified | Source and replacement passport lineage. |
 | Timeline | Browser verified | Historical parcel/building editing and amendment/supersession workflows. |
 | Timeline | Tested | Historical volumes in passport snapshots, registration events and ownership change history. |
-| Timeline | Not started | Unified rights and restructuring chronology, interactive time selection, historical 3D visualization and before/after overlays. |
+| Timeline | Browser verified | Permission-scoped property events, historical version selection and aligned 3D overlays. |
+| Timeline | In progress | Complete history across descendant units and date-based navigation. |
 | AI | Not started | Permission-aware natural-language search and queries, disputed locale listing, exclusive overlaps, unverified commercial properties, height violations, version comparison, rejection explanation, missing documents, ownership summaries, map/studio results, document extraction, inconsistencies, recommendations, uncertainty, deterministic fallback, configurable providers and injection defenses. |
 | Analytics | In progress | Persisted counts, classifications, verification and status. |
 | Analytics | Browser verified | Monthly submission counts by current status, mean review time, and permission-scoped CSV export. |
