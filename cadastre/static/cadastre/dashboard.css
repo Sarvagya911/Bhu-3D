@@ -165,3 +165,9 @@
                 url("earth-surface.webp") 73% 49% / 218% 107%;
     box-shadow: 0 0 2.5rem #71ded340, inset 0 0 1rem #93e2d7a3;
 }
+
+#earth-glyphs {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}

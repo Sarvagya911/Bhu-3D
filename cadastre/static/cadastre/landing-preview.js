@@ -1,6 +1,7 @@
 (() => {
     const assets = document.currentScript.dataset;
     const mount = document.getElementById('hero-scene');
+    const glyphs = document.getElementById('earth-glyphs');
     const button = document.getElementById('hero-orbit');
     const status = document.getElementById('hero-status');
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
@@ -100,6 +101,7 @@
         function sync() {
             cancelAnimationFrame(frame);
             previous = undefined;
+            glyphs.dataset.paused = String(!playing);
             button.textContent = playing ? 'Pause rotation' : 'Play rotation';
             if (playing && visible && !document.hidden) frame = requestAnimationFrame(animate);
         }
@@ -123,6 +125,7 @@
     }
 
     showEarth().catch(() => {
+        glyphs.dataset.paused = 'true';
         status.textContent = 'Static Earth preview';
         status.hidden = false;
     });

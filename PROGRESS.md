@@ -491,3 +491,7 @@ the globe is offscreen or the tab is hidden. A static illustration is
 available when WebGL is unavailable. The globe uses a locally bundled
 2048 × 1024 WebP surface rasterized from the Natural Earth 1:110m land layer.
 The Studio continues to show actual parcel and property geometry.
+
+The homepage now layers the supplied React Bits NeonGlyphs component behind
+Earth. A cool palette and reduced rendering resolution keep the glyphs
+secondary to the globe. The rotation control pauses both layers.

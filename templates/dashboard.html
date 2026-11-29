@@ -5,6 +5,8 @@
 
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'cadastre/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'cadastre/earth-glyphs.css' %}">
+<script defer src="{% static 'cadastre/earth-glyphs.js' %}"></script>
 <script defer src="{% static 'cadastre/landing-preview.js' %}"
         data-three="{% static 'vendor/three.min.js' %}"
         data-texture="{% static 'cadastre/earth-surface.webp' %}"></script>
@@ -27,6 +29,7 @@
             </div>
         </div>
         <figure class="dashboard-figure">
+            <div id="earth-glyphs" aria-hidden="true"></div>
             <div class="hero-scene" id="hero-scene" role="img" aria-label="Earth globe">
                 <div class="earth-fallback" aria-hidden="true"></div>
             </div>

@@ -2,7 +2,7 @@
   "name": "bhu3d-frontend",
   "private": true,
   "scripts": {
-    "build": "esbuild registry.jsx --bundle --minify --legal-comments=inline --define:process.env.NODE_ENV=\\\"production\\\" --outfile=../cadastre/static/cadastre/registry-panel.js"
+    "build": "esbuild registry.jsx --bundle --minify --legal-comments=inline --define:process.env.NODE_ENV=\\\"production\\\" --outfile=../cadastre/static/cadastre/registry-panel.js && esbuild earth-glyphs.jsx --bundle --minify --legal-comments=inline --define:process.env.NODE_ENV=\\\"production\\\" --outfile=../cadastre/static/cadastre/earth-glyphs.js"
   },
   "dependencies": {
     "react": "19.3.0",
