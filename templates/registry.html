@@ -37,6 +37,11 @@
                 <label for="ifc-draft" class="block font-semibold">Load an IFC draft</label>
                 <p id="ifc-draft-help" class="text-sm text-slate-300">Select the matching building, then choose the JSON produced by the IFC import command.</p>
                 <input id="ifc-draft" type="file" accept=".json,application/json" aria-describedby="ifc-draft-help">
+                <div id="ifc-batch-controls" hidden>
+                    <label for="ifc-batch-space">IFC space GlobalId</label>
+                    <select id="ifc-batch-space"></select>
+                    <button type="button" id="ifc-batch-load" class="underline">Load selected space</button>
+                </div>
             </div>
             {% endif %}
             <fieldset class="space-y-2">

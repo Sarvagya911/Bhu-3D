@@ -15,6 +15,10 @@ MAX_IFC_BYTES = 2_000_000
 
 
 def read_ifc_space(path, space_guid=None):
+    return read_ifc_spaces(path, [space_guid] if space_guid else [None])[0]
+
+
+def read_ifc_spaces(path, space_guids):
     try:
         import ifcopenshell
         import ifcopenshell.geom
@@ -37,13 +41,19 @@ def read_ifc_space(path, space_guid=None):
     conversions = model.by_type('IfcMapConversion')
     if len(conversions) != 1:
         raise ValidationError('Supply one explicit map conversion.')
-    if space_guid:
-        spaces = [space for space in spaces if space.GlobalId == space_guid]
-        if len(spaces) != 1:
-            raise ValidationError('The supplied GlobalId must identify exactly one IfcSpace.')
-    elif len(spaces) != 1:
-        raise ValidationError('Supply one IfcSpace or select one using --space-guid.')
-    space, conversion = spaces[0], conversions[0]
+    selected = []
+    for guid in space_guids:
+        matching = [space for space in spaces if space.GlobalId == guid] if guid else spaces
+        if len(matching) != 1:
+            if guid:
+                raise ValidationError('The supplied GlobalId must identify exactly one IfcSpace.')
+            raise ValidationError('Supply one IfcSpace or select one using --space-guid.')
+        selected.append(matching[0])
+    return [_convert_space(model, space, conversions[0], ifcopenshell.geom, auto_xyz2enh)
+            for space in selected]
+
+
+def _convert_space(model, space, conversion, geometry, auto_xyz2enh):
     target = conversion.TargetCRS
     if not target or not target.is_a('IfcProjectedCRS'):
         raise ValidationError('The map conversion must target a projected CRS.')
@@ -94,10 +104,10 @@ def read_ifc_space(path, space_guid=None):
         if not crs.is_projected or any(axis.unit_conversion_factor != 1 for axis in crs.axis_info[:2]):
             raise ValidationError('Choose a projected EPSG CRS with metre axes.')
         to_wgs84 = Transformer.from_crs(crs, 'EPSG:4326', always_xy=True)
-        settings = ifcopenshell.geom.settings()
+        settings = geometry.settings()
         settings.set('use-world-coords', True)
         settings.set('convert-back-units', True)
-        mesh = ifcopenshell.geom.create_shape(settings, space)
+        mesh = geometry.create_shape(settings, space)
         coordinates = mesh.geometry.verts
         mapped = [auto_xyz2enh(model, *coordinates[i:i + 3]) for i in range(0, len(coordinates), 3)]
     except (ProjError, ValueError, RuntimeError, TypeError) as error:

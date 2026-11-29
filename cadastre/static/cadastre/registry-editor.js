@@ -329,30 +329,60 @@
         clearPreview();
     });
 
+    function loadIfcDraft(draft) {
+        if (!draft || String(draft.building) !== select.value || !select.value) {
+            throw new Error('Select the building named in the IFC draft before loading it.');
+        }
+        const rings = ringsOf(draft.footprint);
+        if (!rings.length || rings.length > 31 || draft.footprint.type === 'MultiPolygon' ||
+            !rings.every(ring => Array.isArray(ring) && ring.length >= 4 && ring.length <= 129 &&
+                ring.every(point => Array.isArray(point) && point.length === 2 &&
+                    point.every(Number.isFinite) && Math.abs(point[0]) <= 180 && Math.abs(point[1]) <= 85)) ||
+            !Number.isFinite(draft.lower) || !Number.isFinite(draft.upper) || draft.lower >= draft.upper) {
+            throw new Error('The IFC draft does not contain a valid polygon footprint and elevation range.');
+        }
+        recordEdit();
+        lower.value = draft.lower;
+        upper.value = draft.upper;
+        input.value = JSON.stringify(draft.footprint);
+        input.dispatchEvent(new Event('input', {bubbles: true}));
+        const overlaps = Array.isArray(draft.batch_overlaps) ? draft.batch_overlaps.length : 0;
+        output.textContent = 'IFC draft loaded. Review the footprint and elevations, then check conflicts.' +
+            (overlaps ? ` This draft overlaps ${overlaps} other selected IFC space(s).` : '');
+    }
+
+    const ifcBatchControls = document.getElementById('ifc-batch-controls');
+    const ifcBatchSelect = document.getElementById('ifc-batch-space');
+    let ifcDrafts = [];
+    document.getElementById('ifc-batch-load')?.addEventListener('click', () => {
+        try {
+            loadIfcDraft(ifcDrafts[Number(ifcBatchSelect.value)]);
+        } catch (error) {
+            output.textContent = error.message;
+        }
+    });
     document.getElementById('ifc-draft')?.addEventListener('change', async event => {
         const upload = event.target;
         const file = upload.files[0];
         if (!file) return;
+        ifcBatchControls.hidden = true;
+        ifcDrafts = [];
         try {
-            if (file.size > 100_000) throw new Error('Choose an IFC draft JSON file below 100 KB.');
-            const draft = JSON.parse(await file.text());
-            if (!draft || String(draft.building) !== select.value || !select.value) {
-                throw new Error('Select the building named in the IFC draft before loading it.');
+            if (file.size > 4_000_000) throw new Error('Choose an IFC draft JSON file below 4 MB.');
+            const data = JSON.parse(await file.text());
+            if (data?.type === 'Bhu3DIfcDraftBatch') {
+                if (!Array.isArray(data.drafts) || data.drafts.length < 2 || data.drafts.length > 16 ||
+                    !data.drafts.every(draft => typeof draft?.space_guid === 'string' &&
+                        /^[A-Za-z0-9_$]{22}$/.test(draft.space_guid))) {
+                    throw new Error('The IFC batch must contain 2 to 16 identified spaces.');
+                }
+                ifcDrafts = data.drafts;
+                ifcBatchSelect.replaceChildren(...ifcDrafts.map((draft, index) => new Option(draft.space_guid, index)));
+                ifcBatchControls.hidden = false;
+                output.textContent = 'Choose an IFC space to review.';
+            } else {
+                loadIfcDraft(data);
             }
-            const rings = ringsOf(draft.footprint);
-            if (!rings.length || rings.length > 31 || draft.footprint.type === 'MultiPolygon' ||
-                !rings.every(ring => Array.isArray(ring) && ring.length >= 4 && ring.length <= 129 &&
-                    ring.every(point => Array.isArray(point) && point.length === 2 &&
-                        point.every(Number.isFinite) && Math.abs(point[0]) <= 180 && Math.abs(point[1]) <= 85)) ||
-                !Number.isFinite(draft.lower) || !Number.isFinite(draft.upper) || draft.lower >= draft.upper) {
-                throw new Error('The IFC draft does not contain a valid polygon footprint and elevation range.');
-            }
-            recordEdit();
-            lower.value = draft.lower;
-            upper.value = draft.upper;
-            input.value = JSON.stringify(draft.footprint);
-            input.dispatchEvent(new Event('input', {bubbles: true}));
-            output.textContent = 'IFC draft loaded. Review the footprint and elevations, then check conflicts.';
         } catch (error) {
             output.textContent = error.message;
         } finally {

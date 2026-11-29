@@ -119,6 +119,7 @@ function showInspector(feature) {
     if (item?.composite) make('p', 'Open the property studio to see elevation-specific sections.', panel);
     link(panel, 'Open property studio', selected.studio + (item?.kind === 'unit' ? `&unit_id=${item.id}` : ''));
     link(panel, 'Download GeoJSON', selected.export);
+    link(panel, 'Download CSV', selected.export_csv);
     if (item) {
         const back = make('button', 'Parcel overview', panel);
         back.addEventListener('click', () => showInspector());

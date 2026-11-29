@@ -266,9 +266,20 @@ submission.
 The importer supports an IFC4 IfcSpace with one vertical rectangular or
 straight-sided closed-profile extrusion and one explicit IfcMapConversion.
 For a file containing multiple spaces, add `--space-guid <GlobalId>` to
-select the space to import. The map CRS must have an EPSG
+select the space to import. Repeat the option with up to 16 distinct IDs
+to generate one batch JSON. The registry loads one selected draft at a
+time for review and flags overlaps between selected IFC spaces. The map CRS must have an EPSG
 code and metre axes, and the vertical datum must explicitly identify mean
 sea level. Use locally trusted STEP files up to 2 MB. The browser loads the
 generated draft JSON. Straight-sided interior holes are preserved. Curved profiles, arbitrary
-solids, batch registration and automatic datum conversion remain outside
+solids, automatic batch registration and automatic datum conversion remain outside
 this workflow.
+
+
+### Parcel CSV exports
+
+Download CSV from the parcel inspector or registration review. The export
+contains the public parcel, building and active-unit footprints as EPSG:4326
+WKT, with available mean sea level bounds as separate columns. The
+`X-Skipped-Geometries` header counts records omitted because their
+footprints were unusable.

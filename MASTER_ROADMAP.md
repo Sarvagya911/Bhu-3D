@@ -74,8 +74,9 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Connect | Tested | GeoJSON import/export for supported records. |
 | Connect | Tested | KML export of parcel, building and active-unit footprints. |
 | Connect | Browser verified | KML Polygon and MultiGeometry footprint intake into the parcel editor. |
-| Connect | Browser verified | Optional IFC4 rectangular and straight-sided profile intake, including interior holes, with explicit georeferencing and space selection by GlobalId. |
-| Connect | Not started | CSV, general IFC/BIM, DXF, CityGML, survey and registry datasets, OGC interfaces. Investigate LiDAR, LAS/LAZ, drones, photogrammetry, 3D Tiles, reconstruction and imagery change detection. |
+| Connect | Browser verified | Optional IFC4 rectangular and straight-sided profile intake, including interior holes, with explicit georeferencing, space selection by GlobalId and batch draft preparation with overlap reporting. |
+| Connect | Browser verified | Parcel CSV export with EPSG:4326 WKT footprints. |
+| Connect | Not started | CSV import, general IFC/BIM, DXF, CityGML, survey and registry datasets, OGC interfaces. Investigate LiDAR, LAS/LAZ, drones, photogrammetry, 3D Tiles, reconstruction and imagery change detection. |
 | Digital Twin | Browser verified | Multiple parcels, examples of residential/commercial/mixed-use development, underground and composite property geometry, selected property inspector and status styling. |
 | Digital Twin | Not started | Urban-scale hierarchies, citywide status layers and history, spatial filtering, level of detail and large-scene optimization. |
 
@@ -126,4 +127,4 @@ Each row applies to every named requirement. Tested and Browser verified require
 
 The definition of done covers the complete path from workspace and parcel location/drawing through floor-plan correction, building and composite modelling, rights, identification, conflict review, passport issuance, amendments/subdivision/merge, historical inspection, copilot, analytics, interoperable export and verified production deployment. Completion requires real persistent data, documented limitations and evidence for each workflow.
 
-Studio pointer dragging, undo and redo, subdivision and merger, scoped legal interests, and nearby cross-parcel conflict review have recorded browser evidence. Next, extend reviewed floor-plan intake to remove or replace individual levels without discarding the stack, then investigate supported BIM geometry import.
+Studio pointer dragging, undo and redo, subdivision and merger, scoped legal interests, and nearby cross-parcel conflict review have recorded browser evidence. The current continuation checkpoint is recorded in PROGRESS.md.

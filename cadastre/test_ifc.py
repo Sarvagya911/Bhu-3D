@@ -81,6 +81,21 @@ class IfcIntakeTests(RegistryFixture):
                          confirm_datum=True, stdout=output)
             with self.assertRaisesMessage(CommandError, 'same vertical datum'):
                 call_command('import_ifc_space', str(source), building=self.building.pk, stdout=StringIO())
+            batch_source = Path(directory) / 'batch.ifc'
+            second = make_ifc(batch_source, extra_space=True)
+            import ifcopenshell
+            first = next(item.GlobalId for item in ifcopenshell.open(str(batch_source)).by_type('IfcSpace')
+                         if item.GlobalId != second)
+            batch_output = StringIO()
+            call_command('import_ifc_space', str(batch_source), building=self.building.pk,
+                         confirm_datum=True, space_guid=[first, second], stdout=batch_output)
+            batch = json.loads(batch_output.getvalue())
+            self.assertEqual(batch['type'], 'Bhu3DIfcDraftBatch')
+            self.assertEqual([draft['space_guid'] for draft in batch['drafts']], [first, second])
+            self.assertEqual([draft['batch_overlaps'] for draft in batch['drafts']], [[second], [first]])
+            with self.assertRaisesMessage(CommandError, 'distinct'):
+                call_command('import_ifc_space', str(batch_source), building=self.building.pk,
+                             confirm_datum=True, space_guid=[first, first], stdout=StringIO())
         result = json.loads(output.getvalue())
         self.assertEqual((result['lower'], result['upper']), (5, 8))
         to_map = Transformer.from_crs(4326, 32643, always_xy=True)

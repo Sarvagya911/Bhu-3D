@@ -109,6 +109,30 @@ class RegistryWorkflowTests(RegistryFixture):
         self.assertEqual(rejected.review_snapshot['evidence'], recorded)
         self.assertEqual(self.client.get(reverse('property_passport', args=[rejected.reference])).status_code, 404)
 
+    def test_csv_export_uses_public_footprints_and_escapes_spreadsheet_formulas(self):
+        import csv
+        from io import StringIO
+
+        from shapely import from_wkt
+
+        self.building.name = '  =1+2'
+        self.building.save(update_fields=['name'])
+        path = self.submit('CSV fixture', rectangle(77.0001, 28.0001, .0002, .0002))
+        self.client.force_login(self.reviewer)
+        self.assertEqual(self.client.post(path, {'action': 'approve'}).status_code, 302)
+        self.client.logout()
+        url = reverse('export_parcel_csv', args=[self.building.parcel_id])
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers['Content-Type'], 'text/csv; charset=utf-8')
+        self.assertEqual(response.headers['X-Skipped-Geometries'], '0')
+        rows = list(csv.DictReader(StringIO(response.content.decode())))
+        self.assertEqual([row['kind'] for row in rows], ['parcel', 'building', 'unit'])
+        self.assertEqual(rows[1]['name'], "'  =1+2")
+        self.assertEqual(rows[2]['horizontal_crs'], 'EPSG:4326')
+        self.assertTrue(from_wkt(rows[2]['footprint_wkt']).is_valid)
+        self.assertNotContains(response, 'surveyor')
+
     def test_kml_export_preserves_multipart_and_holes(self):
         from xml.etree import ElementTree as ET
 

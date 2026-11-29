@@ -334,8 +334,21 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
   map CRS after subtracting the 4 m² opening. Chrome loaded two rings and
   rendered the draft at 167.97 m³ in the registry.
 
+## IFC batch drafts and parcel CSV exports
+
+- Repeat `--space-guid` to prepare up to 16 validated drafts for one
+  building. The command parses the IFC file once and reports overlaps
+  between selected spaces. Officers can load and review each draft in the
+  registry. Normal registration remains an individual decision.
+- Parcel CSV exports reuse public footprint filtering and include WKT,
+  elevation metadata and a count of skipped geometries. Spreadsheet formula
+  markers in text fields are escaped.
+- Chrome verified selecting a space from a two-space batch, the overlap
+  note, and the CSV attachment. All 64 Django tests passed.
+
 ### Continuation checkpoint
 
-Rehearse live PostGIS when a database runtime becomes available. For IFC,
-verify against a real georeferenced survey model and define batch draft
-selection and validation before enabling batch intake.
+For interoperability, add CSV footprint intake with explicit CRS and
+parcel selection, then verify against independent fixtures. Real
+georeferenced IFC survey validation and live PostGIS rehearsal still
+require their respective inputs.

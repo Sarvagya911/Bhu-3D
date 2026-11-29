@@ -95,6 +95,7 @@ def parcel_data(parcel):
             'features': [item for item in features if item], 'history': history,
             'studio': reverse('explorer_3d') + f'?parcel_id={parcel.pk}',
             'export': reverse('export_parcel_geojson', args=[parcel.pk]),
+            'export_csv': reverse('export_parcel_csv', args=[parcel.pk]),
             'building_url': reverse('workspace_building', args=[parcel.pk]),
             'building_history': building_history,
             'registry': reverse('registry')}

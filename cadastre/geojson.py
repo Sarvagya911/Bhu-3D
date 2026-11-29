@@ -1,9 +1,11 @@
+import csv
 import json
 from xml.etree import ElementTree as ET
 
 from django.core.exceptions import ValidationError
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404
+from shapely.geometry import shape
 from django.views.decorators.http import require_safe
 
 from .geometry import geojson_geometry
@@ -91,4 +93,30 @@ def export_parcel_kml(request, parcel_id):
     response = HttpResponse(ET.tostring(root, encoding='utf-8', xml_declaration=True),
                             content_type='application/vnd.google-earth.kml+xml')
     response['Content-Disposition'] = f'attachment; filename="parcel-{parcel.pk}.kml"'
+    return response
+
+
+@require_safe
+def export_parcel_csv(request, parcel_id):
+    parcel = get_object_or_404(LandParcel.objects.prefetch_related('buildings__units'), pk=parcel_id)
+    collection = parcel_features(parcel)
+    response = HttpResponse(content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = f'attachment; filename="parcel-{parcel.pk}.csv"'
+    response['X-Skipped-Geometries'] = str(collection['skipped_geometries'])
+    writer = csv.writer(response)
+    writer.writerow(('kind', 'feature_id', 'identifier', 'name', 'lower_msl_m', 'upper_msl_m',
+                     'horizontal_crs', 'footprint_wkt'))
+
+    def spreadsheet_text(value):
+        if value.lstrip().startswith(('=', '+', '-', '@')) or value.startswith(('\t', '\r', '\n')):
+            return "'" + value
+        return value
+
+    for feature in collection['features']:
+        properties = feature['properties']
+        writer.writerow((
+            properties['kind'], feature['id'], spreadsheet_text(properties.get('identifier', '')),
+            spreadsheet_text(properties.get('name', '')), properties.get('lower_msl_m'),
+            properties.get('upper_msl_m'), 'EPSG:4326', shape(feature['geometry']).wkt,
+        ))
     return response
