@@ -32,7 +32,8 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Registry | Tested | Stable internal unit identity, human-readable proposed identifiers, parent/building links, checksums, uniqueness, duplicate prevention, serialized registration, signed basement elevations, multi-floor records, classifications, registration and amendment, historical identifiers and verification. |
 | Registry | In progress | Ownership audit, lifecycle management and provenance. |
 | Registry | Tested | Scoped spatial interest records and private instrument references on approved properties. |
-| Registry | Not started | Configurable rights restrictions, supporting documents and spatial accuracy metadata. |
+| Registry | Tested | Private supporting PDF uploads with per-application access controls. |
+| Registry | Not started | Configurable rights restrictions and spatial accuracy metadata. |
 | Lifecycle | Tested | Property boundary amendments, immutable passport history, predecessor/successor amendments, ownership events, transactional approval and current approval serialization. |
 | Lifecycle | Browser verified | Same-building subdivision and merger proposals, independent approval, source and successor passport navigation and persistence on reload. |
 | Lifecycle | Tested | Extruded volume conservation, gap and overlap rejection, rollback, stale proposals, preservation of unit identities and historical identifiers, and protection of recorded rights. |
@@ -71,7 +72,8 @@ Each row applies to every named requirement. Tested and Browser verified require
 | Analytics | Not started | Broader trends, conflict distribution/severity, heatmaps, utilization, density, vertical development, historical growth, additional processing-time metrics, volume statistics, spatial analysis and additional report exports. |
 | Administration | Tested | Backend officer scope, permissions, object-level registry access, review, approval/rejection and ownership audit events. |
 | Administration | In progress | Government officer, surveyor, registrar, owner and public roles, user management, conflict resolution and activity history. |
-| Administration | Not started | Document review, notifications, configurable approvals and spatial rules. |
+| Administration | Browser verified | Supporting document decisions and private attachment download. |
+| Administration | Not started | Notifications, configurable approval requirements and spatial rules. |
 | Connect | Tested | GeoJSON import/export for supported records. |
 | Connect | Tested | KML export of parcel, building and active-unit footprints. |
 | Connect | Browser verified | KML Polygon and MultiGeometry footprint intake into the parcel editor. |

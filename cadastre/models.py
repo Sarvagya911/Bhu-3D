@@ -449,3 +449,21 @@ class SpatialInterest(models.Model):
 
     class Meta:
         ordering = ['-recorded_at', 'pk']
+
+
+class SupportingDocument(models.Model):
+    class State(models.TextChoices):
+        PENDING = 'PENDING', 'Awaiting review'
+        ACCEPTED = 'ACCEPTED', 'Accepted'
+        REJECTED = 'REJECTED', 'Rejected'
+
+    reference = models.UUIDField(default=uuid4, unique=True, editable=False)
+    application = models.ForeignKey(RegistrationApplication, on_delete=models.PROTECT, related_name='documents')
+    filename = models.CharField(max_length=200)
+    content = models.BinaryField(editable=False)
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+    state = models.CharField(max_length=8, choices=State.choices, default=State.PENDING)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name='+')
+    reviewed_at = models.DateTimeField(null=True)
+    review_note = models.CharField(max_length=1000, blank=True)

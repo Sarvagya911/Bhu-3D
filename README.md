@@ -304,3 +304,13 @@ The PostGIS CI job runs migrations and the Django suite against a disposable
 PostgreSQL/PostGIS service. The concurrency test requires permission to
 create the PostGIS extension in the test database. The application continues
 to process spatial geometry in GEOS while indexed PostGIS queries are pending.
+
+
+### Registry supporting documents
+
+The submitter can attach up to eight PDFs of at most 2 MB while the application
+is pending. Supporting documents are stored in the database, so database
+backups also contain uploaded files. The submitter and officers with registry
+review permissions can download them. Reviewers can accept or reject a
+document once. Rejection requires a note. Document decisions are independent
+of the application decision. The intake checks PDF file markers and size.

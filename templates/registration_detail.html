@@ -7,6 +7,7 @@
     <a class="ml-4 text-amber-300 underline" href="{% url 'export_parcel_geojson' application.building.parcel_id %}">Download parcel GeoJSON</a>
     <a class="ml-4 text-amber-300 underline" href="{% url 'export_parcel_kml' application.building.parcel_id %}">Download parcel KML</a>
     <a class="ml-4 text-amber-300 underline" href="{% url 'export_parcel_csv' application.building.parcel_id %}">Download parcel CSV</a>
+    <a class="ml-4 text-amber-300 underline" href="{% url 'registry_documents' application.reference %}">Supporting documents</a>
     <h1 class="text-3xl font-bold">{{ application.building.name }} · {{ application.unit_number }}</h1>
     <p>{{ application.get_state_display }} · {{ application.get_unit_type_display }}</p>
     {% if error %}<p role="alert" class="text-rose-300">{{ error }}</p>{% endif %}

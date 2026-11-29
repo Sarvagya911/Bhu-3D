@@ -109,6 +109,52 @@ class RegistryWorkflowTests(RegistryFixture):
         self.assertEqual(rejected.review_snapshot['evidence'], recorded)
         self.assertEqual(self.client.get(reverse('property_passport', args=[rejected.reference])).status_code, 404)
 
+    def test_supporting_documents_are_private_and_reviewable_once(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        from .test_floorplans import sample_pdf
+
+        footprint = rectangle(77.0001, 28.0001, .0002, .0002)
+        detail = self.submit('Evidence', footprint)
+        application = RegistrationApplication.objects.get(unit_number='Evidence')
+        url = reverse('registry_documents', args=[application.reference])
+        filename = 'synthetic-survey.pdf'
+        payload = sample_pdf().read()
+
+        def upload(data):
+            return self.client.post(url, {'action': 'upload',
+                                          'document': SimpleUploadedFile(filename, data)})
+
+        self.assertContains(upload(b'invalid'), 'Choose a PDF', status_code=400)
+        self.assertEqual(upload(payload).status_code, 302)
+        document = application.documents.get()
+        download = reverse('registry_document_download', args=[application.reference, document.reference])
+        response = self.client.get(download)
+        self.assertEqual(b''.join(response.streaming_content), payload)
+        self.assertIn('attachment', response.headers['Content-Disposition'])
+        self.assertIn('no-store', response.headers['Cache-Control'])
+        decision = {'action': 'REJECTED', 'document': document.reference, 'note': 'Missing survey date'}
+        self.assertEqual(self.client.post(url, decision).status_code, 403)
+
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.assertEqual(self.client.get(download).status_code, 403)
+        self.client.force_login(self.reviewer)
+        self.assertContains(self.client.post(url, {**decision, 'note': ''}), 'rejection reason', status_code=400)
+        self.assertEqual(self.client.post(url, decision).status_code, 302)
+        self.assertContains(self.client.post(url, {**decision, 'action': 'ACCEPTED'}),
+                            'already been reviewed', status_code=400)
+        document.refresh_from_db()
+        self.assertEqual(document.reviewed_by, self.reviewer)
+        self.assertEqual(document.state, 'REJECTED')
+        self.assertEqual(self.client.post(detail, {'action': 'approve'}).status_code, 302)
+        self.client.force_login(self.surveyor)
+        self.assertContains(upload(payload), 'application is pending', status_code=400)
+        self.client.logout()
+        passport = self.client.get(reverse('property_passport', args=[application.reference]))
+        self.assertNotContains(passport, filename)
+        self.assertEqual(self.client.get(download).status_code, 302)
+
     def test_registry_analytics_scopes_monthly_counts_and_review_time(self):
         import csv
         from datetime import timedelta

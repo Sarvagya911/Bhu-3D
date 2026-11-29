@@ -376,8 +376,18 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
   Automated assertions cover date grouping, review duration, access scope,
   and CSV parity.
 
+## Registry supporting documents
+
+- Applicants can attach up to eight PDFs while a registration is pending.
+  Downloads are scoped to the submitting officer and authorized reviewers,
+  and document statuses and review notes are retained privately. Document
+  decisions are independent of the registration decision.
+- The Django suite passed 68 tests and skipped the PostGIS-only test.
+  Chrome verified a rejected document and review note plus the private
+  PDF attachment. The upload and review changes were tested in Django.
+
 ### Continuation checkpoint
 
-Continue with supporting-document workflows for registry applications and
-role-scoped document review. Live PostGIS rehearsal and real IFC survey
-verification still require their respective inputs.
+Continue with the unified property timeline and historical comparison.
+Live PostGIS rehearsal and real IFC survey verification still require
+their respective inputs.
