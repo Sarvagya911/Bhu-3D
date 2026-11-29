@@ -5,6 +5,7 @@
     "build": "esbuild registry.jsx --bundle --minify --legal-comments=inline --define:process.env.NODE_ENV=\\\"production\\\" --outfile=../cadastre/static/cadastre/registry-panel.js && esbuild earth-glyphs.jsx --bundle --minify --legal-comments=inline --define:process.env.NODE_ENV=\\\"production\\\" --outfile=../cadastre/static/cadastre/earth-glyphs.js"
   },
   "dependencies": {
+    "ogl": "1.0.11",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },

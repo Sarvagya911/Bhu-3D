@@ -495,3 +495,7 @@ The Studio continues to show actual parcel and property geometry.
 The homepage now layers the supplied React Bits NeonGlyphs component behind
 Earth. A cool palette and reduced rendering resolution keep the glyphs
 secondary to the globe. The rotation control pauses both layers.
+
+The homepage uses the supplied React Bits DitherVeil component on a world map
+below the rotating Earth. It loads as the panel enters the viewport and offers
+a full-color view through a keyboard-accessible button.
