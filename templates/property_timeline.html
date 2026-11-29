@@ -4,6 +4,7 @@
 {% block content %}
 <section class="mx-auto max-w-5xl space-y-5 px-4 py-8">
     <a class="text-amber-300 underline" href="{% url 'registration_detail' application.reference %}">Back to registration</a>
+    <p class="page-context">Property lifecycle</p>
     <h1 class="text-3xl font-bold">Property timeline</h1>
     <p>{{ application.building.name }} · {{ application.unit_number }}</p>
     {% if versions %}
@@ -31,9 +32,9 @@
     {% endif %}
     <section class="space-y-3">
         <h2 class="text-xl font-semibold">Recorded events</h2>
-        <ol class="space-y-3">
+        <ol class="timeline-events">
             {% for event in events %}
-            <li class="border-b border-slate-700 pb-3">
+            <li class="timeline-event">
                 <time class="text-sm text-slate-300" datetime="{{ event.at|date:'c' }}">{{ event.at|date:"j M Y H:i T" }}</time>
                 <p class="font-medium">{{ event.label }}</p>
                 {% if event.note %}<p class="break-words text-sm text-slate-300">{{ event.note }}</p>{% endif %}

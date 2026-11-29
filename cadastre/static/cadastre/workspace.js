@@ -484,10 +484,10 @@ byId('navigation-toggle').addEventListener('click', event => {
 });
 byId('theme').addEventListener('click', () => {
     const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    localStorage.setItem('bhu3d-theme', theme);
+    window.bhuAppearance.save(theme);
     setTheme(theme);
 });
-setTheme(localStorage.getItem('bhu3d-theme') === 'light' ? 'light' : 'dark');
+setTheme(document.documentElement.dataset.theme);
 
 byId('mode').addEventListener('click', event => {
     const pitched = event.currentTarget.getAttribute('aria-pressed') !== 'true';

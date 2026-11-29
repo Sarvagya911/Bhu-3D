@@ -1,6 +1,6 @@
 .registry-workspace {
-    --registry-line: #2a3a4c;
-    --registry-panel: #111c29;
+    --registry-line: var(--app-border);
+    --registry-panel: var(--app-panel);
     max-width: 84rem;
     margin-inline: auto;
     padding: clamp(1rem, 3vw, 2.5rem);
@@ -22,9 +22,9 @@
     border-radius: .45rem;
     padding: .55rem .8rem;
     font-size: .875rem;
-    color: #bfdbfe;
+    color: var(--app-accent);
 }
-.registry-actions a:hover, .registry-application-list a:hover { background: #1c3044; }
+.registry-actions a:hover, .registry-application-list a:hover { background: var(--app-raised); }
 .registry-layout { display: grid; gap: 1.25rem; align-items: start; }
 @media (min-width: 64rem) {
     .registry-layout { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
@@ -38,7 +38,7 @@
 }
 .registry-panel-heading { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
 .registry-panel h2 { font-size: 1.25rem; font-weight: 650; }
-.registry-panel-heading > span, .registry-panel small, .registry-empty { color: #afc0d3; }
+.registry-panel-heading > span, .registry-panel small, .registry-empty { color: var(--app-muted); }
 .registry-filters {
     display: grid;
     grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
@@ -50,10 +50,10 @@
     display: block;
     width: 100%;
     margin-top: .25rem;
-    border: 1px solid #52677c;
+    border: 1px solid var(--app-border);
     border-radius: .35rem;
-    background-color: #0b1521;
-    color: #f1f5f9;
+    background-color: var(--app-background);
+    color: var(--app-text);
     padding: .45rem .5rem;
 }
 .registry-application-list { margin: 0; padding: 0; list-style: none; }
@@ -62,9 +62,20 @@
 .registry-application-list a > span { min-width: 0; overflow-wrap: anywhere; }
 .registry-application-list small { display: block; margin-top: .2rem; }
 .registry-application-meta { text-align: end; }
-.registry-status { font-size: .75rem; color: #bfdbfe; }
-.registry-status[data-state="PENDING"] { color: #fde68a; }
-.registry-status[data-state="APPROVED"] { color: #a7f3d0; }
-.registry-status[data-state="REJECTED"] { color: #fecdd3; }
+.registry-status { font-size: .75rem; color: var(--app-accent); }
+.registry-status[data-state="PENDING"] { color: var(--app-warning); }
+.registry-status[data-state="APPROVED"] { color: var(--app-accent); }
+.registry-status[data-state="REJECTED"] { color: var(--app-danger); }
 .registry-empty { padding-block: .75rem; }
-.registry-workspace :focus-visible { outline: 2px solid #7dd3fc; outline-offset: 3px; }
+.registry-workspace :focus-visible { outline: 2px solid var(--app-accent); outline-offset: 3px; }
+
+.registry-workspace { max-width: 96rem; }
+.registry-layout > form, .registry-layout > section {
+    background: var(--app-panel);
+    border-color: var(--app-border);
+}
+.registry-application-list a:focus-visible,
+.registry-actions a:focus-visible { outline-offset: 2px; }
+
+.registry-reset { margin-bottom: .7rem; padding: .4rem .6rem; border: 1px solid var(--app-border); border-radius: .4rem; color: var(--app-accent); font-size: .83rem; }
+.registry-reset:hover { background: var(--app-raised); }

@@ -26,3 +26,34 @@ footer{display:flex;gap:18px;align-items:center;padding:5px 14px;border-top:1px 
 .properties{list-style:none;padding:0}.properties button{display:block;text-align:left;width:100%;margin:4px 0}.inspector button{margin:3px 3px 3px 0}
 
 #advanced-footprint{display:block;width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);padding:6px}
+
+:root:not([data-theme="light"]) {
+    --bg: #0c1616;
+    --panel: #142221;
+    --text: #eaf5f1;
+    --muted: #a9c2bb;
+    --line: #344b47;
+    --accent: #a7efd3;
+    --accent-text: #122d25;
+}
+:root[data-theme="light"] {
+    --bg: #eef4ef;
+    --panel: #fcfdfa;
+    --text: #182d25;
+    --muted: #49665a;
+    --line: #b9cdc2;
+    --accent: #12694f;
+}
+.topbar .brand { letter-spacing: -.06em; }
+#navigation { border-right: 1px solid var(--line); }
+#navigation nav a { border-radius: 5px; }
+#navigation nav a:hover { background: var(--bg); }
+#search-form { max-width: 38rem; }
+#search { background: var(--bg); }
+.tools button { border-radius: 7px; box-shadow: 0 2px 5px #0002; }
+.tools button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+@media (max-width: 440px) {
+    .topbar { gap: 5px; padding-inline: 6px; }
+    .topbar button { padding-inline: 5px; }
+    #search { font-size: 12px; }
+}

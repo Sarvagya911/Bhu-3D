@@ -431,3 +431,12 @@ The final Django suite passed 26 tests, including all 21 tests from commit `8695
   Verification used the same on-screen QR URL and the dedicated PDF route.
 
 Functional scope is frozen. Premium UI/UX is the next milestone.
+
+## Presentation UI refresh
+
+- Started the design milestone from `74890a6`. See
+  [UI_UX_ROADMAP.md](UI_UX_ROADMAP.md) for implemented changes and continuation.
+- The first pass updated overview, navigation, persistent appearance, map, studio,
+  registry and selected public and staff templates. It adds no schema or API changes.
+- Django regression suite reported 69 passed and one PostGIS-only skip. The
+  production React bundle built successfully.

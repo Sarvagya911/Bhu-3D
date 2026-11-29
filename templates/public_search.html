@@ -6,11 +6,9 @@
 <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
 
     <!-- Header Banner -->
-    <div class="rounded-2xl bg-gradient-to-r from-slate-900 via-emerald-950/40 to-slate-900 border border-slate-800 p-8 shadow-xl text-center space-y-4">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold">
-            <i class="fa-solid fa-check-double"></i> Public Cadastral Verification
-        </div>
-        <h1 class="text-3xl sm:text-4xl font-extrabold text-white">Citizen & Registrar 3D Property Verification Portal</h1>
+    <div class="rounded-2xl verification-panel border border-slate-800 p-8 shadow-xl text-center space-y-4">
+        <p class="page-context">Public registry</p>
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-white">Verify a property</h1>
         <p class="text-slate-300 text-sm max-w-2xl mx-auto">
             Look up property references and volumetric boundaries in the Bhu3D prototype.
         </p>
@@ -19,11 +17,11 @@
         <form action="" method="GET" class="max-w-3xl mx-auto pt-2">
             <div class="relative flex flex-col sm:flex-row gap-2">
                 <div class="relative flex-1">
-                    <input type="text" name="q" value="{{ query }}" placeholder="Search by 3D ULPIN, 2D ULPIN, Khasra Number, or Address..." class="w-full bg-slate-950 border border-slate-700 text-sm text-slate-100 placeholder-slate-500 pl-11 pr-4 py-3.5 rounded-xl focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500">
+                    <input type="text" name="q" aria-label="Property identifier, parcel number or address" value="{{ query }}" placeholder="Search by 3D ULPIN, 2D ULPIN, Khasra Number, or Address..." class="w-full bg-slate-950 border border-slate-700 text-sm text-slate-100 placeholder-slate-500 pl-11 pr-4 py-3.5 rounded-xl focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500">
                     <i class="fa-solid fa-magnifying-glass absolute left-4 top-4 text-slate-500 text-base"></i>
                 </div>
                 <button type="submit" class="px-8 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-search"></i> Search Cadastre
+                    <i class="fa-solid fa-search"></i> Search records
                 </button>
             </div>
             <div class="flex items-center justify-center gap-3 text-xs text-slate-400 mt-3">

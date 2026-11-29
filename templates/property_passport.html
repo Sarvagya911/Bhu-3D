@@ -16,7 +16,8 @@
 </style>
 {% endblock %}
 {% block content %}
-<article class="mx-auto my-8 max-w-3xl space-y-5 rounded-lg border border-slate-700 p-6">
+<article class="passport-sheet mx-auto my-8 max-w-3xl space-y-5 rounded-lg border border-slate-700 p-6">
+    <p class="page-context">Registry record</p>
     <h1 class="text-3xl font-bold">Bhu3D property passport</h1>
     <p>Prototype record. This passport does not confer legal ownership or represent a government-issued certificate.</p>
     {% if revoked_at %}
@@ -33,7 +34,7 @@
         </ul>
     {% elif intact %}
         <p>Approved registration · Record integrity verified · Version {{ snapshot.version }}</p>
-        <dl class="grid grid-cols-2 gap-3">
+        <dl class="passport-facts">
             <dt>Proposed identifier</dt><dd class="break-all">{{ snapshot.identifier }}</dd>
             <dt>Parcel</dt><dd>{{ snapshot.parcel }}</dd>
             <dt>Building and unit</dt><dd>{{ snapshot.building }} · {{ snapshot.unit }}</dd>

@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spatial Workspace · Bhu3D</title>
 <link rel="stylesheet" href="{% static 'vendor/maplibre-gl.css' %}">
+<script src="{% static 'cadastre/appearance.js' %}"></script>
 <link rel="stylesheet" href="{% static 'cadastre/workspace.css' %}">
 <script defer src="{% static 'vendor/maplibre-gl.js' %}"></script>
 <script defer src="{% static 'cadastre/kml.js' %}"></script>
@@ -15,7 +16,7 @@
 <body>
 <header class="topbar">
     <button id="navigation-toggle" type="button" aria-label="Toggle navigation" aria-expanded="true">☰</button>
-    <a class="brand" href="{% url 'workspace' %}">Bhu<span>3D</span></a>
+    <a class="brand" href="{% url 'dashboard' %}" aria-label="Bhu3D overview">Bhu<span>3D</span></a>
     <form id="search-form" role="search">
         <label class="sr-only" for="search">Find a parcel or coordinates</label>
         <input id="search" type="search" placeholder="Search parcel, address, or lat, lon" autocomplete="off">

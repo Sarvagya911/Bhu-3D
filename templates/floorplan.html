@@ -4,6 +4,7 @@
 {% block content %}
 <section class="mx-auto max-w-6xl space-y-5 px-4 py-6">
     <a href="{% url 'registry' %}" class="text-amber-300 underline">Back to registry</a>
+    <p class="page-context">Floor plan review</p>
     <h1 class="text-3xl font-bold">Import a floor plan</h1>
     <form method="post" enctype="multipart/form-data" class="space-y-3 [&_input]:bg-slate-900">
         {% csrf_token %}

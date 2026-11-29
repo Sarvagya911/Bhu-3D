@@ -10,6 +10,10 @@ function RegistryApplications({ applications }) {
         `${application.unit} ${application.building}`.toLowerCase().includes(term)
     );
     const statuses = [...new Set(applications.map(application => application.status))].sort();
+    const counts = applications.reduce((totals, application) => {
+        totals[application.status] = (totals[application.status] || 0) + 1;
+        return totals;
+    }, Object.create(null));
 
     return <>
         <div className="registry-panel-heading">
@@ -26,10 +30,14 @@ function RegistryApplications({ applications }) {
                 Status
                 <select value={status} onChange={event => setStatus(event.target.value)}>
                     <option value="">All statuses</option>
-                    {statuses.map(value => <option key={value}>{value}</option>)}
+                    {statuses.map(value => <option key={value} value={value}>{value} ({counts[value]})</option>)}
                 </select>
             </label>
         </div>}
+        {(query || status) && <button className="registry-reset" type="button" onClick={() => {
+            setQuery('');
+            setStatus('');
+        }}>Clear filters</button>}
         {visible.length > 0 ? <ul className="registry-application-list">
             {visible.map(application => <li key={application.url}>
                 <a href={application.url}>
