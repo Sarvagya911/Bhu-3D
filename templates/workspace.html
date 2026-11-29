@@ -20,26 +20,27 @@
     <form id="search-form" role="search">
         <label class="sr-only" for="search">Find a parcel or coordinates</label>
         <input id="search" type="search" placeholder="Search parcel, address, or lat, lon" autocomplete="off">
-        <button>Go</button>
+        <button>Search</button>
     </form>
     <button id="theme" type="button" aria-pressed="false">Light theme</button>
 </header>
 <div class="layout">
     <aside id="navigation" aria-label="Workspace navigation">
         <nav><a href="{% url 'workspace' %}" aria-current="page">Spatial workspace</a><a href="{% url 'dashboard' %}">Overview</a><a href="{% url 'explorer_3d' %}">3D explorer</a><a href="{% url 'registry' %}">Registry</a><a href="{% url 'public_search' %}">Public verification</a></nav>
-        <h2>Layers</h2>
+        <fieldset class="map-layers"><legend>Map layers</legend>
         <label><input type="checkbox" data-layer="parcel" checked> Parcels</label>
         <label><input type="checkbox" data-layer="building" checked> Buildings</label>
         <label><input type="checkbox" data-layer="unit" checked> Units</label>
         <label for="basemap">Basemap</label>
         <select id="basemap"><option value="street">OpenFreeMap streets</option><option value="none">No basemap</option></select>
+        </fieldset>
         <h2>Parcel results</h2>
         <ul id="results"></ul>
     </aside>
-    <main class="viewport">
+    <main class="viewport" aria-label="Map workspace">
         <div id="map" aria-label="Geographic viewport"></div>
         <p id="map-notice" role="status">Loading map…</p>
-        <div class="tools" aria-label="Map tools">
+        <div class="tools" role="group" aria-label="Map tools">
             <button id="mode" disabled type="button" aria-pressed="false">3D</button>
             <button id="measure" disabled type="button" aria-pressed="false">Measure</button>
             {% if editable %}

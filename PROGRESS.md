@@ -446,3 +446,14 @@ Functional scope is frozen. Premium UI/UX is the next milestone.
 - Conflict findings now label area and volume separately. Updated two existing
   display assertions for the new label. The complete Django suite still reports
   69 passed and one PostGIS-only skip.
+
+## Interactive presentation and responsive refinement
+
+- Added a lazy local Three.js landing model, with a static fallback and
+  explicit rotate instructions.
+- Refined parcel and scene selection, passport verification, lifecycle
+  workflows and supporting record layouts.
+- Chrome rendered the landing model and exercised a two-theme layout sweep
+  across 19 application routes at the six requested widths. The sweep found
+  narrow Studio and timeline overflow, addressed by viewport and control
+  sizing changes.

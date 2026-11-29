@@ -87,9 +87,11 @@ function showResults(results) {
     results.slice(0, 50).forEach(parcel => {
         const button = make('button', parcel.name, make('li', '', list));
         button.type = 'button';
+        button.dataset.parcelUrl = parcel.url;
         button.addEventListener('click', () => selectParcel(parcel, true));
     });
     if (!results.length) make('li', 'No matching parcels', list);
+    updateParcelSelection();
 }
 
 let inspectedFeature;
@@ -163,8 +165,16 @@ function showHistory(history, building) {
     source('history', []);
 }
 
+function updateParcelSelection() {
+    for (const button of byId('results').querySelectorAll('[data-parcel-url]')) {
+        if (button.dataset.parcelUrl === selected?.url) button.setAttribute('aria-current', 'true');
+        else button.removeAttribute('aria-current');
+    }
+}
+
 function showSelected(entry, entryData) {
     selected = {...entryData, url: entry.url};
+    updateParcelSelection();
     showInspector();
     source('details', selected.features);
     if (byId('edit')) byId('edit').disabled = !mapReady;

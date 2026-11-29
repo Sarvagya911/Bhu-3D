@@ -43,3 +43,23 @@ Conflict review now prominently displays overlap area and volume next to the
 geometry and groups the record navigation links. Floor-plan upload, candidate
 review and placement use matching panels. Browser checks confirmed public
 search on the seeded dataset and registry status filtering after staff sign-in.
+
+## Commercial presentation refinement
+
+The opening page now offers an on-demand interactive building section using
+the bundled Three.js preview renderer, with a lightweight static illustration
+for first paint and fallback. The page connects geographic parcels, vertical
+geometry and registration records and explains the proposed identifier.
+The GIS workbench marks the selected parcel, groups layer controls and wraps
+search on small screens. The Studio marks the selected unit in its tree and
+stops drawing frames while its tab is hidden. The passport groups verification,
+QR, print and PDF actions. Restructuring, registry analytics, supporting
+documents, spatial interests and legacy tool headings use the same record
+hierarchy.
+
+A Chrome responsive sweep loaded 19 application routes in both themes at
+375, 390, 768, 1280, 1440 and 1920 CSS pixels using resizable frames. It found
+horizontal overflow in the timeline and Studio at the two narrowest widths.
+The follow-up CSS caps canvas width and wraps mobile controls. This sweep
+measured layout and successful responses. The full interactive rehearsal
+remains a separate check.

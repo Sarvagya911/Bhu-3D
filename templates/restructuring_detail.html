@@ -3,15 +3,19 @@
 {% block content %}
 <article class="mx-auto max-w-4xl space-y-5 px-4 py-8">
     <a href="{% url 'restructurings' %}" class="text-amber-300 underline">Restructuring proposals</a>
+    <p class="page-context">Restructuring review</p>
     <h1 class="text-3xl font-bold">{{ operation.get_kind_display }} · {{ operation.building.name }}</h1>
     <p>{{ operation.get_state_display }} · {{ operation.reference }}</p>
     {% if error %}<p class="text-red-300" role="alert">{{ error }}</p>{% endif %}
     <p>{{ operation.submitted_at }} · {{ operation.submitted_by }}</p>
     <p>{{ operation.reason|linebreaksbr }}</p>
+    <section class="record-panel space-y-3">
     <h2 class="text-xl font-semibold">Source properties</h2>
     <ul>{% for source in operation.source_versions.all %}
         <li><a class="text-amber-300 underline" href="{% url 'property_passport' source.reference %}">{{ source.unit_number }} · {{ source.passport.identifier }}</a></li>
     {% endfor %}</ul>
+    </section>
+    <section class="record-panel space-y-3">
     <h2 class="text-xl font-semibold">Replacement properties</h2>
     {% if operation.results.exists %}
         <ul>{% for result in operation.results.all %}
@@ -24,6 +28,7 @@
             <p class="break-all">{{ replacement.footprint }}</p>
         </details>
     {% endfor %}
+    </section>
     {% if operation.reviewed_at %}
         <p>{{ operation.reviewed_at }} · {{ operation.reviewed_by }}</p>
         <p>{{ operation.review_note|linebreaksbr }}</p>

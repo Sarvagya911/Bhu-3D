@@ -3,11 +3,12 @@
 {% block content %}
 <section class="mx-auto max-w-3xl space-y-5 px-4 py-8">
     <a class="text-amber-300 underline" href="{% url 'registration_detail' application.reference %}">Back to registration</a>
+    <p class="page-context">Registration evidence</p>
     <h1 class="text-3xl font-bold">Supporting documents</h1>
     <p>{{ application.building.name }} · {{ application.unit_number }}</p>
     {% if error %}<p role="alert" class="text-rose-300">{{ error }}</p>{% endif %}
     {% if can_upload %}
-    <form method="post" enctype="multipart/form-data" class="space-y-2 rounded border border-slate-700 p-4">
+    <form method="post" enctype="multipart/form-data" class="record-panel space-y-2">
         {% csrf_token %}
         <label class="block" for="supporting-pdf">PDF document (up to 2 MB)</label>
         <input id="supporting-pdf" type="file" name="document" accept=".pdf,application/pdf" required>
@@ -16,7 +17,7 @@
     {% endif %}
     <ul class="space-y-3">
         {% for doc in documents %}
-        <li class="space-y-2 rounded border border-slate-700 p-4">
+        <li class="record-panel space-y-2">
             <div class="flex flex-wrap justify-between gap-2">
                 <a class="break-all text-amber-300 underline" href="{% url 'registry_document_download' application.reference doc.reference %}">{{ doc.filename }}</a>
                 <span>{{ doc.get_state_display }}</span>

@@ -1,9 +1,9 @@
 'use strict';
 
-function renderVolumePreview(container, evidence, onMove, {frameSections, cameraLink} = {}) {
+function renderVolumePreview(container, evidence, onMove, {frameSections, cameraLink, background = 0x0f172a, primary = 0x38bdf8, scrollZoom = true, distance = 3, grid = false} = {}) {
     try {
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x0f172a);
+        scene.background = new THREE.Color(background);
         const group = new THREE.Group();
         scene.add(group);
 
@@ -22,7 +22,7 @@ function renderVolumePreview(container, evidence, onMove, {frameSections, camera
             group.add(mesh);
         }
 
-        evidence.sections.forEach(part => prism(part.polygons, part.bottom, part.top, 0x38bdf8, 0.16));
+        evidence.sections.forEach(part => prism(part.polygons, part.bottom, part.top, primary, 0.16));
         evidence.conflicts.forEach(conflict => conflict.sections.forEach(
             part => prism(part.polygons, part.bottom, part.top, 0xfb7185, 0.65)
         ));
@@ -43,12 +43,17 @@ function renderVolumePreview(container, evidence, onMove, {frameSections, camera
         }
         const center = bounds.getCenter(new THREE.Vector3());
         const radius = bounds.getBoundingSphere(new THREE.Sphere()).radius;
+        if (grid) {
+            const helper = new THREE.GridHelper(radius * 4, 32, 0x436e61, 0x2b4b42);
+            group.add(helper);
+        }
         const camera = new THREE.PerspectiveCamera(42, 1, radius / 100, radius * 20);
         const renderer = new THREE.WebGLRenderer({antialias: true});
         container.append(renderer.domElement);
         const orbit = new THREE.OrbitControls(camera, renderer.domElement);
+        orbit.enableZoom = scrollZoom;
         orbit.target.copy(center);
-        camera.position.copy(center).addScaledVector(new THREE.Vector3(1, 0.85, 1.25), radius * 3);
+        camera.position.copy(center).addScaledVector(new THREE.Vector3(1, 0.85, 1.25), radius * distance);
         orbit.update();
         let placeHandles = () => {};
         const render = () => {

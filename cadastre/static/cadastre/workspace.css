@@ -57,3 +57,21 @@ footer{display:flex;gap:18px;align-items:center;padding:5px 14px;border-top:1px 
     .topbar button { padding-inline: 5px; }
     #search { font-size: 12px; }
 }
+
+.map-layers { margin: 1rem 0 0; padding: .65rem .75rem .75rem; border: 1px solid var(--line); border-radius: .65rem; min-width: 0; }
+.map-layers legend { padding: 0 .3rem; color: var(--muted); font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; }
+.map-layers input { accent-color: var(--accent); }
+.tools { padding: .3rem; border-radius: .65rem; background: var(--panel); border: 1px solid var(--line); }
+.tools button { box-shadow: none; }
+#results button:hover, .properties button:hover { background: var(--bg); }
+@media (max-width: 750px) {
+    .topbar { flex-wrap: wrap; }
+    #search-form { flex-basis: 100%; order: 1; max-width: none; }
+    #theme { margin-left: auto; }
+    .tools { left: .5rem; top: .5rem; }
+}
+#results button[aria-current="true"] {
+    border-color: var(--accent);
+    box-shadow: inset 3px 0 var(--accent);
+    padding-inline-start: 12px;
+}

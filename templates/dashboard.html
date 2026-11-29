@@ -3,7 +3,13 @@
 
 {% block title %}Overview | Bhu3D{% endblock %}
 
-{% block extra_head %}<link rel="stylesheet" href="{% static 'cadastre/dashboard.css' %}">{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'cadastre/dashboard.css' %}">
+<script defer src="{% static 'cadastre/landing-preview.js' %}"
+        data-three="{% static 'vendor/three.min.js' %}"
+        data-orbit="{% static 'vendor/OrbitControls.js' %}"
+        data-preview="{% static 'cadastre/volume-preview.js' %}?view=landing"></script>
+{% endblock %}
 {% block content %}
 <div class="dashboard-wrap space-y-8">
     <section class="dashboard-hero" aria-labelledby="dashboard-title">
@@ -21,12 +27,32 @@
                 {% endif %}
             </div>
         </div>
-        <div class="dashboard-figure" aria-hidden="true">
-            <div class="dashboard-plot"></div>
-            <div class="dashboard-stack">
-                <span></span><span></span><span></span><span></span><span></span><span></span>
+        <figure class="dashboard-figure">
+            <div class="hero-scene" id="hero-scene" aria-label="Interactive building section">
+                <div class="dashboard-plot" aria-hidden="true"></div>
+                <div class="dashboard-stack" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
             </div>
-            <span class="figure-caption">Illustrative building section</span>
+            <figcaption class="hero-annotation">
+                <span><strong>Vertical property section</strong><small>Illustrative geometry</small></span>
+                <button type="button" id="hero-orbit">Explore in 3D</button>
+            </figcaption>
+            <p id="hero-status" class="hero-status" role="status" hidden></p>
+        </figure>
+    </section>
+
+    <nav class="dashboard-paths" aria-label="Explore the cadastre">
+        <a href="{% url 'workspace' %}"><strong>Land parcels</strong><span>Find a boundary on the map</span><span aria-hidden="true">↗</span></a>
+        <a href="{% url 'explorer_3d' %}"><strong>Vertical properties</strong><span>Inspect floors and basements</span><span aria-hidden="true">↗</span></a>
+        <a href="{% url 'public_search' %}"><strong>Verified records</strong><span>Look up a registered property</span><span aria-hidden="true">↗</span></a>
+    </nav>
+
+    <section class="landing-story" aria-labelledby="landing-story-title">
+        <h2 id="landing-story-title">One parcel. Several properties.</h2>
+        <div>
+            <p>A boundary on a flat map tells you where the land ends. Bhu3D adds the footprint and elevation of each unit so a basement, shop and apartment can have distinct records on the same parcel.</p>
+            <p>Staff can place boundaries from floor plans, review volume overlaps before approval, and trace later changes through amendments, subdivision and merging. Approved units can receive a QR-verifiable passport with a proposed Bhu3D identifier.</p>
         </div>
     </section>
 
@@ -67,7 +93,7 @@
     </section>
 
     <!-- Strata Classification Breakdown Banner -->
-    <div class="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
+    <div class="record-panel space-y-4">
         <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
             <div>
                 <h3 class="text-base font-bold text-white flex items-center gap-2">
@@ -121,21 +147,18 @@
     </div>
 
     <!-- Interactive 3D ULPIN Decoder Widget -->
-    <div class="p-6 rounded-2xl bg-gradient-to-br from-slate-900 to-indigo-950/40 border border-indigo-500/30 space-y-4">
+    <div class="record-panel space-y-4">
         <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
             <div>
                 <h3 class="text-base font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-microchip text-indigo-400"></i> Instant 3D ULPIN Syntax Decoder & Verifier
+                    <i class="fa-solid fa-microchip text-indigo-400"></i> Check a proposed 3D identifier
                 </h3>
                 <p class="text-xs text-slate-300">Paste any 3D ULPIN code to deconstruct its cadastral hierarchy and check its identifier checksum.</p>
             </div>
-            <span class="text-xs px-2.5 py-1 rounded bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 font-mono">
-                Real-Time Parser
-            </span>
         </div>
 
         <div class="flex flex-col sm:flex-row gap-3">
-            <input type="text" id="ulpinInput" aria-label="3D property identifier" placeholder="e.g. 06GG0184920184-V3-F05-U502-Z1518-8A" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm font-mono text-amber-300 focus:outline-none focus:border-amber-500">
+            <input type="text" id="ulpinInput" aria-label="3D property identifier" placeholder="e.g. 06GG0184920184-V3-F05-U502-Z1518-8A" class="min-w-0 flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm font-mono text-amber-300 focus:outline-none focus:border-amber-500">
             <button onclick="decodeUlpin()" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition flex items-center justify-center gap-2">
                 <i class="fa-solid fa-bolt"></i> Decode & Verify
             </button>
@@ -151,8 +174,8 @@
     <div class="space-y-4">
         <div class="flex items-center justify-between">
             <div>
-                <h3 class="text-lg font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-map text-amber-400"></i> Active 3D Cadastral Parcels
+                <h3 class="data-title flex items-center gap-2">
+                    <i class="fa-solid fa-map text-amber-400"></i> Explore mapped parcels
                 </h3>
                 <p class="text-xs text-slate-400">Land parcels georeferenced with multi-story buildings and volumetric units.</p>
             </div>
@@ -165,7 +188,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {% for parcel in parcels %}
-            <div class="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden hover:border-slate-700 transition flex flex-col justify-between">
+            <div class="dashboard-parcel overflow-hidden flex flex-col justify-between">
                 <div class="p-6 space-y-4">
                     <div class="flex items-start justify-between gap-3">
                         <div>

@@ -33,7 +33,7 @@
             {% endfor %}
         </ul>
     {% elif intact %}
-        <p>Approved registration · Record integrity verified · Version {{ snapshot.version }}</p>
+        <p class="passport-status">Approved registration · Record integrity verified · Version {{ snapshot.version }}</p>
         <dl class="passport-facts">
             <dt>Proposed identifier</dt><dd class="break-all">{{ snapshot.identifier }}</dd>
             <dt>Parcel</dt><dd>{{ snapshot.parcel }}</dd>
@@ -53,11 +53,17 @@
         {% endif %}
         <details><summary>Registered boundary · {{ snapshot.horizontal_crs }}</summary><p class="break-all">{{ snapshot.footprint }}</p></details>
         <p class="break-all">SHA-256 {{ digest }}</p>
-        <div class="inline-block bg-white p-2" id="passport-qr" aria-label="Passport verification QR code"></div>
-        <p><a class="underline" href="{{ verification_url }}">Verification link</a></p>
-        <a id="download-passport" class="inline-block rounded bg-amber-400 px-4 py-2 text-slate-950"
-           href="{% url 'passport_pdf' pdf_reference %}">Download PDF</a>
-        <button id="print-passport" class="rounded bg-amber-400 px-4 py-2 text-slate-950" onclick="window.print()">Print passport</button>
+        <section class="passport-verification" aria-labelledby="passport-verification-title">
+            <div class="inline-block bg-white p-2" id="passport-qr" aria-label="Passport verification QR code"></div>
+            <div>
+                <h2 id="passport-verification-title">Verify this record</h2>
+                <p>Scan the QR code or <a href="{{ verification_url }}">open the verification link</a>.</p>
+                <div class="passport-actions">
+                    <a id="download-passport" class="record-primary" href="{% url 'passport_pdf' pdf_reference %}">Download PDF</a>
+                    <button type="button" id="print-passport" class="record-secondary" onclick="window.print()">Print passport</button>
+                </div>
+            </div>
+        </section>
         {{ verification_url|json_script:"passport-url" }}
         {% if source_passports %}
             <h2 class="font-semibold">Source passports</h2>
