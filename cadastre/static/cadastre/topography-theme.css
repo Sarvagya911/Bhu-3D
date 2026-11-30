@@ -1,0 +1,96 @@
+/* Site palette paired with React Bits Topography. Loaded after page styles. */
+html:root, html:root:not([data-theme="light"]) {
+    --app-background: #100e17;
+    --app-panel: #191722;
+    --app-raised: #252333;
+    --app-border: #373448;
+    --app-text: #f1f2fa;
+    --app-muted: #a9aec4;
+    --app-accent: #9bb7ff;
+    --app-accent-ink: #11172c;
+    --app-control: #12111c;
+    --app-control-raised: #201f30;
+    --bg: var(--app-background);
+    --panel: var(--app-panel);
+    --text: var(--app-text);
+    --muted: var(--app-muted);
+    --line: var(--app-border);
+    --accent: var(--app-accent);
+    --accent-text: var(--app-accent-ink);
+}
+html:root[data-theme="light"] {
+    --app-background: #edf0fa;
+    --app-panel: #fafaff;
+    --app-raised: #e4e9f7;
+    --app-border: #c4cce0;
+    --app-text: #1c2034;
+    --app-muted: #535e7b;
+    --app-accent: #3059c8;
+    --app-accent-ink: #fff;
+    --app-control: #fff;
+    --app-control-raised: #e9edfa;
+    --bg: var(--app-background);
+    --panel: var(--app-panel);
+    --text: var(--app-text);
+    --muted: var(--app-muted);
+    --line: var(--app-border);
+    --accent: var(--app-accent);
+    --accent-text: var(--app-accent-ink);
+}
+html:root body, html:root body.app-body, html:root[data-theme="light"] body.app-body, html:root[data-theme="light"] body {
+    background: var(--app-background);
+    isolation: isolate;
+}
+#site-topography {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+    contain: strict;
+}
+#site-topography > .topography-container { width: 100%; height: 100%; }
+.app-header, .topbar {
+    background: color-mix(in srgb, var(--app-panel) 94%, transparent);
+    backdrop-filter: blur(16px);
+}
+.app-officer-menu { background: var(--app-panel); }
+.app-body main :is(.bg-slate-950, .bg-slate-900, [class~="bg-slate-900/90"], [class~="bg-slate-900/95"], [class~="bg-slate-950/70"]) { background-color: var(--app-panel); }
+.app-body main :is(.bg-slate-800, .bg-slate-700) { background-color: var(--app-raised); }
+.app-body main :is(.border-slate-800, .border-slate-700, .border-slate-600) { border-color: var(--app-border); }
+.app-body main :is(input, textarea, select):not([type="checkbox"], [type="radio"], [type="range"]) { background-color: var(--app-control); color: var(--app-text); }
+.app-body main select:not([multiple]), body select:not([multiple]) {
+    background-color: var(--app-control);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238ba7f0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+.dashboard-hero {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--app-background) 82%, transparent), color-mix(in srgb, var(--app-background) 12%, transparent));
+    border-color: var(--app-border);
+}
+.dashboard-hero .dashboard-kicker { color: var(--app-accent); }
+.dashboard-primary { background: #91adff; color: #10162c; }
+.dashboard-primary:hover { background: #bacbff; }
+.app-body .dashboard-hero h1, .app-body .dashboard-hero .site-heading-stroke { color: var(--app-text); }
+.app-body .dashboard-hero-copy p:not(.dashboard-kicker) { color: var(--app-muted); }
+.app-body .dashboard-hero a.dashboard-secondary { color: var(--app-text); }
+.site-heading-stroke .stroke-text__stroke { stroke: var(--app-accent); }
+.dashboard-secondary { border-color: #6b779f; color: var(--app-text); background: color-mix(in srgb, var(--app-panel) 90%, transparent); }
+.dashboard-secondary:hover { background: var(--app-raised); }
+.hero-scene::after { background: linear-gradient(90deg, var(--app-background), transparent 35%), linear-gradient(0deg, var(--app-background), transparent 24%); }
+.hero-scene > canvas, .earth-fallback { filter: hue-rotate(55deg) saturate(.8); }
+.hero-annotation { background: color-mix(in srgb, var(--app-panel) 95%, transparent); border-color: var(--app-border); color: var(--app-text); }
+.hero-annotation small { color: var(--app-muted); }
+.hero-annotation button { border-color: var(--app-accent); }
+.hero-annotation button:hover { background: var(--app-raised); }
+.dashboard-paths, .landing-story, .app-footer { background: color-mix(in srgb, var(--app-background) 76%, transparent); }
+.dashboard-paths { border-radius: .75rem; }
+.landing-story { padding-inline: 1rem; border-radius: .75rem; }
+.studio-heading { background: color-mix(in srgb, var(--app-panel) 85%, transparent); }
+#canvas-container, #studio-root:fullscreen { background: radial-gradient(ellipse at center, #202035, #100e17) !important; }
+@media(max-width:740px) {
+    .hero-scene::after { background: linear-gradient(180deg, var(--app-background), transparent 20%); }
+}
+@media print {
+    #site-topography { display: none; }
+    html body { background: white !important; }
+}

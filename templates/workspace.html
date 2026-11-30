@@ -8,14 +8,16 @@
 <title>Spatial Workspace · Bhu3D</title>
 <link rel="stylesheet" href="{% static 'vendor/maplibre-gl.css' %}">
 <script src="{% static 'cadastre/appearance.js' %}"></script>
-<link rel="stylesheet" href="{% static 'cadastre/workspace.css' %}">
+<link rel="stylesheet" href="{% static 'cadastre/workspace.css' %}?v=topography-v2">
 <script defer src="{% static 'vendor/maplibre-gl.js' %}"></script>
 <script defer src="{% static 'cadastre/kml.js' %}"></script>
 <script defer src="{% static 'cadastre/workspace.js' %}"></script>
-<link rel="stylesheet" href="{% static 'cadastre/earth-glyphs.css' %}">
-<script defer src="{% static 'cadastre/earth-glyphs.js' %}"></script>
+<link rel="stylesheet" href="{% static 'cadastre/earth-glyphs.css' %}?v=topography-v2">
+<script defer src="{% static 'cadastre/earth-glyphs.js' %}?v=topography-v2"></script>
+<link rel="stylesheet" href="{% static 'cadastre/topography-theme.css' %}?v=topography-v2">
 </head>
 <body>
+<div id="site-topography" aria-hidden="true"></div>
 <header class="topbar">
     <button id="navigation-toggle" type="button" aria-label="Toggle map sidebar" aria-controls="navigation" aria-expanded="true">☰</button>
     <a class="brand" href="{% url 'dashboard' %}" aria-label="Bhu3D overview">Bhu<span>3D</span></a>
@@ -109,6 +111,5 @@
 <footer><span id="coordinates">Latitude — · Longitude —</span><span id="elevation">Elevation —</span><span><kbd>/</kbd> search <kbd>Esc</kbd> cancel</span></footer>
 {{ satellite|json_script:"satellite-config" }}
 <div id="workspace-config" data-list="{% url 'workspace_data' %}" data-create="{% url 'workspace_new_parcel' %}" data-import-csv="{% url 'workspace_import_csv' %}" data-building-editable="{{ building_editable|yesno:'true,false' }}" hidden></div>
-    <div id="site-cursor-grid" aria-hidden="true"></div>
 </body>
 </html>

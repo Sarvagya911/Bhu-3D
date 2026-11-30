@@ -132,7 +132,7 @@
     position: relative;
     isolation: isolate;
     min-height: clamp(31rem, 53vw, 48rem);
-    background: radial-gradient(ellipse at 75% 31%, #223f38, #0e191c 72%);
+    background: radial-gradient(ellipse at 75% 31%, rgb(18 86 96 / 55%), rgb(7 17 27 / 88%) 72%);
 }
 .dashboard-hero-copy { z-index: 2; }
 .dashboard-hero h1 { max-width: 12ch; line-height: .99; }
@@ -142,14 +142,14 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: linear-gradient(90deg, #101c1e, transparent 34%), linear-gradient(0deg, #101c1e, transparent 24%);
+    background: linear-gradient(90deg, #07111b, transparent 42%), linear-gradient(0deg, #07111b, transparent 24%);
 }
 .hero-annotation { left: auto; gap: .9rem; }
 .hero-annotation button[hidden] { display: none; }
 @media (max-width: 740px) {
     .dashboard-hero { min-height: 0; }
     .dashboard-figure { position: relative; inset: auto; min-height: 23rem; }
-    .hero-scene::after { background: linear-gradient(180deg, #101c1e, transparent 17%); }
+    .hero-scene::after { background: linear-gradient(180deg, #07111b, transparent 17%); }
     .hero-annotation { left: 1rem; }
 }
 

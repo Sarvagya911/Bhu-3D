@@ -126,8 +126,9 @@ export default function StrokeText({
           <text x="0" y="0" fill="black" stroke="none" style={fontStyle}>{renderLines()}</text>
         </mask>}
       </defs>
-      <text ref={textRef} className="stroke-text__stroke" x="0" y="0" fill="none" stroke={strokeColor} strokeWidth={strokeWidth} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={pattern?.array} mask={pattern ? `url(#${revealId})` : undefined} style={fontStyle}>{renderLines('stroke')}</text>
       <text className="stroke-text__fill" x="0" y="0" fill={fillColor} stroke="none" style={fontStyle} clipPath={fillMode === 'wipe' && frames ? `url(#${clipId})` : undefined}>{renderLines('fill')}</text>
+      {/* Draw the outline last so the filled glyphs do not paint over it. */}
+      <text ref={textRef} className="stroke-text__stroke" x="0" y="0" fill="none" stroke={strokeColor} strokeWidth={strokeWidth} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={pattern?.array} mask={pattern ? `url(#${revealId})` : undefined} style={fontStyle}>{renderLines('stroke')}</text>
     </svg>
   </span>;
 }

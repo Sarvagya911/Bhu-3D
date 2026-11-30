@@ -63,3 +63,24 @@ horizontal overflow in the timeline and Studio at the two narrowest widths.
 The follow-up CSS caps canvas width and wraps mobile controls. This sweep
 measured layout and successful responses. The full interactive rehearsal
 remains a separate check.
+
+
+### 30 November 2026 — React Bits Topography theme
+
+Integrated the actual Topography JavaScript/CSS source from the React Bits
+registry (license retained in frontend/REACT_BITS_LICENSE.md). The shadcn CLI
+was blocked by its registry proxy; the same registry files were installed
+directly. No extra runtime dependencies were required.
+
+Both shared page shells mount a fixed blue contour landscape beneath content
+with the requested props, pointer lift, click pulses, reduced-motion support,
+hidden-tab pausing and DPR capped at 1. Charcoal panels, cool white text and
+blue accents replace the green branding. Light mode synchronizes the shader
+and palette. The earlier world-map background is overridden; CursorGrid is
+removed from sources, templates and bundles. Data/status colors retain their
+meaning. The 3D Studio ground and fog also use the charcoal palette.
+
+Validation: React production build and Django system check passed. Browser
+observed animated contours on the homepage and the charcoal registry form;
+light-mode inspection exposed hero text contrast issues, corrected in the
+shared theme. Full functional regression was not rerun for this visual change.

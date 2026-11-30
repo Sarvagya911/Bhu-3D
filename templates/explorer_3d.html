@@ -381,7 +381,7 @@
 
         // Scene
         scene = new THREE.Scene();
-        scene.fog = new THREE.FogExp2(0x0d1b19, 0.008);
+        scene.fog = new THREE.FogExp2(0x100e17, 0.008);
 
         // Camera
         perspective = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
@@ -495,7 +495,7 @@
         // Ground Plane (Z=0)
         const groundGeo = new THREE.PlaneGeometry(120, 120);
         const groundMat = new THREE.MeshStandardMaterial({
-            color: 0x142920,
+            color: 0x181b2b,
             roughness: 0.9,
             metalness: 0.1,
             side: THREE.DoubleSide
@@ -506,7 +506,7 @@
         groundGroup.add(ground);
 
         // Grid
-        const grid = new THREE.GridHelper(120, 60, 0x46675c, 0x294239);
+        const grid = new THREE.GridHelper(120, 60, 0x4b577c, 0x272a43);
         grid.position.y = 0.02;
         groundGroup.add(grid);
 

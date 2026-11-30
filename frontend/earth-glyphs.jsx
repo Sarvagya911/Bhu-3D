@@ -2,11 +2,11 @@ import React, {useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import NeonGlyphs from './NeonGlyphs';
 import DitherVeil from './DitherVeil';
-import CursorGrid from './CursorGrid';
 import ScrollExpand from './ScrollExpand';
 import StrokeText from './StrokeText';
+import './SiteTopography';
 
-const palette = ['#b5f3d7', '#64b9ca', '#7f97ea', '#507d99'];
+const palette = ['#b4cbff', '#769fff', '#9a87ef', '#526ba1'];
 const mount = document.getElementById('earth-glyphs');
 
 function EarthGlyphs() {
@@ -61,8 +61,8 @@ function mountStrokeText(element) {
         fontWeight={headingStyle?.fontWeight || 750}
         fontFamily={headingStyle?.fontFamily || 'inherit'}
         letterSpacing={headingStyle ? parseFloat(headingStyle.letterSpacing) : -1.5}
-        strokeColor={element.dataset.strokeColor || '#91efce'}
-        strokeWidth={1.6}
+        strokeColor={element.dataset.strokeColor || '#91afff'}
+        strokeWidth={2.1}
         drawDuration={1.1}
         stagger={0.035}
         fillDelay={0.08}
@@ -78,13 +78,6 @@ document.querySelectorAll('[data-stroke-text]').forEach(mountStrokeText);
 
 const mapMount = document.getElementById('earth-dither-map');
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
-const cursorMount = document.getElementById('site-cursor-grid');
-
-if (cursorMount) {
-    const cursor = createRoot(cursorMount);
-    cursor.render(<CursorGrid />);
-}
-
 function EarthDitherMap() {
     const [revealed, setRevealed] = useState(false);
 
@@ -96,11 +89,11 @@ function EarthDitherMap() {
                 pixelSize={3}
                 levels={3}
                 inkColor="#101c23"
-                paperColor="#9bd9b9"
+                paperColor="#a0baff"
                 revealRadius={135}
                 softness={0.64}
                 linger={0.65}
-                rimColor="#91dbc8"
+                rimColor="#91afff"
                 rim={0.16}
                 clickBurst={false}
             />}
