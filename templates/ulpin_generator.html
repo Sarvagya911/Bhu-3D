@@ -9,7 +9,7 @@
     <div class="matte-glass rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950/60 to-slate-900 border border-slate-800 p-8 shadow-xl">
         <div class="space-y-2">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-semibold">
-                <i class="fa-solid fa-barcode"></i> Standard 3D Bhu-Aadhaar Specification
+                <i class="fa-solid fa-barcode"></i> Proposed Bhu3D identifier format
             </div>
             <h1 class="text-3xl font-extrabold text-white">Proposed 3D identifier generator</h1>
             <p class="text-slate-300 text-sm max-w-3xl">
@@ -21,7 +21,7 @@
     <!-- Specification Breakdown Explainer -->
     <div class="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
         <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-            <i class="fa-solid fa-code text-amber-400"></i> Standard 3D ULPIN Structure Format
+            <i class="fa-solid fa-code text-amber-400"></i> Proposed 3D identifier structure
         </h3>
         <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
             <span class="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold">
@@ -141,6 +141,17 @@
                     <i class="fa-solid fa-bolt"></i> Generate proposed 3D ULPIN
                 </button>
             </form>
+            {% if generated_result %}
+            <section aria-labelledby="generated-heading" class="rounded-2xl border border-indigo-400/40 bg-indigo-400/10 p-5 space-y-3" role="status">
+                <h2 id="generated-heading" class="text-lg font-bold text-white">Proposed identifier generated</h2>
+                <p class="text-sm text-slate-300">{{ generated_result.parcel.khasra_survey_no }} · Floor {{ generated_result.floor_num }} · Unit {{ generated_result.unit_no }} · {{ generated_result.z_min }}–{{ generated_result.z_max }} m</p>
+                <div class="flex flex-wrap items-center gap-3">
+                    <code id="generated-ulpin" class="break-all rounded-lg border border-indigo-400/30 bg-slate-950/70 px-4 py-3 font-mono text-sm text-indigo-200">{{ generated_result.ulpin_3d }}</code>
+                    <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('generated-ulpin').textContent).then(() => { this.textContent = 'Copied'; })" class="rounded-lg border border-indigo-400/40 px-4 py-3 text-sm font-semibold text-white hover:bg-indigo-400/15">Copy identifier</button>
+                </div>
+                <p class="text-xs text-slate-400">Preview only. This is a proposed Bhu3D extension, not a government-issued ULPIN or a registered property. Submit a measured unit through the property registry for review.</p>
+            </section>
+            {% endif %}
         </div>
 
         <!-- Batch Generator Tab -->
