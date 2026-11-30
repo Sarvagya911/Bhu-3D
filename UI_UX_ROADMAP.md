@@ -84,3 +84,12 @@ Validation: React production build and Django system check passed. Browser
 observed animated contours on the homepage and the charcoal registry form;
 light-mode inspection exposed hero text contrast issues, corrected in the
 shared theme. Full functional regression was not rerun for this visual change.
+
+### Matte glass pass — 30 November 2026
+
+Shared matte tokens and a reusable React wrapper now support consistent dark
+and light translucent content surfaces. Applied across staff forms, registry,
+analytics, lifecycle, verification and overview cards without blurring map,
+3D, QR or PDF content. Chrome mobile floor-plan inspection and the full Django
+suite passed. Populated registration detail/timeline screenshots remain to be
+rechecked when a seeded local database is available.

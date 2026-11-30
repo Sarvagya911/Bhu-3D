@@ -520,3 +520,22 @@ Validation: React production build and Django system check passed. Browser
 observed animated contours on the homepage and the charcoal registry form;
 light-mode inspection exposed hero text contrast issues, corrected in the
 shared theme. Full functional regression was not rerun for this visual change.
+
+### 30 November 2026 — Matte glass content surfaces
+
+Added shared 14px matte backdrop tokens for dark and light themes and a reusable
+React `MatteGlass` wrapper. The Django shell applies translucent content panels
+to the registry, analytics, builder, generator, audit, floor-plan importer,
+restructuring, lifecycle history, verification, login, and overview metrics.
+Form controls use a darker inset tint and clear focus borders. Map, Three.js,
+QR, and PDF passport surfaces remain unblurred. The existing animated
+Topography remains the backdrop.
+
+Browser inspection covered the visible staff pages and public verification in
+the in-app browser, plus Chrome at 390px mobile emulation on the floor-plan page.
+Chrome reported 390px document width with no horizontal overflow and computed
+`blur(14px)` / 0.62 opacity on the dark content panel. Dark and light screenshots
+were inspected. Chrome floor-plan console showed no JavaScript errors; an existing local
+Tailwind runtime emitted its production-use warning. The current local database has no
+registration applications, so detail and timeline populated states were not
+visually exercised in this pass. Django regression suite: 72 tests, one skip.

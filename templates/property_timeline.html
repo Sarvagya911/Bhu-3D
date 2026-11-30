@@ -8,7 +8,7 @@
     <h1 class="text-3xl font-bold">Property timeline</h1>
     <p>{{ application.building.name }} · {{ application.unit_number }}</p>
     {% if versions %}
-    <section class="space-y-3">
+    <section class="matte-glass space-y-3 p-5">
         <h2 class="text-xl font-semibold">Historical 3D comparison</h2>
         <div class="flex flex-wrap gap-4">
             <label>Primary version
@@ -30,7 +30,7 @@
     </section>
     {{ versions|json_script:"timeline-versions" }}
     {% endif %}
-    <section class="space-y-3">
+    <section class="matte-glass space-y-3 p-5">
         <h2 class="text-xl font-semibold">Recorded events</h2>
         <ol class="timeline-events">
             {% for event in events %}
