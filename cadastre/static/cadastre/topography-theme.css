@@ -54,6 +54,92 @@ html:root body, html:root body.app-body, html:root[data-theme="light"] body.app-
     background: color-mix(in srgb, var(--app-panel) 94%, transparent);
     backdrop-filter: blur(16px);
 }
+/* Compact pill navigation: the active marker remains visible without hover. */
+.app-header .app-nav {
+    width: max-content;
+    max-width: 100%;
+    align-items: center;
+    gap: .15rem;
+    padding: .28rem;
+    border: 1px solid var(--app-border);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--app-raised) 52%, var(--app-panel));
+    box-shadow: inset 0 1px rgb(255 255 255 / 7%), 0 .4rem 1.3rem rgb(0 0 0 / 14%);
+    scrollbar-width: none;
+}
+.app-header .app-nav::-webkit-scrollbar { display: none; }
+.app-header .app-nav a {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    min-height: 2.4rem;
+    padding: .46rem .8rem .65rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--app-muted);
+    transform: none;
+    transition: background 230ms ease, color 230ms ease, box-shadow 230ms ease;
+}
+.app-header .app-nav a i { margin: 0; transition: transform 230ms ease; }
+.app-header .app-nav a:hover,
+.app-header .app-nav a:focus-visible,
+.app-header .app-nav a[aria-current] {
+    color: var(--app-text);
+    background: color-mix(in srgb, var(--app-accent) 14%, var(--app-raised));
+    border-color: color-mix(in srgb, var(--app-accent) 18%, var(--app-border));
+    box-shadow: inset 0 1px rgb(255 255 255 / 10%), 0 .2rem .6rem rgb(0 0 0 / 12%);
+}
+.app-header .app-nav a:hover i { transform: translateY(-2px); }
+.app-header .app-nav a[aria-current]::after {
+    content: "";
+    position: absolute;
+    bottom: .28rem;
+    left: 50%;
+    width: .25rem;
+    height: .25rem;
+    border-radius: 50%;
+    background: var(--app-accent);
+    transform: translateX(-50%);
+    box-shadow: 0 0 .4rem var(--app-accent);
+}
+.app-header .app-nav a[aria-current] i { color: var(--app-accent); }
+/* Animated-list surfaces for the officer dropdown and command palette. */
+.app-officer-menu, #command-results { border-radius: .85rem; }
+.app-officer-menu a, .app-officer-menu button, #command-results a {
+    border: 1px solid transparent;
+    border-radius: .7rem;
+    transition: background 190ms ease, border-color 190ms ease, transform 190ms ease, box-shadow 190ms ease;
+}
+.app-officer-menu a:hover, .app-officer-menu a:focus-visible,
+.app-officer-menu button:hover, .app-officer-menu button:focus-visible,
+#command-results a:hover, #command-results a:focus-visible {
+    transform: translateX(3px);
+    border-color: color-mix(in srgb, var(--app-accent) 28%, var(--app-border));
+    background: color-mix(in srgb, var(--app-accent) 12%, var(--app-raised));
+    box-shadow: inset 0 1px rgb(255 255 255 / 8%);
+}
+.app-officer[open] .app-officer-menu > * { animation: menu-row-in 240ms both; }
+.app-officer[open] .app-officer-menu > :nth-child(2) { animation-delay: 35ms; }
+.app-officer[open] .app-officer-menu > :nth-child(3) { animation-delay: 70ms; }
+.app-officer[open] .app-officer-menu > :nth-child(4) { animation-delay: 105ms; }
+.app-officer[open] .app-officer-menu > :nth-child(5) { animation-delay: 140ms; }
+@keyframes menu-row-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+/* The browser owns native option popups; keep their form semantics intact. */
+.app-body select:not([multiple]) { border-radius: .7rem; border: 1px solid var(--app-border); transition: border-color 180ms ease, box-shadow 180ms ease; }
+.app-body select:not([multiple]):hover { border-color: color-mix(in srgb, var(--app-accent) 55%, var(--app-border)); }
+.app-body select:not([multiple]):focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+@media (max-width: 1050px) { .app-header .app-nav { grid-column: 1 / -1; grid-row: 2; } }
+@media (max-width: 600px) {
+    .app-header-inner { grid-template-columns: auto minmax(0, 1fr); }
+    .app-header .app-actions { min-width: 0; }
+    .app-header #open-command { display: none; }
+    .app-header .app-nav { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .app-officer[open] .app-officer-menu > * { animation: none; } }
 .app-officer-menu { background: var(--app-panel); }
 .app-body main :is(.bg-slate-950, .bg-slate-900, [class~="bg-slate-900/90"], [class~="bg-slate-900/95"], [class~="bg-slate-950/70"]) { background-color: var(--app-panel); }
 .app-body main :is(.bg-slate-800, .bg-slate-700) { background-color: var(--app-raised); }

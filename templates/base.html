@@ -33,7 +33,7 @@
     {% block extra_head %}{% endblock %}
 <link rel="stylesheet" href="{% static 'cadastre/earth-glyphs.css' %}?v=topography-v2">
 <script defer src="{% static 'cadastre/earth-glyphs.js' %}?v=topography-v2"></script>
-<link rel="stylesheet" href="{% static 'cadastre/topography-theme.css' %}?v=topography-v3">
+<link rel="stylesheet" href="{% static 'cadastre/topography-theme.css' %}?v=topography-v5">
 </head>
 <body class="app-body" data-page="{{ request.resolver_match.url_name }}">
     <div id="site-topography" aria-hidden="true"></div>
@@ -46,10 +46,10 @@
                 <span>Bhu<span class="app-brand-accent">3D</span></span>
             </a>
             <nav class="app-nav" aria-label="Main navigation">
-                <a href="{% url 'dashboard' %}"{% if page == 'dashboard' %} aria-current="page"{% endif %}><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i> Overview</a>
-                <a href="{% url 'workspace' %}"{% if page == 'workspace' %} aria-current="page"{% endif %}><i class="fa-regular fa-map" aria-hidden="true"></i> Map workspace</a>
-                <a href="{% url 'explorer_3d' %}"{% if page == 'explorer_3d' %} aria-current="page"{% endif %}><i class="fa-solid fa-cube" aria-hidden="true"></i> 3D Explorer</a>
-                <a href="{% url 'public_search' %}"{% if page == 'public_search' %} aria-current="page"{% endif %}><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Verify property</a>
+                <a href="{% url 'dashboard' %}"{% if page == 'dashboard' %} aria-current="page"{% endif %}><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i><span class="app-nav-label">Overview</span></a>
+                <a href="{% url 'workspace' %}"{% if page == 'workspace' %} aria-current="page"{% endif %}><i class="fa-regular fa-map" aria-hidden="true"></i><span class="app-nav-label">Map workspace</span></a>
+                <a href="{% url 'explorer_3d' %}"{% if page == 'explorer_3d' %} aria-current="page"{% endif %}><i class="fa-solid fa-cube" aria-hidden="true"></i><span class="app-nav-label">3D Explorer</span></a>
+                <a href="{% url 'public_search' %}"{% if page == 'public_search' %} aria-current="page"{% endif %}><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="app-nav-label">Verify property</span></a>
             </nav>
             <div class="app-actions">
             <button type="button" class="app-tool" id="open-command">Jump to <kbd>⌘/Ctrl K</kbd></button>
