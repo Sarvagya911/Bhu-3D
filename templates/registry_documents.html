@@ -12,7 +12,9 @@
         {% csrf_token %}
         <label class="block" for="supporting-pdf">PDF document (up to 2 MB)</label>
         <input id="supporting-pdf" type="file" name="document" accept=".pdf,application/pdf" required>
-        <button class="rounded bg-amber-400 px-3 py-1 text-slate-950" name="action" value="upload">Upload</button>
+        <p class="text-sm">Upload only documents you are authorized to use. Avoid real identity records in the demonstration. See <a class="underline text-sky-300" href="{% url 'privacy_policy' %}">privacy policy</a>.</p>
+        <label class="flex gap-2 text-sm"><input type="checkbox" name="privacy_acknowledged" value="yes" required> I confirm I am authorized to submit this document.</label>
+        <button type="submit" class="rounded bg-amber-400 px-3 py-1 text-slate-950" name="action" value="upload">Upload supporting document</button>
     </form>
     {% endif %}
     <ul class="space-y-3">

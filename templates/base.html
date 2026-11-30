@@ -29,6 +29,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="{% static 'cadastre/appearance.js' %}"></script>
     <link rel="stylesheet" href="{% static 'cadastre/shell.css' %}?v=topography-v2">
+    <link rel="stylesheet" href="{% static 'cadastre/legal.css' %}">
     <script defer src="{% static 'cadastre/navigation.js' %}"></script>
     {% block extra_head %}{% endblock %}
 <link rel="stylesheet" href="{% static 'cadastre/earth-glyphs.css' %}?v=map-fit-v1">
@@ -111,6 +112,12 @@
         <div>
             <p><strong>Bhu3D</strong> <span>Vertical property mapping</span></p>
             <a href="{% url 'public_search' %}">Verify a property</a>
+            <nav class="legal-links" aria-label="Legal information">
+                <a href="{% url 'privacy_policy' %}">Privacy</a>
+                <a href="{% url 'terms_policy' %}">Terms</a>
+                <a href="{% url 'cookie_policy' %}">Cookies</a>
+                <a href="{% url 'refund_policy' %}">Refunds</a>
+            </nav>
         </div>
     </footer>
 

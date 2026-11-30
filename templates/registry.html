@@ -3,6 +3,7 @@
 {% block title %}Property Registry | Bhu3D{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'cadastre/registry.css' %}">
+<link rel="stylesheet" href="{% static 'cadastre/animated-select.css' %}">
 <style>
 .volume-vertex {
     position: absolute; z-index: 1; width: 20px; height: 20px; border-radius: 50%;
@@ -83,7 +84,8 @@
             <button type="button" id="preview-unit" class="rounded border border-slate-600 px-3 py-2">Check conflicts</button>
             <p id="preview-result" role="status" class="text-sm"></p>
             <div id="draft-volume-preview" class="relative h-72 overflow-hidden rounded border border-slate-700" aria-label="Interactive 3D draft and conflicts" hidden></div>
-            <button class="rounded bg-amber-400 px-4 py-2 font-semibold text-slate-950">Submit application</button>
+            <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="privacy_acknowledged" value="yes" required class="mt-1"><span>I am authorized to submit this property information and have read the <a class="underline text-sky-300" href="{% url 'privacy_policy' %}" target="_blank" rel="noopener">privacy policy</a>. I will not enter personal documents for a synthetic demonstration.</span></label>
+            <button type="submit" class="rounded bg-amber-400 px-4 py-2 font-semibold text-slate-950">Submit application for review</button>
         </form>
         <section id="registry-applications" class="registry-panel" aria-labelledby="registry-applications-title">
             <h2 id="registry-applications-title" class="mb-4 text-xl font-semibold">Applications</h2>
@@ -110,4 +112,5 @@
 <script src="{% static 'vendor/OrbitControls.js' %}"></script>
 <script src="{% static 'cadastre/volume-preview.js' %}"></script>
 <script src="{% static 'cadastre/registry-editor.js' %}"></script>
+<script defer src="{% static 'cadastre/animated-select.js' %}"></script>
 {% endblock %}

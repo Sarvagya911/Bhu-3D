@@ -1,7 +1,12 @@
 from django.urls import path
+from django.views.generic import TemplateView
 from . import document_views, floorplan_views, geojson, interest_views, registry_views, restructuring_views, views, workspace
 
 urlpatterns = [
+    path('privacy/', TemplateView.as_view(template_name='legal/privacy.html'), name='privacy_policy'),
+    path('terms/', TemplateView.as_view(template_name='legal/terms.html'), name='terms_policy'),
+    path('cookies/', TemplateView.as_view(template_name='legal/cookies.html'), name='cookie_policy'),
+    path('refunds/', TemplateView.as_view(template_name='legal/refunds.html'), name='refund_policy'),
     path('registry/floor-plan/', floorplan_views.floorplan, name='floorplan'),
     path('workspace/', workspace.page, name='workspace'),
     path('api/workspace/parcels/', workspace.data, name='workspace_data'),
