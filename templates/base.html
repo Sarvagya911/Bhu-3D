@@ -31,6 +31,8 @@
     <link rel="stylesheet" href="{% static 'cadastre/shell.css' %}">
     <script defer src="{% static 'cadastre/navigation.js' %}"></script>
     {% block extra_head %}{% endblock %}
+<link rel="stylesheet" href="{% static 'cadastre/earth-glyphs.css' %}">
+<script defer src="{% static 'cadastre/earth-glyphs.js' %}"></script>
 </head>
 <body class="app-body" data-page="{{ request.resolver_match.url_name }}">
     <a class="app-skip" href="#main-content">Skip to content</a>
@@ -74,7 +76,7 @@
 
     <dialog id="command-dialog" aria-labelledby="command-title">
         <div class="command-header">
-            <h2 id="command-title">Jump to a workspace</h2>
+                <h2 id="command-title">Jump to a workspace</h2>
             <form method="dialog"><button class="app-tool" aria-label="Close navigation">Close</button></form>
         </div>
         <label for="command-search">Filter destinations</label>
@@ -111,5 +113,6 @@
     </footer>
 
     {% block extra_scripts %}{% endblock %}
+    <div id="site-cursor-grid" aria-hidden="true"></div>
 </body>
 </html>

@@ -12,6 +12,8 @@
 <script defer src="{% static 'vendor/maplibre-gl.js' %}"></script>
 <script defer src="{% static 'cadastre/kml.js' %}"></script>
 <script defer src="{% static 'cadastre/workspace.js' %}"></script>
+<link rel="stylesheet" href="{% static 'cadastre/earth-glyphs.css' %}">
+<script defer src="{% static 'cadastre/earth-glyphs.js' %}"></script>
 </head>
 <body>
 <header class="topbar">
@@ -107,5 +109,6 @@
 <footer><span id="coordinates">Latitude — · Longitude —</span><span id="elevation">Elevation —</span><span><kbd>/</kbd> search <kbd>Esc</kbd> cancel</span></footer>
 {{ satellite|json_script:"satellite-config" }}
 <div id="workspace-config" data-list="{% url 'workspace_data' %}" data-create="{% url 'workspace_new_parcel' %}" data-import-csv="{% url 'workspace_import_csv' %}" data-building-editable="{{ building_editable|yesno:'true,false' }}" hidden></div>
+    <div id="site-cursor-grid" aria-hidden="true"></div>
 </body>
 </html>

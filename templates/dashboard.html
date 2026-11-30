@@ -5,8 +5,6 @@
 
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'cadastre/dashboard.css' %}">
-<link rel="stylesheet" href="{% static 'cadastre/earth-glyphs.css' %}">
-<script defer src="{% static 'cadastre/earth-glyphs.js' %}"></script>
 <script defer src="{% static 'cadastre/landing-preview.js' %}"
         data-three="{% static 'vendor/three.min.js' %}"
         data-texture="{% static 'cadastre/earth-surface.webp' %}"></script>
@@ -16,7 +14,7 @@
     <section class="dashboard-hero" aria-labelledby="dashboard-title">
         <div class="dashboard-hero-copy">
             <p class="dashboard-kicker">3D ULPIN Generation and Vertical Property Mapping System</p>
-            <h1 id="dashboard-title">Property has a third dimension.</h1>
+            <h1 id="dashboard-title"><span class="dashboard-title-copy">Property has a third dimension.</span><span data-stroke-text="Property&#10;has a third&#10;dimension." class="site-heading-stroke" aria-hidden="true"></span></h1>
             <p>Map land parcels, inspect the spaces above and below ground, and verify individual property records.</p>
             <div class="dashboard-actions">
                 <a class="dashboard-primary" href="{% url 'explorer_3d' %}"><i class="fa-solid fa-cube" aria-hidden="true"></i> Launch 3D Explorer</a>
@@ -48,7 +46,7 @@
     </nav>
 
     <section class="landing-story" aria-labelledby="landing-story-title">
-        <h2 id="landing-story-title">One parcel. Several properties.</h2>
+        <h2 id="landing-story-title"><span class="dashboard-title-copy">One parcel. Several properties.</span><span data-stroke-text="One parcel. Several properties." class="site-heading-stroke" aria-hidden="true"></span></h2>
         <div>
             <p>A boundary on a flat map tells you where the land ends. Bhu3D adds the footprint and elevation of each unit so a basement, shop and apartment can have distinct records on the same parcel.</p>
             <p>Staff can place boundaries from floor plans, review volume overlaps before approval, and trace later changes through amendments, subdivision and merging. Approved units can receive a QR-verifiable passport with a proposed Bhu3D identifier.</p>
