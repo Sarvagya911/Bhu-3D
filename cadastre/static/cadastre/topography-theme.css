@@ -84,9 +84,17 @@ html:root body, html:root body.app-body, html:root[data-theme="light"] body.app-
 .hero-annotation button:hover { background: var(--app-raised); }
 .dashboard-paths, .landing-story, .app-footer { background: color-mix(in srgb, var(--app-background) 76%, transparent); }
 .dashboard-paths { border-radius: .75rem; }
+.earth-dither-surface { background: var(--app-panel); }
+#earth-dither-map .scroll-expand__frame { background: var(--app-panel); }
+#earth-dither-map .earth-dither-surface > img { object-fit: cover; object-position: center; filter: hue-rotate(55deg) saturate(.72); }
+#earth-dither-map .earth-dither-surface > .dither-veil { filter: hue-rotate(45deg) saturate(.8); }
+#earth-dither-map .scroll-expand__stage { top: 0; }
 .landing-story { padding-inline: 1rem; border-radius: .75rem; }
 .studio-heading { background: color-mix(in srgb, var(--app-panel) 85%, transparent); }
 #canvas-container, #studio-root:fullscreen { background: radial-gradient(ellipse at center, #202035, #100e17) !important; }
+/* The studio has its own scrollable scene tree; the site header must not
+   cover camera tools when the document moves. */
+body[data-page="explorer_3d"] .app-header { position: relative; }
 @media(max-width:740px) {
     .hero-scene::after { background: linear-gradient(180deg, var(--app-background), transparent 20%); }
 }

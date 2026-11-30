@@ -472,7 +472,7 @@
                     const radius = bounds.getBoundingSphere(new THREE.Sphere()).radius;
                     if (radius > 0) {
                         const angle = THREE.MathUtils.degToRad(perspective.fov / 2);
-                        const distance = radius / Math.sin(angle) * Math.max(1, 1 / perspective.aspect);
+                        const distance = radius / Math.sin(angle) * Math.max(1, 1 / perspective.aspect) * 1.3;
                         controls.target.copy(center);
                         camera.position.copy(center).addScaledVector(new THREE.Vector3(1, .65, 1.25).normalize(), distance);
                         camera.far = Math.max(1000, distance + radius * 4);
@@ -888,7 +888,7 @@
         const center = bounds.isEmpty() ? controls.target.clone() : bounds.getCenter(new THREE.Vector3());
         const radius = bounds.isEmpty() ? 20 : bounds.getBoundingSphere(new THREE.Sphere()).radius;
         const angle = THREE.MathUtils.degToRad(perspective.fov / 2);
-        const distance = Math.max(10, radius / Math.sin(angle) * Math.max(1, 1 / perspective.aspect));
+        const distance = Math.max(10, radius / Math.sin(angle) * Math.max(1, 1 / perspective.aspect) * 1.3);
         const position = center.clone().addScaledVector(new THREE.Vector3(...direction).normalize(), distance);
         orthoHeight = 2 * distance * Math.tan(angle);
         orthographic.zoom = 1;
