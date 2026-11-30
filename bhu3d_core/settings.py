@@ -10,7 +10,11 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+from os import environ
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
+from django.core.management.utils import get_random_secret_key
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -19,13 +23,20 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-5$_1p!*lvr!d--iz)g9zuch)7k@t)d+rnz_#vm!!aa62s&r=lo'
+DEBUG = environ.get('DJANGO_DEBUG', '1') == '1'
+SECRET_KEY = environ.get('DJANGO_SECRET_KEY')
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured('Set DJANGO_SECRET_KEY when DJANGO_DEBUG=0.')
+    SECRET_KEY = get_random_secret_key()
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
-
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1,[::1]').split(',')
+    if host.strip()
+]
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
 
 # Application definition
 
@@ -72,12 +83,29 @@ WSGI_APPLICATION = 'bhu3d_core.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
+LOCAL_DATABASE = BASE_DIR / 'db.local.sqlite3'
+DEFAULT_DATABASE = LOCAL_DATABASE if LOCAL_DATABASE.exists() else BASE_DIR / 'db.sqlite3'
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': environ.get('DJANGO_DB_PATH') or DEFAULT_DATABASE,
     }
 }
+
+database_backend = environ.get('BHU3D_DB_BACKEND', 'sqlite')
+if database_backend == 'postgres':
+    DATABASES['default'] = {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': environ.get('BHU3D_PG_DATABASE', 'bhu3d'),
+        'USER': environ.get('BHU3D_PG_USER', 'bhu3d'),
+        'PASSWORD': environ.get('BHU3D_PG_PASSWORD', ''),
+        'HOST': environ.get('BHU3D_PG_HOST', '127.0.0.1'),
+        'PORT': environ.get('BHU3D_PG_PORT', '5432'),
+    }
+elif database_backend != 'sqlite':
+    raise ImproperlyConfigured('BHU3D_DB_BACKEND must be sqlite or postgres.')
+
 
 
 # Password validation
@@ -115,7 +143,6 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
-STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 LOGIN_URL = '/officer-login/'
@@ -130,4 +157,10 @@ MAILERS = {
     'default': {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
+}
+
+# Optional licensed raster service. Enable only with a supplied attribution.
+BHU3D_SATELLITE = {
+    'tiles': environ.get('BHU3D_SATELLITE_TILES', ''),
+    'attribution': environ.get('BHU3D_SATELLITE_ATTRIBUTION', ''),
 }

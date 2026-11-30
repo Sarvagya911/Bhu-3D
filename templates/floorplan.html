@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Floor-plan import | Bhu3D{% endblock %}
+{% block content %}
+<section class="mx-auto max-w-6xl space-y-5 px-4 py-6">
+    <a href="{% url 'registry' %}" class="text-amber-300 underline">Back to registry</a>
+    <p class="page-context">Floor plan review</p>
+    <h1 class="text-3xl font-bold">Import a floor plan</h1>
+    <form method="post" enctype="multipart/form-data" class="record-panel space-y-3 [&_input]:bg-slate-900">
+        {% csrf_token %}
+        <input type="hidden" name="stage" value="extract">
+        {{ upload.as_div }}
+        <p class="text-sm text-slate-300">Use a high-contrast drawing with closed wall lines. The image is processed for this review and is not added to the registry.</p>
+        <button class="rounded bg-amber-400 px-4 py-2 font-semibold text-slate-950">Find enclosed spaces</button>
+    </form>
+    {% if stack_error %}<p role="alert" class="text-rose-300">{{ stack_error }}</p>{% endif %}
+    {% if stack %}
+    <section class="record-panel space-y-3">
+        <h2 class="text-lg font-semibold">Reviewed levels · {{ stack.building_name }}</h2>
+        <ol class="list-decimal pl-6">{% for part in stack.components %}
+            <li class="py-1">
+                {{ part.lower }} to {{ part.upper }} m relative to plinth
+                <form method="post" class="inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="stage" value="remove-level">
+                    <input type="hidden" name="stack_version" value="{{ stack.version }}">
+                    <button name="level" value="{{ forloop.counter0 }}" class="ml-2 underline"
+                            aria-label="Remove level {{ forloop.counter }}">Remove</button>
+                </form>
+            </li>
+        {% endfor %}</ol>
+        <form method="post" class="flex flex-wrap gap-3">
+            {% csrf_token %}
+            <button name="stage" value="open-stack" class="rounded bg-amber-400 px-4 py-2 text-slate-950">Open composite registry draft</button>
+            <button name="stage" value="clear-stack" class="rounded border border-slate-600 px-4 py-2">Clear reviewed levels</button>
+        </form>
+    </section>
+    {% endif %}
+    {% if show_placement %}
+    <div class="grid gap-6 lg:grid-cols-2">
+        {% if extraction %}
+        <section class="record-panel space-y-3">
+            <h2 class="text-lg font-semibold">Review candidates</h2>
+            {% if extraction.page_count %}
+            <p class="text-sm text-slate-300">PDF page {{ extraction.page_number }} of {{ extraction.page_count }}</p>
+            {% endif %}
+            <p class="text-sm text-slate-300">Candidate fill measures enclosed pixels as a share of the bounding box. It is a shape indicator, not a confidence estimate.</p>
+            <div id="plan-candidates" class="flex flex-wrap gap-2"></div>
+            <svg id="plan-canvas" viewBox="0 0 {{ extraction.width }} {{ extraction.height }}" class="plan-surface w-full bg-white" aria-label="Raster plan and proposed boundary">
+                <image href="{{ extraction.preview }}" width="{{ extraction.width }}" height="{{ extraction.height }}"></image>
+                <polygon id="plan-outline" fill="#0284c766" stroke="#0369a1" stroke-width="3"></polygon>
+                <g id="plan-points"></g>
+            </svg>
+            <div class="flex flex-wrap gap-3 text-sm">
+                <button class="underline" type="button" id="plan-redraw">Draw new boundary</button>
+                <button class="underline" type="button" id="plan-undo">Remove last vertex</button>
+                <button class="underline" type="button" data-control="a">Pick image point A</button>
+                <button class="underline" type="button" data-control="b">Pick image point B</button>
+            </div>
+            <p id="plan-status" role="status"></p>
+        </section>
+        {% endif %}
+        <form method="post" class="record-panel space-y-3 [&_input]:bg-slate-900 [&_select]:bg-slate-900 [&_textarea]:w-full [&_textarea]:bg-slate-900">
+            {% csrf_token %}
+            <input type="hidden" name="stage" value="place">
+            <input type="hidden" name="upload_token" value="{{ upload_token }}">
+            <h2 class="text-lg font-semibold">Place a reviewed boundary</h2>
+            <p class="text-sm text-slate-300">Enter the WGS84 coordinates of two surveyed points visible on the image. Match them in the same order. Bhu3D uses the pair to set scale, rotation, and location.</p>
+            {{ placement.as_div }}
+            {% if stack %}
+            <input type="hidden" name="stack_version" value="{{ stack.version }}">
+            <label class="block">Stack action
+                <select name="replace_level">
+                    <option value="">Add a level</option>
+                    {% for part in stack.components %}
+                    <option value="{{ forloop.counter0 }}">Replace {{ part.lower }} to {{ part.upper }} m</option>
+                    {% endfor %}
+                </select>
+            </label>
+            {% endif %}
+            <button class="rounded bg-amber-400 px-4 py-2 font-semibold text-slate-950">Continue to registry</button>
+            <button name="destination" value="stack" class="rounded border border-slate-600 px-4 py-2">Save reviewed level to stack</button>
+        </form>
+    </div>
+    {% endif %}
+</section>
+{% if extraction %}
+    {{ extraction.candidates|json_script:"plan-candidate-data" }}
+    <script defer src="{% static 'cadastre/floorplan.js' %}"></script>
+{% endif %}
+{% endblock %}

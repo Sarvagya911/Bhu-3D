@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Spatial interests | Bhu3D{% endblock %}
+{% block content %}
+<section class="mx-auto max-w-5xl space-y-5 px-4 py-8">
+    <a class="text-amber-300 underline" href="{% url 'registry' %}">Property registry</a>
+    <p class="page-context">Property record</p>
+    <h1 class="text-3xl font-bold">Spatial interests · {{ application.unit_number }}</h1>
+    <p>{{ application.passport.identifier }}</p>
+    <p>Record an instrument and the part of the property it applies to. Elevations are relative to the building plinth. Overlapping recorded interests are checked across properties when either interest claims exclusive occupancy.</p>
+    {% if error %}<p role="alert" class="text-rose-300">{{ error }}</p>{% endif %}
+    <div class="grid gap-8 md:grid-cols-2">
+        {% if can_add %}
+        <form method="post" class="record-panel space-y-4 [&_input]:bg-slate-900 [&_select]:bg-slate-900 [&_textarea]:w-full [&_textarea]:bg-slate-900">
+            {% csrf_token %}
+            {{ form.as_div }}
+            <button name="action" value="record" class="rounded bg-amber-400 px-4 py-2 text-slate-950">Record interest</button>
+        </form>
+        {% endif %}
+        <section class="record-panel space-y-4">
+            <h2 class="text-xl font-semibold">Interest history</h2>
+            {% for interest in interests %}
+            <details class="border-b border-slate-700 pb-4">
+                <summary>{{ interest.get_kind_display }} · {% if interest.revoked_at %}Revoked{% else %}Active{% endif %}</summary>
+                <p>{{ interest.instrument_reference }} · {% if interest.exclusive %}Exclusive{% else %}Shared{% endif %}</p>
+                <p>{{ interest.lower }} to {{ interest.upper }} m · {{ interest.recorded_at }} · {{ interest.recorded_by }}</p>
+                <p class="break-all">{{ interest.footprint }}</p>
+                {% if interest.revoked_at %}
+                    <p>Revoked {{ interest.revoked_at }} · {{ interest.revoked_by }} · {{ interest.revocation_reason }}</p>
+                {% elif can_revoke %}
+                    <form method="post" class="mt-3 space-y-2">
+                        {% csrf_token %}
+                        <input type="hidden" name="reference" value="{{ interest.reference }}">
+                        <label class="block">Revocation reason <input name="reason" maxlength="2000" required class="bg-slate-900"></label>
+                        <button name="action" value="revoke" class="rounded border border-rose-400 px-3 py-1">Revoke interest</button>
+                    </form>
+                {% endif %}
+            </details>
+            {% empty %}
+            <p>No recorded interests for this registration.</p>
+            {% endfor %}
+        </section>
+    </div>
+</section>
+{% endblock %}

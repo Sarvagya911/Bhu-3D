@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block title %}Cookie policy | Bhu3D{% endblock %}
+{% block content %}<article class="legal-page"><p class="page-context">Legal information · Updated 30 November 2026</p><h1>Cookie policy</h1>
+<p>Bhu3D does not set advertising or analytics cookies. We use essential Django session cookies for staff sign-in and CSRF protection cookies for safe form submissions. They are necessary for the requested functions. The browser stores your dark or light theme preference locally; you can change it with the theme control or clear site data in your browser.</p>
+<p>Optional basemap providers and the cdnjs icon stylesheet receive network requests and may handle them under their own policies. The application does not intentionally embed their tracking scripts. With the current essential-only configuration, there is no optional cookie to accept or reject, so we do not show a misleading consent banner. If analytics, advertising, or other nonessential storage is added, review applicable law and add a choice before enabling it.</p>
+<p>See our <a href="{% url 'privacy_policy' %}">privacy policy</a>.</p></article>{% endblock %}

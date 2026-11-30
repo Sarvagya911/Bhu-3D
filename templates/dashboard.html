@@ -1,116 +1,99 @@
 {% extends "base.html" %}
+{% load static %}
 
-{% block title %}Dashboard | 3D ULPIN & Vertical Property Mapping System{% endblock %}
+{% block title %}Overview | Bhu3D{% endblock %}
 
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'cadastre/dashboard.css' %}?v=map-fit-v1">
+<script defer src="{% static 'cadastre/landing-preview.js' %}"
+        data-three="{% static 'vendor/three.min.js' %}"
+        data-texture="{% static 'cadastre/earth-surface.webp' %}"></script>
+{% endblock %}
 {% block content %}
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-
-    <!-- Hero / Welcome Header -->
-    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950/70 to-slate-900 border border-slate-800 p-8 shadow-2xl">
-        <div class="absolute -right-16 -top-16 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="absolute -left-16 -bottom-16 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
-        
-        <div class="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-            <div class="space-y-2 max-w-3xl">
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-semibold">
-                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
-                    Digital India Land Records Modernization Programme (DILRMP)
-                </div>
-                <h1 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-                    3D ULPIN & Vertical Property Mapping Portal
-                </h1>
-                <p class="text-slate-300 text-sm leading-relaxed">
-                    Transitioning Indian Cadastre from 2D surface boundaries to multi-strata 3D volumetric parcels (ISO 19152 LADM). Assigning distinct <strong>Bhu-Aadhaar 3D</strong> identifiers for subterranean basements, apartments, high-rise suites, and airspace rights.
-                </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-3">
-                <a href="{% url 'explorer_3d' %}" class="px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-slate-950 font-bold text-sm flex items-center gap-2 shadow-lg shadow-amber-500/20 hover:shadow-amber-500/40 transition">
-                    <i class="fa-solid fa-cube text-base"></i> Launch 3D Explorer
-                </a>
+<div class="dashboard-wrap space-y-8">
+    <section class="dashboard-hero" aria-labelledby="dashboard-title">
+        <div class="dashboard-hero-copy">
+            <p class="dashboard-kicker">3D ULPIN Generation and Vertical Property Mapping System</p>
+            <h1 id="dashboard-title"><span class="dashboard-title-copy">Property has a third dimension.</span><span data-stroke-text="Property&#10;has a third&#10;dimension." class="site-heading-stroke" aria-hidden="true"></span></h1>
+            <p>Map land parcels, inspect the spaces above and below ground, and verify individual property records.</p>
+            <div class="dashboard-actions">
+                <a class="dashboard-primary" href="{% url 'explorer_3d' %}"><i class="fa-solid fa-cube" aria-hidden="true"></i> Launch 3D Explorer</a>
+                <a class="dashboard-secondary" href="{% url 'workspace' %}">Open map workspace <span aria-hidden="true">↗</span></a>
                 {% if user.is_staff %}
-                <a href="{% url 'ulpin_generator' %}" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-sm flex items-center gap-2 transition">
-                    <i class="fa-solid fa-barcode text-amber-400"></i> Generate 3D ULPIN
-                </a>
+                <a class="dashboard-secondary" href="{% url 'registry' %}">Property registry <span aria-hidden="true">↗</span></a>
                 {% else %}
-                <a href="{% url 'public_search' %}" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-sm flex items-center gap-2 transition">
-                    <i class="fa-solid fa-magnifying-glass text-amber-400"></i> Verify Property
-                </a>
+                <a class="dashboard-secondary" href="{% url 'public_search' %}">Verify property <span aria-hidden="true">↗</span></a>
                 {% endif %}
             </div>
         </div>
-    </div>
+        <figure class="dashboard-figure">
+            <div id="earth-glyphs" aria-hidden="true"></div>
+            <div class="hero-scene" id="hero-scene" role="img" aria-label="Earth globe">
+                <div class="earth-fallback" aria-hidden="true"></div>
+            </div>
+            <figcaption class="hero-annotation">
+                <span><strong>Earth in 3D</strong><small>Made with Natural Earth</small></span>
+                <button type="button" id="hero-orbit" hidden>Pause rotation</button>
+            </figcaption>
+            <p id="hero-status" class="hero-status" role="status" hidden></p>
+        </figure>
+    </section>
 
-    <!-- KPI Metric Cards Grid -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <!-- 2D Ground Parcels -->
-        <div class="p-5 rounded-xl bg-slate-900 border border-slate-800 shadow-sm relative overflow-hidden group hover:border-slate-700 transition">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Ground Parcels (2D)</span>
-                <div class="w-10 h-10 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
-                    <i class="fa-solid fa-map-location-dot"></i>
-                </div>
-            </div>
-            <div class="mt-4">
-                <span class="text-3xl font-black text-white">{{ total_parcels }}</span>
-                <span class="text-xs text-slate-400 ml-2 font-mono">14-Digit Core</span>
-            </div>
-            <p class="text-xs text-slate-500 mt-2">Total Surface Area: <strong class="text-slate-300 font-mono">{{ total_land_area }} m²</strong></p>
-        </div>
+    <nav class="dashboard-paths" aria-label="Explore the cadastre">
+        <a href="{% url 'workspace' %}"><strong>Land parcels</strong><span>Find a boundary on the map</span><span aria-hidden="true">↗</span></a>
+        <a href="{% url 'explorer_3d' %}"><strong>Vertical properties</strong><span>Inspect floors and basements</span><span aria-hidden="true">↗</span></a>
+        <a href="{% url 'public_search' %}"><strong>Verified records</strong><span>Look up a registered property</span><span aria-hidden="true">↗</span></a>
+    </nav>
 
-        <!-- 3D Volumetric Units -->
-        <div class="p-5 rounded-xl bg-slate-900 border border-slate-800 shadow-sm relative overflow-hidden group hover:border-slate-700 transition">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">3D Vertical Units</span>
-                <div class="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
-                    <i class="fa-solid fa-cubes-stacked"></i>
-                </div>
-            </div>
-            <div class="mt-4">
-                <span class="text-3xl font-black text-amber-400">{{ total_units }}</span>
-                <span class="text-xs text-amber-400/80 ml-2 font-mono">3D ULPINs</span>
-            </div>
-            <p class="text-xs text-slate-500 mt-2">Buildings Mapped: <strong class="text-slate-300">{{ total_buildings }} structures</strong></p>
+    <section class="landing-story" aria-labelledby="landing-story-title">
+        <h2 id="landing-story-title"><span class="dashboard-title-copy">One parcel. Several properties.</span><span data-stroke-text="One parcel. Several properties." class="site-heading-stroke" aria-hidden="true"></span></h2>
+        <div>
+            <p>A boundary on a flat map tells you where the land ends. Bhu3D adds the footprint and elevation of each unit so a basement, shop and apartment can have distinct records on the same parcel.</p>
+            <p>Staff can place boundaries from floor plans, review volume overlaps before approval, and trace later changes through amendments, subdivision and merging. Approved units can receive a QR-verifiable passport with a proposed Bhu3D identifier.</p>
         </div>
+        <figure id="earth-dither-map" data-texture="{% static 'cadastre/earth-surface.webp' %}">
+            <img src="{% static 'cadastre/earth-surface.webp' %}" alt="World land map" width="2048" height="1024" loading="lazy">
+        </figure>
+    </section>
 
-        <!-- Managed Volume -->
-        <div class="p-5 rounded-xl bg-slate-900 border border-slate-800 shadow-sm relative overflow-hidden group hover:border-slate-700 transition">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Volumetric Space</span>
-                <div class="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-                    <i class="fa-solid fa-box-open"></i>
-                </div>
+    <section aria-labelledby="dashboard-data-title">
+        <h2 class="data-title" id="dashboard-data-title">Cadastre at a glance</h2>
+        <dl class="dashboard-metrics">
+            <div><dt>Land parcels</dt><dd>{{ total_parcels }}</dd><small>{{ total_land_area }} m² mapped</small></div>
+            <div><dt>Buildings</dt><dd>{{ total_buildings }}</dd><small>Mapped structures</small></div>
+            <div><dt>Vertical units</dt><dd>{{ total_units }}</dd><small>{{ total_volume }} m³ mapped</small></div>
+            <div><dt>Spatial conflicts</dt><dd>{{ conflicts_count }}</dd>
+                {% if user.is_staff %}<a href="{% url 'spatial_audit' %}">Inspect spatial audit →</a>{% else %}<small>Recorded findings</small>{% endif %}
             </div>
-            <div class="mt-4">
-                <span class="text-3xl font-black text-emerald-400 font-mono">{{ total_volume }}</span>
-                <span class="text-xs text-emerald-400/80 ml-1">m³</span>
-            </div>
-            <p class="text-xs text-slate-500 mt-2">Average: <strong class="text-slate-300 font-mono">{% widthratio total_volume total_units 1 %} m³/unit</strong></p>
-        </div>
+        </dl>
+    </section>
 
-        <!-- Spatial Violations -->
-        <div class="p-5 rounded-xl bg-slate-900 border border-slate-800 shadow-sm relative overflow-hidden group hover:border-slate-700 transition">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Spatial Conflicts</span>
-                <div class="w-10 h-10 rounded-lg bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400">
-                    <i class="fa-solid fa-triangle-exclamation"></i>
-                </div>
-            </div>
-            <div class="mt-4">
-                <span class="text-3xl font-black text-rose-400">{{ conflicts_count }}</span>
-                <span class="text-xs text-rose-400/80 ml-2 font-semibold">Active Alerts</span>
-            </div>
-            <p class="text-xs text-slate-500 mt-2">
-                {% if user.is_staff %}
-                <a href="{% url 'spatial_audit' %}" class="text-rose-400 hover:underline">Inspect audit logs &rarr;</a>
-                {% else %}
-                Monitored by DoLR Spatial Audit
-                {% endif %}
-            </p>
+    <section class="dashboard-analytics" aria-label="Registry summary">
+        <div>
+            <h2>Registration and verification</h2>
+            <dl class="chart-stats">
+                <div><dt>Approved</dt><dd>{{ approved_count }}</dd></div>
+                <div><dt>Pending</dt><dd>{{ pending_count }}</dd></div>
+                <div><dt>Verified passports</dt><dd>{{ verified_count }}</dd></div>
+            </dl>
+            {% if approved_count or pending_count %}
+            <meter class="chart-meter" min="0" max="{{ approved_count|add:pending_count }}" value="{{ approved_count }}" aria-label="Approved share of approved and pending registrations"></meter>
+            {% endif %}
         </div>
-    </div>
+        <div>
+            <h2>Property distribution</h2>
+            {% if total_units %}
+            <label class="chart-row">Residential <strong>{{ residential_count }}</strong><meter class="chart-meter" min="0" max="{{ total_units }}" value="{{ residential_count }}"></meter></label>
+            <label class="chart-row">Commercial <strong>{{ commercial_count }}</strong><meter class="chart-meter" min="0" max="{{ total_units }}" value="{{ commercial_count }}"></meter></label>
+            <label class="chart-row">Other <strong>{{ other_count }}</strong><meter class="chart-meter" min="0" max="{{ total_units }}" value="{{ other_count }}"></meter></label>
+            {% else %}
+            <p>No property units have been mapped yet.</p>
+            {% endif %}
+        </div>
+    </section>
 
     <!-- Strata Classification Breakdown Banner -->
-    <div class="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
+    <div class="record-panel space-y-4">
         <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
             <div>
                 <h3 class="text-base font-bold text-white flex items-center gap-2">
@@ -118,7 +101,6 @@
                 </h3>
                 <p class="text-xs text-slate-400">Classification of 3D spatial parcels across subterranean, surface plinth, superstructure, and airspace.</p>
             </div>
-            <span class="text-xs text-slate-400 font-mono">ISO 19152 Strata Standard</span>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -165,28 +147,25 @@
     </div>
 
     <!-- Interactive 3D ULPIN Decoder Widget -->
-    <div class="p-6 rounded-2xl bg-gradient-to-br from-slate-900 to-indigo-950/40 border border-indigo-500/30 space-y-4">
+    <div class="record-panel space-y-4">
         <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
             <div>
                 <h3 class="text-base font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-microchip text-indigo-400"></i> Instant 3D ULPIN Syntax Decoder & Verifier
+                    <i class="fa-solid fa-microchip text-indigo-400"></i> Check a proposed 3D identifier
                 </h3>
-                <p class="text-xs text-slate-300">Paste any 3D ULPIN code to deconstruct its cadastral hierarchy and verify cryptographic checksum.</p>
+                <p class="text-xs text-slate-300">Paste any 3D ULPIN code to deconstruct its cadastral hierarchy and check its identifier checksum.</p>
             </div>
-            <span class="text-xs px-2.5 py-1 rounded bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 font-mono">
-                Real-Time Parser
-            </span>
         </div>
 
         <div class="flex flex-col sm:flex-row gap-3">
-            <input type="text" id="ulpinInput" value="06GG0184920184-V3-F05-U502-Z1518-8A" placeholder="e.g. 06GG0184920184-V3-F05-U502-Z1518-8A" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm font-mono text-amber-300 focus:outline-none focus:border-amber-500">
+            <input type="text" id="ulpinInput" aria-label="3D property identifier" placeholder="e.g. 06GG0184920184-V3-F05-U502-Z1518-8A" class="min-w-0 flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm font-mono text-amber-300 focus:outline-none focus:border-amber-500">
             <button onclick="decodeUlpin()" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition flex items-center justify-center gap-2">
                 <i class="fa-solid fa-bolt"></i> Decode & Verify
             </button>
         </div>
 
         <!-- Live Decoder Output -->
-        <div id="decoderResult" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-2">
+        <div id="decoderResult" aria-live="polite" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-2">
             <!-- Populated dynamically via JS -->
         </div>
     </div>
@@ -195,8 +174,8 @@
     <div class="space-y-4">
         <div class="flex items-center justify-between">
             <div>
-                <h3 class="text-lg font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-map text-amber-400"></i> Active 3D Cadastral Parcels
+                <h3 class="data-title flex items-center gap-2">
+                    <i class="fa-solid fa-map text-amber-400"></i> Explore mapped parcels
                 </h3>
                 <p class="text-xs text-slate-400">Land parcels georeferenced with multi-story buildings and volumetric units.</p>
             </div>
@@ -209,7 +188,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {% for parcel in parcels %}
-            <div class="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden hover:border-slate-700 transition flex flex-col justify-between">
+            <div class="dashboard-parcel overflow-hidden flex flex-col justify-between">
                 <div class="p-6 space-y-4">
                     <div class="flex items-start justify-between gap-3">
                         <div>
@@ -340,44 +319,45 @@
                     return;
                 }
                 
+                const escapeText = value => {
+                    const node = document.createElement('span');
+                    node.textContent = value ?? '';
+                    return node.innerHTML;
+                };
                 container.innerHTML = `
                     <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 font-mono">
                         <span class="text-[10px] text-slate-500 uppercase font-sans block">1. 2D Base ULPIN</span>
-                        <span class="text-sm font-bold text-amber-400">${p.base_2d_ulpin}</span>
+                        <span class="text-sm font-bold text-amber-400">${escapeText(p.base_2d_ulpin)}</span>
                         <span class="text-[10px] text-slate-400 block mt-1 font-sans">14-Digit Land Cadastre</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 font-mono">
                         <span class="text-[10px] text-slate-500 uppercase font-sans block">2. Strata Domain</span>
-                        <span class="text-sm font-bold text-purple-400">${p.strata_code}</span>
-                        <span class="text-[10px] text-slate-400 block mt-1 font-sans">${p.strata_label}</span>
+                        <span class="text-sm font-bold text-purple-400">${escapeText(p.strata_code)}</span>
+                        <span class="text-[10px] text-slate-400 block mt-1 font-sans">${escapeText(p.strata_label)}</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 font-mono">
                         <span class="text-[10px] text-slate-500 uppercase font-sans block">3. Floor Code</span>
-                        <span class="text-sm font-bold text-blue-400">${p.floor_code}</span>
+                        <span class="text-sm font-bold text-blue-400">${escapeText(p.floor_code)}</span>
                         <span class="text-[10px] text-slate-400 block mt-1 font-sans">Vertical Strata Tier</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 font-mono">
                         <span class="text-[10px] text-slate-500 uppercase font-sans block">4. Unit Identifier</span>
-                        <span class="text-sm font-bold text-emerald-400">${p.unit_code}</span>
+                        <span class="text-sm font-bold text-emerald-400">${escapeText(p.unit_code)}</span>
                         <span class="text-[10px] text-slate-400 block mt-1 font-sans">Volumetric Sub-Parcel</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 font-mono">
                         <span class="text-[10px] text-slate-500 uppercase font-sans block">5. Z-Bounds Code</span>
-                        <span class="text-sm font-bold text-orange-400">${p.z_code}</span>
+                        <span class="text-sm font-bold text-orange-400">${escapeText(p.z_code)}</span>
                         <span class="text-[10px] text-slate-400 block mt-1 font-sans">~${p.z_min_approx_m || 0}m to ${p.z_max_approx_m || 0}m</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 font-mono">
                         <span class="text-[10px] text-slate-500 uppercase font-sans block">6. Parity Checksum</span>
-                        <span class="text-sm font-bold ${p.checksum_valid ? 'text-emerald-400' : 'text-rose-400'}">${p.checksum} (${p.checksum_valid ? 'VALID ✓' : 'INVALID ✗'})</span>
+                        <span class="text-sm font-bold ${p.checksum_valid ? 'text-emerald-400' : 'text-rose-400'}">${escapeText(p.checksum)} (${p.checksum_valid ? 'VALID ✓' : 'INVALID ✗'})</span>
                         <span class="text-[10px] text-slate-400 block mt-1 font-sans">Luhn-36 Verification</span>
                     </div>
                 `;
-            });
+            })
+            .catch(() => { container.textContent = 'The identifier check could not be loaded. Try again.'; });
     }
-
-    // Trigger on page load
-    document.addEventListener('DOMContentLoaded', () => {
-        decodeUlpin();
-    });
 </script>
 {% endblock %}

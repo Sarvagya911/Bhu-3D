@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Property Registry | Bhu3D{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'cadastre/registry.css' %}">
+<link rel="stylesheet" href="{% static 'cadastre/animated-select.css' %}">
+<style>
+.volume-vertex {
+    position: absolute; z-index: 1; width: 20px; height: 20px; border-radius: 50%;
+    transform: translate(-50%, -50%); cursor: grab; touch-action: none;
+}
+.volume-vertex::after {
+    content: ""; display: block; width: 8px; height: 8px; margin: auto;
+    border-radius: 50%; background: #fde68a; box-shadow: 0 0 0 1px #0f172a;
+}
+.volume-edge::after { background: #7dd3fc; border-radius: 2px; }
+.volume-edge { cursor: copy; }
+.volume-vertex:active { cursor: grabbing; }
+.volume-vertex:focus-visible { outline: 2px solid #fde68a; }
+</style>
+{% endblock %}
+{% block content %}
+<section class="registry-workspace">
+    <div class="registry-header">
+        <h1 class="registry-title">Property registry</h1>
+        <nav class="registry-actions" aria-label="Registry tools">
+            <a href="{% url 'registry_analytics' %}">Analytics</a>
+            <a href="{% url 'floorplan' %}">Import a floor plan</a>
+            <a href="{% url 'restructurings' %}">Subdivide or merge properties</a>
+        </nav>
+    </div>
+    <div class="registry-layout">
+        <form method="post" class="space-y-4 rounded-lg border border-slate-700 p-5 [&_input]:bg-slate-900 [&_select]:bg-slate-900 [&_textarea]:bg-slate-900 [&_textarea]:w-full">
+            {% csrf_token %}
+            <h2 class="text-xl font-semibold">{% if previous %}Amend {{ previous.unit_number }}{% else %}Submit a unit for review{% endif %}</h2>
+            {{ form.as_div }}
+            {% if not previous %}
+            <div>
+                <label for="ifc-draft" class="block font-semibold">Load an IFC draft</label>
+                <p id="ifc-draft-help" class="text-sm text-slate-300">Select the matching building, then choose the JSON produced by the IFC import command.</p>
+                <input id="ifc-draft" type="file" accept=".json,application/json" aria-describedby="ifc-draft-help">
+                <div id="ifc-batch-controls" hidden>
+                    <label for="ifc-batch-space">IFC space GlobalId</label>
+                    <select id="ifc-batch-space"></select>
+                    <button type="button" id="ifc-batch-load" class="underline">Load selected space</button>
+                </div>
+            </div>
+            {% endif %}
+            <fieldset class="space-y-2">
+                <legend class="font-semibold">Draw the unit footprint</legend>
+                <p id="editor-help" class="text-sm text-slate-300">Select a building, then click to add ordered vertices and drag the handles to adjust them. You can also enter coordinates directly in the footprint field.</p>
+                <svg id="footprint-editor" viewBox="0 0 360 240" class="w-full rounded bg-slate-950" style="touch-action: none" aria-label="Building footprint drawing area" aria-describedby="editor-help">
+                    <path fill-rule="evenodd" id="building-outline" fill="#1e293b" stroke="#94a3b8"></path>
+                    <path fill-rule="evenodd" id="unit-outline" fill="#38bdf840" stroke="#38bdf8" stroke-width="2"></path>
+                    <g id="footprint-handles"></g>
+                </svg>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" id="add-component" class="rounded border border-slate-600 px-3 py-1">Add elevation component</button>
+                    <button type="button" id="remove-component" class="rounded border border-slate-600 px-3 py-1" hidden>Remove component</button>
+                </div>
+                <div id="component-controls" class="space-y-2" hidden>
+                    <label for="volume-component">Component</label>
+                    <select id="volume-component"></select>
+                    <label>Lower (m) <input type="number" id="component-lower" step="any"></label>
+                    <label>Upper (m) <input type="number" id="component-upper" step="any"></label>
+                </div>
+                <fieldset class="space-y-2 border border-slate-700 p-3">
+                    <legend>Move a simple ring or edge</legend>
+                    <label>East (m) <input type="number" id="translate-east" value="0" step="any" class="w-24"></label>
+                    <label>North (m) <input type="number" id="translate-north" value="0" step="any" class="w-24"></label>
+                    <button type="button" id="translate-ring" class="rounded border border-slate-600 px-3 py-1">Translate ring</button>
+                    <div id="edge-controls" hidden>
+                        <label>Edge <select id="move-edge-index"></select></label>
+                        <button type="button" id="move-edge" class="rounded border border-slate-600 px-3 py-1">Move edge</button>
+                    </div>
+                </fieldset>
+                <p id="component-message" role="status" class="text-sm text-slate-300"></p>
+                <button type="button" id="undo-vertex" class="rounded border border-slate-600 px-3 py-1">Undo drawing edit</button>
+                <button type="button" id="redo-vertex" class="rounded border border-slate-600 px-3 py-1">Redo drawing edit</button>
+                <label><input type="checkbox" id="snap-building" checked> Snap to building vertices</label>
+                <label><input type="checkbox" id="snap-grid"> Snap to local 1 m grid</label>
+                <button type="button" id="clear-vertices" class="rounded border border-slate-600 px-3 py-1">Clear</button>
+            </fieldset>
+            <button type="button" id="preview-unit" class="rounded border border-slate-600 px-3 py-2">Check conflicts</button>
+            <p id="preview-result" role="status" class="text-sm"></p>
+            <div id="draft-volume-preview" class="relative h-72 overflow-hidden rounded border border-slate-700" aria-label="Interactive 3D draft and conflicts" hidden></div>
+            <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="privacy_acknowledged" value="yes" required class="mt-1"><span>I am authorized to submit this property information and have read the <a class="underline text-sky-300" href="{% url 'privacy_policy' %}" target="_blank" rel="noopener">privacy policy</a>. I will not enter personal documents for a synthetic demonstration.</span></label>
+            <button type="submit" class="rounded bg-amber-400 px-4 py-2 font-semibold text-slate-950">Submit application for review</button>
+        </form>
+        <section id="registry-applications" class="registry-panel" aria-labelledby="registry-applications-title">
+            <h2 id="registry-applications-title" class="mb-4 text-xl font-semibold">Applications</h2>
+            <ul class="divide-y divide-slate-700">
+            {% for application in applications %}
+                <li class="py-3">
+                    <a class="text-amber-300 underline" href="{% url 'registration_detail' application.reference %}">{{ application.building.name }} · {{ application.unit_number }}</a>
+                    <span class="block text-sm text-slate-300">{{ application.get_state_display }} · {{ application.submitted_at|date:"j M Y" }}</span>
+                </li>
+            {% empty %}
+                <li class="text-slate-300">No applications yet.</li>
+            {% endfor %}
+            </ul>
+        </section>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+{{ application_data|json_script:"registry-application-data" }}
+<script defer src="{% static 'cadastre/registry-panel.js' %}"></script>
+{{ footprints|json_script:"building-footprints" }}
+<script src="{% static 'vendor/three.min.js' %}"></script>
+<script src="{% static 'vendor/OrbitControls.js' %}"></script>
+<script src="{% static 'cadastre/volume-preview.js' %}"></script>
+<script src="{% static 'cadastre/registry-editor.js' %}"></script>
+<script defer src="{% static 'cadastre/animated-select.js' %}"></script>
+{% endblock %}

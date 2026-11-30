@@ -1,8 +1,13 @@
 # भू-3D | Bhu-3D Cadastre
 ## 3D ULPIN Generation & Vertical Property Mapping System
-**Organization:** Ministry of Rural Development, Department of Land Resources (DoLR), Government of India  
+**Project:** Independent cadastral prototype inspired by India’s land-record modernization work.
 **Problem Statement (Serial No. 11):** *3D ULPIN Generation and vertical Property Mapping System*  
-**Standard Compliance:** ISO 19152 (Land Administration Domain Model - LADM 3D Cadastre) & Digital India Land Records Modernization Programme (DILRMP)
+**Model references:** ISO 19152 Land Administration Domain Model and India’s DILRMP. Bhu3D vertical identifiers and passports are proposed project records.
+
+**College presentation:** Use the [demo guide](DEMO_GUIDE.md) to set up a separate
+SQLite database, seed four synthetic parcels, and run through the core workflows.
+The functional scope is frozen in [MASTER_ROADMAP.md](MASTER_ROADMAP.md).
+The [presentation design roadmap](UI_UX_ROADMAP.md) tracks the interface refresh.
 
 ---
 
@@ -81,17 +86,26 @@ Each volumetric unit receives a cryptographically deterministic 3D ULPIN:
 ## 🛠️ Quick Start Instructions
 
 ### 1. Requirements
-- Python 3.10+ (Tested on Python 3.14)
-- Django 6.1+
+- Python 3.14 was used for local validation.
+- Install dependencies in a virtual environment.
 
-### 2. Run Database Migrations & Seed Data
 ```bash
-# Apply database schema
-python manage.py migrate
-
-# Seed realistic 3D Cadastre demo data
-python manage.py seed_cadastre
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
+
+### 2. Replicate the demo database and migrate
+
+Keep the bundled demo database pristine by using an ignored local copy. Do not overwrite an existing local database.
+
+```bash
+test -e db.local.sqlite3 || cp db.sqlite3 db.local.sqlite3
+export DJANGO_DB_PATH="$PWD/db.local.sqlite3"
+python3 manage.py migrate
+```
+
+Use the same shell for the server so it opens the migrated copy.
 
 ### 3. Launch the Server
 ```bash
@@ -106,13 +120,26 @@ Open **[http://127.0.0.1:8000](http://127.0.0.1:8000)** in your browser!
 
 ---
 
+## Property registry demo
+
+1. Sign in as a staff user. Create a parcel and building in **Strata Builder** with zero generated units. Use a convex surveyed WGS84 boundary, or leave the boundaries blank to use the sample rectangle.
+2. In **Registry**, select that building, draw a convex unit, and enter its lower and upper elevations relative to the plinth. Click vertices around the perimeter in order.
+3. Review and approve the submitted unit using a staff account with the Django `cadastre.change_registrationapplication` permission. A superuser also has this permission.
+4. Submit another unit whose footprint intersects the first at the same elevation. Review the measured overlap and its red 3D overlay. Reject it with a reason, then submit corrected geometry for approval.
+5. Open the approved property's passport, verify through its QR link, or use the browser's print dialog to save it as a PDF. A reviewer can revoke the passport with a reason. The same verification URL will show its revoked status.
+6. Download parcel GeoJSON from the registration review page to use the saved footprints in a GIS viewer. Unit features include the recorded elevation bounds.
+
+The registry models constant-section polygon extrusions. It accepts WGS84 rings and GeoJSON Polygon or MultiPolygon footprints with holes. GEOS validates and intersects the footprints in a parcel-local WGS84 azimuthal equidistant projection. The overlap check uses the recorded mean-sea-level elevations. Legacy units without usable footprints block approval when their elevation ranges overlap. The passport is a prototype record, with a SHA-256 integrity check against the stored snapshot. Its QR needs a server address reachable by the scanning device.
+
 ## 🧪 Automated Test Suite
 
 Run the comprehensive unit and integration test suite:
 ```bash
 python manage.py test
 ```
-All 10 tests verify 2D ULPIN generation, 3D ULPIN encoding/decoding, checksum calculation, volumetric views, and REST API endpoints.
+The suite covers identifier generation, checksum validation, geometry and conflict detection, review permissions, GeoJSON export, and the passport lifecycle.
+
+To measure a conflict scan on 1,000 synthetic units, run `python3 manage.py benchmark_registry` against a migrated local database.
 
 ---
 
@@ -160,3 +187,135 @@ Bhu-3D/
 - **Ministry of Rural Development:** Fulfilling Problem Statement Serial No. 11 for modernizing land administration beyond 2D boundaries.
 - **Department of Land Resources (DoLR):** Extending DILRMP Bhu-Aadhaar to vertical apartment units, condominiums, and subterranean assets.
 - **Ease of Doing Business & Transparent Real Estate:** Eliminating fraudulent double-mortgaging of apartments through unambiguous volumetric 3D ULPIN title records.
+
+## Spatial workspace
+
+Open `/workspace/` or select **Workspace** in the navigation. Find an existing parcel by reference or address, or enter coordinates as latitude, longitude. Use the 3D button to pitch the map and show above-ground building and unit extrusions. The property studio retains basement and section inspection. The inspector lists buildings and measured units and links to parcel GeoJSON, the studio and registry.
+
+Staff with the Django change-parcel permission can draw and revise boundaries. Staff who also have change-building permission can generate buildings and edit their footprints and storey schedules. Use the history selector to compare saved outlines. Amend an approved unit from its registration detail page to submit a new version. Its earlier passport remains accessible and shows that it has been superseded.
+
+Set both `BHU3D_SATELLITE_TILES` and `BHU3D_SATELLITE_ATTRIBUTION` to enable a licensed XYZ satellite basemap. OpenFreeMap is the default street layer and the no-basemap option keeps your saved geometry visible independently of tile availability.
+
+
+## Synthetic geometry demonstration
+
+On a disposable development database, run `python manage.py seed_spatial_demo --reviewer <staff-username>` using an existing authorized reviewer. The command adds up to four labelled parcels with residential and commercial buildings, approved L-shaped suites, basements, amended property versions, and pending conflicts. Running it again after a successful seed adds no duplicate parcels.
+
+In **Workspace**, search for **Synthetic**, open a tower and select a suite to inspect its 3D shape. In **Registry**, open **Demo collision** to see the measured intersection volume. Open the approved suite versions to compare the amendment and superseded passport.
+
+## PostgreSQL and PostGIS pilot
+
+SQLite remains the default. Docker Compose can provision a separate PostGIS database. The image is amd64 and uses emulation on Apple Silicon if the Docker runtime supports it. Configure a private `BHU3D_PG_PASSWORD` and install `requirements-postgres.txt`. Start `docker compose up -d --wait`, then run migrations and tests with `BHU3D_DB_BACKEND=postgres`. The test account needs permission to create a temporary database.
+
+To rehearse a transfer, stop writers, make a SQLite backup, and export with `manage.py dumpdata --natural-foreign --exclude contenttypes --exclude auth.permission --exclude sessions` from that backup to a protected file outside the repository. After migrating an empty PostgreSQL target, load the fixture with `manage.py loaddata`. Check record counts, published passport hashes and the registry suite. To roll back the rehearsal, point the application at the original SQLite database. To roll back after any production writes, reconcile those writes before switching databases. Keep the original backup until the comparison is complete.
+
+This pilot connects through Django's PostgreSQL backend. Geometry remains JSON and GEOS performs validation and calculation in the application. The indexed PostGIS query path and live database verification are pending.
+
+## Import a floor plan
+
+Staff can open **Registry → Import a floor plan** and upload a PNG, JPEG or PDF up to 5 MB. Images can contain up to 8 million pixels. For PDFs of up to 50 pages, enter the page number before uploading. Choose an enclosed-space candidate or trace a replacement outline. Match two image points to surveyed WGS84 coordinates to set scale, rotation and placement. After confirming the boundary, continue to the registry, supply the unit and elevation information, and submit it for normal approval.
+
+The extractor works best with high-contrast closed wall lines. It proposes exterior boundaries of enclosed spaces. Open doorways, interior voids and noisy scans can require manual tracing. The candidate fill percentage describes image geometry. It provides no survey confidence score. CAD import is pending. PDF control points use the rendered preview’s pixel coordinates.
+
+## Elevation components
+
+In the registry, draw or enter the first footprint and its elevations. Use **Add elevation component** to add a different footprint above or below it. Select each component to draw its outline or change its elevations. **Check conflicts** displays the calculated volume and an orbitable preview of the draft and any intersections before submission. The approved model is available in the 3D explorer, with horizontal and vertical section controls.
+
+
+### Registry frontend
+
+Django serves the built React application panel with the registry page.
+The panel searches and filters the latest 100 applications available to the
+signed-in officer. To rebuild after editing the source, run `npm --prefix
+frontend ci` and `npm --prefix frontend run build` from the repository
+root. Commit the rebuilt static bundle alongside source changes. Starting
+Django with the checked-in bundle requires no Node.js runtime.
+
+
+## Health checks and CI
+
+- GET `/health/live/` checks that Django can serve a request.
+- GET `/health/ready/` also runs a lightweight query against the default
+  database. It returns HTTP 503 if that query fails. Apply migrations
+  separately before directing traffic to the application.
+- GitHub Actions checks Django configuration, migrations and regressions
+  and verifies that the checked-in React bundle matches its source build.
+
+
+## SQLite backup and recovery
+
+Run `python manage.py backup_sqlite /path/to/source.sqlite3 /path/to/new-backup.sqlite3`.
+The command opens the source read-only, takes a consistent SQLite backup
+and verifies it before publishing the new file. The destination directory
+must exist and the destination file must be new. Keep backups private and
+restrict access to the directory.
+
+To rehearse recovery, preserve the original backup and use this same command
+to create a separate recovery copy. Run `manage.py check` and inspect known
+records with `DJANGO_DB_PATH` pointing at that copy. Apply any required
+migrations to the copy before rechecking it. To switch an application to a
+verified recovery copy, stop writers and explicitly change `DJANGO_DB_PATH`.
+
+
+## IFC space intake
+
+Install the optional toolchain with `python -m pip install -r requirements-ifc.txt`.
+Run `python manage.py import_ifc_space model.ifc --building 1 --confirm-datum > draft.json`
+with the selected registry building ID. Confirm that the model and building
+use the same mean sea level reference before using the flag. The command
+checks the parcel and building envelopes and reports observed overlaps
+without saving a registration. Select the same building in the registry,
+load the JSON under **Load an IFC draft**, and review the 3D preview before
+submission.
+
+The importer supports an IFC4 IfcSpace with one vertical rectangular or
+straight-sided closed-profile extrusion and one explicit IfcMapConversion.
+For a file containing multiple spaces, add `--space-guid <GlobalId>` to
+select the space to import. Repeat the option with up to 16 distinct IDs
+to generate one batch JSON. The registry loads one selected draft at a
+time for review and flags overlaps between selected IFC spaces. The map CRS must have an EPSG
+code and metre axes, and the vertical datum must explicitly identify mean
+sea level. Use locally trusted STEP files up to 2 MB. The browser loads the
+generated draft JSON. Straight-sided interior holes are preserved. Curved profiles, arbitrary
+solids, automatic batch registration and automatic datum conversion remain outside
+this workflow.
+
+
+### Parcel CSV exports
+
+Download CSV from the parcel inspector or registration review. The export
+contains the public parcel, building and active-unit footprints as EPSG:4326
+WKT, with available mean sea level bounds as separate columns. The
+`X-Skipped-Geometries` header counts records omitted because their
+footprints were unusable.
+
+To load a parcel footprint back into the editor, choose the CSV using the
+footprint file input. For files with multiple parcel rows, enter the desired
+identifier before choosing the file. Intake accepts 2D WKT with an explicit
+EPSG:4326 declaration. Review and save the draft through the usual workflow.
+
+
+### Surveyed DXF footprints
+
+Install the optional dependencies with `python -m pip install -r requirements-dxf.txt`.
+Convert a trusted text DXF with
+`python manage.py import_dxf_footprint parcel.dxf --epsg 32643 --layer parcel > parcel.geojson`.
+Use the EPSG code supplied with the survey. The drawing must declare metre
+units and contain exactly one closed, straight-sided lightweight polyline
+on the selected layer. Open the output with the parcel editor's footprint
+input and review it before saving.
+
+The PostGIS CI job runs migrations and the Django suite against a disposable
+PostgreSQL/PostGIS service. The concurrency test requires permission to
+create the PostGIS extension in the test database. The application continues
+to process spatial geometry in GEOS while indexed PostGIS queries are pending.
+
+
+### Registry supporting documents
+
+The submitter can attach up to eight PDFs of at most 2 MB while the application
+is pending. Supporting documents are stored in the database, so database
+backups also contain uploaded files. The submitter and officers with registry
+review permissions can download them. Reviewers can accept or reject a
+document once. Rejection requires a note. Document decisions are independent
+of the application decision. The intake checks PDF file markers and size.

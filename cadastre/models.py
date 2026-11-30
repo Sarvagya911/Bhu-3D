@@ -1,3 +1,7 @@
+from uuid import uuid4
+
+from django.conf import settings
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
 import json
@@ -46,6 +50,10 @@ class LandParcel(models.Model):
     
     # Master Plan Regulatory Limits
     sanctioned_max_height_m = models.FloatField(default=45.0, help_text="Maximum permissible building height (m)")
+    registry_setback_m = models.FloatField(
+        null=True, blank=True, validators=[MinValueValidator(0)],
+        help_text="Minimum distance in metres from parcel boundaries for all registry volume footprints.",
+    )
     sanctioned_far = models.FloatField(default=3.0, help_text="Sanctioned Floor Area Ratio")
     
     created_at = models.DateTimeField(auto_now_add=True)
@@ -142,6 +150,10 @@ class VerticalPropertyUnit(models.Model):
 
     building = models.ForeignKey(BuildingStructure, on_delete=models.CASCADE, related_name='units')
     ulpin_3d = models.CharField(max_length=64, unique=True, db_index=True, verbose_name="3D ULPIN")
+    superseded_by = models.ForeignKey(
+        'PropertyRestructuring', null=True, blank=True, on_delete=models.PROTECT,
+        related_name='retired_units', editable=False,
+    )
     unit_number = models.CharField(max_length=32, verbose_name="Unit / Flat / Office Number")
     strata_type = models.CharField(max_length=4, choices=STRATA_CHOICES, default='V3')
     floor_number = models.IntegerField(default=1, help_text="Floor index: -2, -1, 0, 1, 2... etc")
@@ -184,10 +196,10 @@ class VerticalPropertyUnit(models.Model):
 
     def save(self, *args, **kwargs):
         # Auto-calculate MSL if not set
-        if self.building and self.building.ground_elevation_msl:
-            if not self.z_min_msl:
+        if self.building_id:
+            if self.z_min_msl is None:
                 self.z_min_msl = round(self.building.ground_elevation_msl + self.z_min_meters, 2)
-            if not self.z_max_msl:
+            if self.z_max_msl is None:
                 self.z_max_msl = round(self.building.ground_elevation_msl + self.z_max_meters, 2)
         
         # Auto-compute volume if not provided
@@ -297,3 +309,161 @@ class SpatialEncroachmentLog(models.Model):
 
     def __str__(self):
         return f"{self.conflict_type} ({self.severity}) in {self.building.name}"
+
+
+class RegistrationApplication(models.Model):
+    class State(models.TextChoices):
+        PENDING = 'PENDING', 'Pending review'
+        APPROVED = 'APPROVED', 'Approved'
+        REJECTED = 'REJECTED', 'Rejected'
+
+    reference = models.UUIDField(default=uuid4, unique=True, editable=False)
+    building = models.ForeignKey(BuildingStructure, on_delete=models.PROTECT, related_name='applications')
+    unit = models.ForeignKey(
+        VerticalPropertyUnit, null=True, blank=True, on_delete=models.PROTECT, related_name='registration_versions',
+    )
+    restructuring = models.ForeignKey(
+        'PropertyRestructuring', null=True, blank=True, on_delete=models.PROTECT,
+        related_name='results', editable=False,
+    )
+    previous = models.ForeignKey(
+        'self', null=True, blank=True, on_delete=models.PROTECT, related_name='amendments',
+    )
+    submitted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name='+')
+    unit_number = models.CharField(max_length=32)
+    floor_number = models.IntegerField()
+    unit_type = models.CharField(max_length=32, choices=VerticalPropertyUnit.UNIT_TYPE_CHOICES)
+    footprint = models.JSONField()
+    lower = models.FloatField()
+    upper = models.FloatField()
+    state = models.CharField(max_length=8, choices=State.choices, default=State.PENDING)
+    review_note = models.TextField(blank=True)
+    review_snapshot = models.JSONField(null=True, blank=True, editable=False)
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True)
+    passport = models.JSONField(default=dict, blank=True)
+    passport_digest = models.CharField(max_length=64, blank=True)
+    passport_revoked_at = models.DateTimeField(null=True, blank=True)
+    passport_revoked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name='+',
+    )
+    passport_revocation_reason = models.TextField(blank=True)
+
+
+class PropertyRestructuring(models.Model):
+    class Kind(models.TextChoices):
+        SUBDIVIDE = 'SUBDIVIDE', 'Subdivision'
+        MERGE = 'MERGE', 'Merger'
+
+    reference = models.UUIDField(default=uuid4, unique=True, editable=False)
+    kind = models.CharField(max_length=9, choices=Kind.choices)
+    building = models.ForeignKey(BuildingStructure, on_delete=models.PROTECT)
+    submitted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name='+')
+    state = models.CharField(max_length=8, choices=RegistrationApplication.State.choices,
+                             default=RegistrationApplication.State.PENDING)
+    source_versions = models.ManyToManyField(RegistrationApplication, through='RestructuringSource')
+    proposal = models.JSONField()
+    reason = models.TextField()
+    review_note = models.TextField(blank=True)
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True)
+
+
+class RestructuringSource(models.Model):
+    operation = models.ForeignKey(PropertyRestructuring, on_delete=models.PROTECT)
+    application = models.ForeignKey(RegistrationApplication, on_delete=models.PROTECT)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['operation', 'application'], name='unique_restructuring_source'),
+        ]
+
+
+class ParcelRevision(models.Model):
+    parcel = models.ForeignKey(LandParcel, on_delete=models.PROTECT, related_name='revisions')
+    version = models.PositiveIntegerField()
+    snapshot = models.JSONField()
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['version']
+        constraints = [
+            models.UniqueConstraint(fields=['parcel', 'version'], name='unique_parcel_revision'),
+        ]
+
+
+class BuildingRevision(models.Model):
+    building = models.ForeignKey(BuildingStructure, on_delete=models.PROTECT, related_name='geometry_revisions')
+    version = models.PositiveIntegerField()
+    snapshot = models.JSONField()
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['version']
+        constraints = [
+            models.UniqueConstraint(fields=['building', 'version'], name='unique_building_revision'),
+        ]
+
+
+class OwnershipEvent(models.Model):
+    unit = models.ForeignKey(VerticalPropertyUnit, on_delete=models.PROTECT, related_name='ownership_events')
+    ownership_id = models.PositiveBigIntegerField()
+    action = models.CharField(max_length=10)
+    before = models.JSONField(null=True)
+    after = models.JSONField(null=True)
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-recorded_at', '-id']
+
+
+class SpatialInterest(models.Model):
+    """A recorded non-title interest in part of an approved property volume."""
+
+    class Kind(models.TextChoices):
+        COMMON_AREA = 'COMMON_AREA', 'Common area'
+        ACCESS = 'ACCESS', 'Shared access'
+        EASEMENT = 'EASEMENT', 'Easement'
+        UTILITY = 'UTILITY', 'Utility'
+        PARKING = 'PARKING', 'Parking'
+        RESTRICTION = 'RESTRICTION', 'Restriction'
+
+    reference = models.UUIDField(default=uuid4, unique=True, editable=False)
+    registration = models.ForeignKey(RegistrationApplication, on_delete=models.PROTECT, related_name='spatial_interests')
+    kind = models.CharField(max_length=11, choices=Kind.choices)
+    instrument_reference = models.CharField(max_length=120)
+    exclusive = models.BooleanField(default=False)
+    footprint = models.JSONField()
+    lower = models.FloatField()
+    upper = models.FloatField()
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
+    recorded_at = models.DateTimeField(auto_now_add=True)
+    revoked_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name='+')
+    revoked_at = models.DateTimeField(null=True)
+    revocation_reason = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ['-recorded_at', 'pk']
+
+
+class SupportingDocument(models.Model):
+    class State(models.TextChoices):
+        PENDING = 'PENDING', 'Awaiting review'
+        ACCEPTED = 'ACCEPTED', 'Accepted'
+        REJECTED = 'REJECTED', 'Rejected'
+
+    reference = models.UUIDField(default=uuid4, unique=True, editable=False)
+    application = models.ForeignKey(RegistrationApplication, on_delete=models.PROTECT, related_name='documents')
+    filename = models.CharField(max_length=200)
+    content = models.BinaryField(editable=False)
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+    state = models.CharField(max_length=8, choices=State.choices, default=State.PENDING)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name='+')
+    reviewed_at = models.DateTimeField(null=True)
+    review_note = models.CharField(max_length=1000, blank=True)

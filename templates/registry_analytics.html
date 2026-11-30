@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Registry analytics | Bhu3D{% endblock %}
+{% block content %}
+<section class="mx-auto max-w-4xl space-y-5 px-4 py-8">
+    <a class="text-amber-300 underline" href="{% url 'registry' %}">Property registry</a>
+    <p class="page-context">Registry reporting</p>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-3xl font-bold">Registry analytics</h1>
+        <a class="rounded bg-amber-400 px-4 py-2 font-semibold text-slate-950" href="{% url 'registry_analytics_csv' %}">Download CSV</a>
+    </div>
+    <p class="text-sm text-slate-300">Applications submitted from {{ start|date:"j M Y" }} to {{ end|date:"j M Y" }}, grouped by submission month and current status.</p>
+    {% if rows %}
+    <div class="record-panel overflow-x-auto">
+        <table class="w-full min-w-max text-left text-sm">
+            <caption class="sr-only">Monthly application counts and mean time from submission to review</caption>
+            <thead class="border-b border-slate-700 text-slate-300">
+                <tr><th scope="col" class="p-3">Submission month</th><th scope="col" class="p-3">Status</th><th scope="col" class="p-3 text-right">Applications</th><th scope="col" class="p-3 text-right">Mean review time (h)</th></tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr class="border-b border-slate-800">
+                    <th scope="row" class="p-3 font-medium">{{ row.month }}</th><td class="p-3">{{ row.status }}</td><td class="p-3 text-right">{{ row.count }}</td><td class="p-3 text-right">{{ row.average_hours|default_if_none:"—" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="matte-glass rounded border border-slate-700 p-4">No visible applications were submitted in this period.</p>
+    {% endif %}
+</section>
+{% endblock %}

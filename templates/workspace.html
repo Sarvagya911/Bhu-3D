@@ -1,0 +1,115 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <link rel="icon" href="data:,">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spatial Workspace · Bhu3D</title>
+<link rel="stylesheet" href="{% static 'vendor/maplibre-gl.css' %}">
+<script src="{% static 'cadastre/appearance.js' %}"></script>
+<link rel="stylesheet" href="{% static 'cadastre/workspace.css' %}?v=topography-v2">
+<script defer src="{% static 'vendor/maplibre-gl.js' %}"></script>
+<script defer src="{% static 'cadastre/kml.js' %}"></script>
+<script defer src="{% static 'cadastre/workspace.js' %}"></script>
+<link rel="stylesheet" href="{% static 'cadastre/earth-glyphs.css' %}?v=topography-v2">
+<script defer src="{% static 'cadastre/earth-glyphs.js' %}?v=topography-v2"></script>
+<link rel="stylesheet" href="{% static 'cadastre/topography-theme.css' %}?v=topography-v2">
+</head>
+<body>
+<div id="site-topography" aria-hidden="true"></div>
+<header class="topbar">
+    <button id="navigation-toggle" type="button" aria-label="Toggle map sidebar" aria-controls="navigation" aria-expanded="true">☰</button>
+    <a class="brand" href="{% url 'dashboard' %}" aria-label="Bhu3D overview">Bhu<span>3D</span></a>
+    <h1 class="workplace-title">Map workspace</h1>
+    <form id="search-form" role="search">
+        <label class="sr-only" for="search">Find a parcel or coordinates</label>
+        <input id="search" type="search" placeholder="Search parcel, address, or lat, lon" autocomplete="off">
+        <button>Search</button>
+    </form>
+    <button id="theme" type="button" aria-pressed="false">Light theme</button>
+</header>
+<div class="layout">
+    <aside id="navigation" aria-label="Workspace navigation">
+        <nav><a href="{% url 'workspace' %}" aria-current="page">Spatial workspace</a><a href="{% url 'dashboard' %}">Overview</a><a href="{% url 'explorer_3d' %}">3D explorer</a><a href="{% url 'registry' %}">Registry</a><a href="{% url 'public_search' %}">Public verification</a></nav>
+        <fieldset class="map-layers"><legend>Visible layers</legend>
+        <label><input type="checkbox" data-layer="parcel" checked> <span class="layer-swatch parcel-swatch"></span> Parcels</label>
+        <label><input type="checkbox" data-layer="building" checked> <span class="layer-swatch building-swatch"></span> Buildings</label>
+        <label><input type="checkbox" data-layer="unit" checked> <span class="layer-swatch unit-swatch"></span> Units</label>
+        <label for="basemap">Basemap</label>
+        <select id="basemap"><option value="street">OpenFreeMap streets</option><option value="none">No basemap</option></select>
+        </fieldset>
+        <h2>Parcel results</h2>
+        <ul id="results"></ul>
+    </aside>
+    <main class="viewport" aria-label="Map workspace">
+        <div id="map" aria-label="Geographic viewport"></div>
+        <p id="map-notice" role="status">Loading map…</p>
+        <div class="tools" role="group" aria-label="Map tools">
+            <button id="mode" disabled type="button" aria-pressed="false">3D</button>
+            <button id="measure" disabled type="button" aria-pressed="false">Measure</button>
+            {% if editable %}
+                <button id="draw" disabled type="button">Draw parcel</button>
+                <button id="edit" disabled type="button">Edit boundary</button>
+                <button id="undo" disabled type="button">Undo</button>
+                <button id="redo" disabled type="button">Redo</button>
+            {% endif %}
+        </div>
+        <details class="map-key">
+            <summary>Map key</summary>
+            <ul>
+                <li><span class="layer-swatch focus-swatch"></span> Selected boundary</li>
+                <li><span class="layer-swatch unit-swatch"></span> Other property units</li>
+                <li><span class="layer-swatch disputed-swatch"></span> Disputed</li>
+                <li><span class="layer-swatch focus-swatch is-filled"></span> Mortgaged</li>
+                <li><span class="layer-swatch government-swatch"></span> Government</li>
+            </ul>
+        </details>
+        <output id="measure-output" hidden></output>
+    </main>
+    <aside class="inspector" aria-label="Property inspector">
+        <h2>Inspector</h2>
+        <div id="inspection">Select a parcel on the map or from the results.</div>
+        <section id="history" hidden>
+            <h2>Boundary history</h2>
+            <label for="revision">Compare with saved boundary</label>
+            <select id="revision"></select>
+            <p id="revision-info"></p>
+        </section>
+        {% if editable %}
+        <form id="editor" hidden>
+            {% csrf_token %}
+            <h2 id="editor-title">Parcel boundary</h2>
+            <div id="new-fields">
+                <label>Address <input id="parcel-name" maxlength="255"></label>
+                <label>Survey reference <input id="parcel-survey" maxlength="64"></label>
+                <label>Zone <select id="parcel-zone">{% for zone in zones %}<option value="{{ zone.pk }}">{{ zone }}</option>{% endfor %}</select></label>
+            </div>
+            {% if building_editable %}
+            <div id="building-fields" hidden>
+                <label>Building name <input id="building-name" maxlength="128"></label>
+                <label>Plinth elevation (m MSL) <input id="building-ground" type="number" step="any"></label>
+                <label>Above-ground floor heights (m) <input id="floor-heights" value="3.2, 3.2, 3.2"></label>
+                <label>Basement depths by storey (m) <input id="basement-heights" placeholder="3.2, 3.2"></label>
+                <button id="use-parcel" type="button">Use parcel outline</button>
+            </div>
+            {% endif %}
+            <p>Click to add a vertex, drag its map handle, or edit its coordinates below.</p>
+            <label>GeoJSON for holes or multiple parts
+                <textarea id="advanced-footprint" rows="4" placeholder="Optional Polygon or MultiPolygon geometry"></textarea>
+            </label>
+            <div id="vertices"></div>
+            <button type="button" id="apply-vertices">Apply coordinates</button>
+            <label>CSV parcel identifier (for files with multiple parcels) <input id="csv-parcel-identifier" maxlength="100"></label>
+            <label class="import">Import GeoJSON, KML or CSV footprint <input id="import" type="file" accept=".json,.geojson,.kml,.csv,text/csv,application/geo+json,application/vnd.google-earth.kml+xml"></label>
+            <div class="actions"><button class="primary">Save boundary</button><button id="cancel-edit" type="button">Cancel</button></div>
+            <p id="edit-error" role="alert"></p>
+        </form>
+        {% endif %}
+    </aside>
+</div>
+<footer><span id="coordinates">Latitude — · Longitude —</span><span id="elevation">Elevation —</span><span><kbd>/</kbd> search <kbd>Esc</kbd> cancel</span></footer>
+{{ satellite|json_script:"satellite-config" }}
+<div id="workspace-config" data-list="{% url 'workspace_data' %}" data-create="{% url 'workspace_new_parcel' %}" data-import-csv="{% url 'workspace_import_csv' %}" data-building-editable="{{ building_editable|yesno:'true,false' }}" hidden></div>
+</body>
+</html>

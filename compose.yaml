@@ -1,0 +1,19 @@
+services:
+  postgis:
+    image: postgis/postgis:17-3.7
+    platform: linux/amd64
+    environment:
+      POSTGRES_DB: ${BHU3D_PG_DATABASE:-bhu3d}
+      POSTGRES_USER: ${BHU3D_PG_USER:-bhu3d}
+      POSTGRES_PASSWORD: ${BHU3D_PG_PASSWORD:?Set BHU3D_PG_PASSWORD}
+    ports:
+      - "127.0.0.1:${BHU3D_PG_PORT:-5432}:5432"
+    volumes:
+      - bhu3d_postgis:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+volumes:
+  bhu3d_postgis:

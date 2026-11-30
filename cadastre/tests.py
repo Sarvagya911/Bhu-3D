@@ -128,7 +128,9 @@ class CadastreViewTests(TestCase):
     def test_dashboard_page(self):
         response = self.client.get(reverse('dashboard'))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "3D ULPIN & Vertical Property Mapping")
+        self.assertContains(response, 'Overview | Bhu3D')
+        self.assertContains(response, f'href="{reverse("workspace")}"')
+        self.assertContains(response, f'href="{reverse("explorer_3d")}"')
         self.assertContains(response, self.parcel.ulpin_2d)
 
     def test_explorer_3d_page(self):
@@ -141,8 +143,13 @@ class CadastreViewTests(TestCase):
         response = self.client.get(reverse('bhu_aadhaar_card', kwargs={'ulpin_3d': self.unit.ulpin_3d}))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, self.unit.ulpin_3d)
+        self.assertNotContains(response, "Vikram Seth")
+        self.client.force_login(self.officer)
+        response = self.client.get(reverse('bhu_aadhaar_card', kwargs={'ulpin_3d': self.unit.ulpin_3d}))
         self.assertContains(response, "Vikram Seth")
-        self.assertContains(response, "DIGITAL 3D BHU-AADHAAR PROPERTY CERTIFICATE")
+        self.assertContains(response, "Bhu3D property record")
+        self.assertContains(response, "College project prototype")
+        self.assertNotContains(response, "official government portal")
 
     def test_spatial_audit_requires_officer(self):
         # Anonymous citizen redirected to officer login
@@ -201,3 +208,53 @@ class CadastreViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertTrue(data['is_registered_in_cadastre'])
+
+
+class HealthEndpointTests(TestCase):
+    def test_health_probes_are_public_read_only_and_uncached(self):
+        for name in ('health_live', 'health_ready'):
+            with self.subTest(name=name):
+                path = reverse(name)
+                response = self.client.get(path)
+                self.assertEqual(response.json(), {'status': 'ok'})
+                self.assertIn('no-store', response.headers['Cache-Control'])
+                self.assertEqual(self.client.head(path).status_code, 200)
+                self.assertEqual(self.client.post(path).status_code, 405)
+
+    def test_database_failure_only_marks_readiness_unavailable(self):
+        from unittest.mock import patch
+
+        from django.db import OperationalError, connection
+
+        with patch.object(connection, 'cursor', side_effect=OperationalError('connection detail')):
+            response = self.client.get(reverse('health_ready'))
+            self.assertEqual(response.status_code, 503)
+            self.assertEqual(response.json(), {'status': 'unavailable'})
+            self.assertEqual(self.client.get(reverse('health_live')).status_code, 200)
+
+
+class SQLiteBackupTests(TestCase):
+    def test_backup_preserves_committed_data_and_refuses_existing_destination(self):
+        import sqlite3
+        from contextlib import closing
+        from io import StringIO
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / 'source.sqlite3'
+            destination = Path(directory) / 'backup.sqlite3'
+            with closing(sqlite3.connect(source)) as database:
+                database.execute('PRAGMA journal_mode=WAL')
+                database.execute('CREATE TABLE parcels (identifier TEXT)')
+                database.execute('INSERT INTO parcels VALUES (?)', ('synthetic parcel',))
+                database.commit()
+                call_command('backup_sqlite', str(source), str(destination), stdout=StringIO())
+                with closing(sqlite3.connect(destination)) as restored:
+                    self.assertEqual(restored.execute('SELECT identifier FROM parcels').fetchone(),
+                                     ('synthetic parcel',))
+                with self.assertRaisesMessage(CommandError, 'destination already exists'):
+                    call_command('backup_sqlite', str(source), str(destination), stdout=StringIO())
