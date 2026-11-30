@@ -171,10 +171,8 @@ html:root body, html:root body.app-body, html:root[data-theme="light"] body.app-
 .dashboard-paths, .landing-story, .app-footer { background: color-mix(in srgb, var(--app-background) 76%, transparent); }
 .dashboard-paths { border-radius: .75rem; }
 .earth-dither-surface { background: var(--app-panel); }
-#earth-dither-map .scroll-expand__frame { background: var(--app-panel); }
 #earth-dither-map .earth-dither-surface > img { object-fit: cover; object-position: center; filter: hue-rotate(55deg) saturate(.72); }
 #earth-dither-map .earth-dither-surface > .dither-veil { filter: hue-rotate(45deg) saturate(.8); }
-#earth-dither-map .scroll-expand__stage { top: 0; }
 .landing-story { padding-inline: 1rem; border-radius: .75rem; }
 .studio-heading { background: color-mix(in srgb, var(--app-panel) 85%, transparent); }
 #canvas-container, #studio-root:fullscreen { background: radial-gradient(ellipse at center, #202035, #100e17) !important; }

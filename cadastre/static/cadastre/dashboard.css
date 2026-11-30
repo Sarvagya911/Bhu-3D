@@ -210,13 +210,9 @@
 }
 .earth-dither-caption button:hover { background: var(--app-raised); }
 
-#earth-dither-map { overflow: clip; }
+#earth-dither-map { overflow: hidden; }
 #dashboard-title, #landing-story-title { position: relative; }
 .dashboard-title-copy { color: transparent; -webkit-text-fill-color: transparent; }
 html:not(.stroke-text-ready) .dashboard-title-copy { color: #effcf9; -webkit-text-fill-color: #effcf9; }
-#earth-dither-map .scroll-expand__stage { top: 4rem; }
-#earth-dither-map .earth-dither-surface { height: 100%; aspect-ratio: auto; }
-#earth-dither-map .earth-dither-surface > img { object-fit: contain; }
-@media (max-width: 740px) {
-    #earth-dither-map .scroll-expand__stage { top: 6.5rem; }
-}
+#earth-dither-map .earth-dither-surface { aspect-ratio: 2 / 1; }
+#earth-dither-map .earth-dither-surface > img { object-fit: cover; }

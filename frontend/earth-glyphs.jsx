@@ -2,7 +2,6 @@ import React, {useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import NeonGlyphs from './NeonGlyphs';
 import DitherVeil from './DitherVeil';
-import ScrollExpand from './ScrollExpand';
 import StrokeText from './StrokeText';
 import './SiteTopography';
 
@@ -77,7 +76,6 @@ function mountStrokeText(element) {
 document.querySelectorAll('[data-stroke-text]').forEach(mountStrokeText);
 
 const mapMount = document.getElementById('earth-dither-map');
-const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 function EarthDitherMap() {
     const [revealed, setRevealed] = useState(false);
 
@@ -100,20 +98,7 @@ function EarthDitherMap() {
         </div>;
 
     return <>
-        <ScrollExpand
-            mediaContent={media}
-            useWindowScroll
-            enabled={!motionPreference.matches}
-            startWidth={74}
-            startHeight={76}
-            maxStageHeight={560}
-            scrollDistance={0.4}
-            holdDistance={0}
-            mediaZoom={1}
-            startRadius={16}
-            endRadius={0}
-            overlayScrim={0}
-        />
+        {media}
         <figcaption className="earth-dither-caption">
             <span>World land map · Natural Earth</span>
             <button type="button" onClick={() => setRevealed(value => !value)}>
