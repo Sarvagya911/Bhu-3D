@@ -136,7 +136,14 @@
 }
 .dashboard-hero-copy { z-index: 2; }
 .dashboard-hero h1 { max-width: 12ch; line-height: .99; }
-.dashboard-figure { position: absolute; inset: 0 0 0 36%; background: transparent; }
+.dashboard-figure {
+    position: absolute;
+    inset: 0 0 0 30%;
+    background: transparent;
+    /* Fade the entire scene, including its canvas, into the shared hero surface. */
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 32%);
+    mask-image: linear-gradient(90deg, transparent, #000 32%);
+}
 .hero-scene::after {
     content: "";
     position: absolute;
@@ -148,7 +155,7 @@
 .hero-annotation button[hidden] { display: none; }
 @media (max-width: 740px) {
     .dashboard-hero { min-height: 0; }
-    .dashboard-figure { position: relative; inset: auto; min-height: 23rem; }
+    .dashboard-figure { position: relative; inset: auto; min-height: 23rem; -webkit-mask-image: none; mask-image: none; }
     .hero-scene::after { background: linear-gradient(180deg, #07111b, transparent 17%); }
     .hero-annotation { left: 1rem; }
 }
