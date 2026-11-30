@@ -26,16 +26,34 @@ from .restructuring import lineage_successors
 from .views import officer_required
 
 
+class FootprintJSONField(forms.JSONField):
+    def prepare_value(self, value):
+        if value is None or value == '':
+            return ''
+        return super().prepare_value(value)
+
+
 class ApplicationForm(forms.ModelForm):
     floor_number = forms.IntegerField(min_value=-99, max_value=99)
     lower = forms.FloatField(min_value=-999, max_value=999, help_text='Metres relative to building plinth.')
     upper = forms.FloatField(min_value=-999, max_value=999, help_text='Metres relative to building plinth.')
+    footprint = FootprintJSONField(
+        label='Footprint',
+        help_text='WGS84 coordinate ring or GeoJSON Polygon/MultiPolygon, including interior holes. Use elevation components for different footprints by height.',
+        widget=forms.Textarea(attrs={'rows': 4}),
+    )
 
     class Meta:
         model = RegistrationApplication
         fields = ('building', 'unit_number', 'floor_number', 'unit_type', 'footprint', 'lower', 'upper')
-        widgets = {'footprint': forms.Textarea(attrs={'rows': 4})}
         help_texts = {'footprint': 'WGS84 coordinate ring or GeoJSON Polygon/MultiPolygon, including interior holes. Use elevation components for different footprints by height.'}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # JSONField serializes a missing footprint as the literal string "null"
+        # in a textarea. Keep a fresh application editor empty and ready to draw.
+        if not self.is_bound and not self.instance.pk and self.initial.get('footprint') in (None, 'null'):
+            self.initial['footprint'] = ''
 
 
 def preview_vertices(application, data):
