@@ -121,6 +121,8 @@
 .app-officer-menu a:hover, .app-officer-menu button:hover { background: var(--app-raised); border-color: color-mix(in srgb, var(--app-accent) 18%, transparent); color: var(--app-accent); }
 .app-officer-menu form { border-top: 1px solid var(--app-border); }
 .app-footer { margin-top: 3rem; border-top: 1px solid var(--app-border); color: var(--app-muted); font-size: .83rem; }
+/* The Explorer is an edge-to-edge workbench; its footer meets the viewport. */
+body[data-page="explorer_3d"] .app-footer { margin-top: 0; }
 .app-footer > div { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; justify-content: space-between; max-width: 90rem; margin: auto; padding: 1.35rem clamp(1rem, 4vw, 3rem); }
 .app-footer strong { color: var(--app-text); margin-inline-end: .5rem; }
 .app-footer a { text-decoration: underline; text-underline-offset: .2em; }
