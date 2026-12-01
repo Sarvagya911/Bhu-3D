@@ -333,4 +333,8 @@ Do not run migrations on each serverless request. Vercel supplies `VERCEL` and
 For additional custom domains set `DJANGO_ALLOWED_HOSTS` and
 `DJANGO_CSRF_TRUSTED_ORIGINS` as comma-separated hostnames and HTTPS origins.
 Local development continues to use SQLite without any cloud service.
+Production uses HTTPS redirects, secure cookies, and a one-day HSTS policy.
+Email delivery is not part of the current workflow; if enabled later, configure
+`DJANGO_EMAIL_HOST`, `DJANGO_EMAIL_PORT`, `DJANGO_EMAIL_USER`,
+`DJANGO_EMAIL_PASSWORD`, and `DJANGO_EMAIL_USE_TLS` for a real SMTP provider.
 

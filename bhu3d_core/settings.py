@@ -56,6 +56,8 @@ CSRF_TRUSTED_ORIGINS = list(dict.fromkeys([
 ]))
 if ON_VERCEL:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = True
+    SECURE_HSTS_SECONDS = 86400
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 
@@ -186,7 +188,15 @@ LOGOUT_REDIRECT_URL = '/'
 
 MAILERS = {
     'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        'BACKEND': (
+            'django.core.mail.backends.console.EmailBackend' if DEBUG
+            else 'django.core.mail.backends.smtp.EmailBackend'
+        ),
+        'HOST': environ.get('DJANGO_EMAIL_HOST', 'localhost'),
+        'PORT': int(environ.get('DJANGO_EMAIL_PORT', '587')),
+        'USERNAME': environ.get('DJANGO_EMAIL_USER', ''),
+        'PASSWORD': environ.get('DJANGO_EMAIL_PASSWORD', ''),
+        'USE_TLS': environ.get('DJANGO_EMAIL_USE_TLS', '1') == '1',
     },
 }
 
