@@ -60,6 +60,7 @@
             <details class="app-officer">
                 <summary><i class="fa-solid fa-user-shield" aria-hidden="true"></i> Officer tools</summary>
                 <div class="app-officer-menu">
+                    {% if user.is_superuser %}<a href="{% url 'staff_accounts' %}">Manage staff accounts</a>{% endif %}
                     <a href="{% url 'registry' %}">Property registry</a>
                     <a href="{% url 'parcel_builder' %}">Strata Builder</a>
                     <a href="{% url 'ulpin_generator' %}">3D identifier generator</a>

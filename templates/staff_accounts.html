@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Staff accounts | Bhu3D{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+    <header>
+        <p class="page-context">Administration</p>
+        <h1 class="text-3xl font-bold">Staff accounts</h1>
+        <p class="text-slate-300">Create and remove staff sign-ins. Staff can use all Bhu3D cadastre workflows; only the superuser manages accounts.</p>
+    </header>
+    <section class="matte-glass rounded-2xl p-6 space-y-5" aria-labelledby="create-staff-title">
+        <h2 id="create-staff-title" class="text-xl font-semibold">Add a staff member</h2>
+        {% if form.errors %}<div role="alert" class="rounded-lg border border-red-400 p-3 text-red-200">Please correct the highlighted fields.</div>{% endif %}
+        <form method="post" class="grid gap-5 sm:grid-cols-2">
+            {% csrf_token %}
+            {% for field in form %}
+            <div class="space-y-1">
+                <label for="{{ field.id_for_label }}" class="block font-medium">{{ field.label }}</label>
+                <input id="{{ field.id_for_label }}" name="{{ field.html_name }}" type="{% if field.field.widget.input_type %}{{ field.field.widget.input_type }}{% else %}text{% endif %}" {% if field.field.required %}required{% endif %} {% if field.errors %}aria-invalid="true" aria-describedby="{{ field.id_for_label }}-errors"{% endif %} autocomplete="{% if 'password' in field.html_name %}new-password{% elif field.html_name == 'email' %}email{% else %}username{% endif %}" value="{% if 'password' not in field.html_name %}{{ field.value|default_if_none:'' }}{% endif %}" class="w-full rounded-xl border border-slate-600 bg-slate-950/70 p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-400">
+                {% if field.errors %}<p id="{{ field.id_for_label }}-errors" class="text-sm text-red-200">{{ field.errors|striptags }}</p>{% endif %}
+                {% if field.help_text %}<p class="text-xs text-slate-300">{{ field.help_text|striptags }}</p>{% endif %}
+            </div>
+            {% endfor %}
+            <button class="sm:col-span-2 justify-self-start rounded-xl bg-blue-400 px-5 py-3 font-semibold text-slate-950 hover:bg-blue-300 focus:outline-none focus:ring-2 focus:ring-white" type="submit">Create staff account</button>
+        </form>
+    </section>
+    <section class="matte-glass rounded-2xl p-6" aria-labelledby="current-staff-title">
+        <h2 id="current-staff-title" class="text-xl font-semibold mb-4">Current staff</h2>
+        <ul class="divide-y divide-slate-600/50">
+            {% for account in accounts %}
+            <li class="py-4 flex flex-wrap items-center justify-between gap-3">
+                <div><strong>{{ account.username }}</strong><p class="text-sm text-slate-300">{{ account.email|default:'No email' }} · {% if account.is_active %}Active{% else %}Disabled{% endif %}</p></div>
+                <form method="post" action="{% url 'delete_staff_account' account.pk %}" class="flex flex-wrap items-center gap-2">
+                    {% csrf_token %}
+                    <label for="confirm-{{ account.pk }}" class="text-sm">Type {{ account.username }} to remove</label>
+                    <input id="confirm-{{ account.pk }}" name="confirm_username" required autocomplete="off" class="max-w-40 rounded-lg border border-slate-600 bg-slate-950/70 px-3 py-2 text-white focus:ring-2 focus:ring-blue-400">
+                    <button type="submit" class="rounded-lg border border-red-400/60 px-3 py-2 text-red-200 hover:bg-red-400/10 focus:ring-2 focus:ring-red-300" aria-label="Remove staff account {{ account.username }}">Remove account</button>
+                </form>
+            </li>
+            {% empty %}<li class="py-4 text-slate-300">No staff accounts yet.</li>{% endfor %}
+        </ul>
+    </section>
+</div>
+{% endblock %}
