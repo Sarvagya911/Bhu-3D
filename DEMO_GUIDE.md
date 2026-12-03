@@ -28,6 +28,12 @@ python manage.py seed_spatial_demo --reviewer demo-reviewer
 python manage.py runserver 127.0.0.1:8000
 ```
 
+The local `admin` account is already a superuser in the demonstration database.
+After signing in as admin, open **Officer tools → Manage staff accounts** or
+`/staff/accounts/` to create staff sign-ins. Staff receive all cadastre workflow
+permissions, including review, but cannot create or remove other accounts.
+Removal deactivates an account when its identity must be retained on audit records.
+
 Choose a local password when prompted. Use the username `demo-reviewer` with
 that password. To demonstrate an independent restructuring decision, create
 another local reviewer with `python manage.py createsuperuser --username demo-second --email second@example.invalid`.

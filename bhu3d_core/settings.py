@@ -20,21 +20,42 @@ from django.core.management.utils import get_random_secret_key
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
+# Environment-specific settings for local development and Vercel.
 
-DEBUG = environ.get('DJANGO_DEBUG', '1') == '1'
+ON_VERCEL = bool(environ.get('VERCEL'))
+DEBUG = not ON_VERCEL and environ.get('DJANGO_DEBUG', '1') == '1'
 SECRET_KEY = environ.get('DJANGO_SECRET_KEY')
 if not SECRET_KEY:
     if not DEBUG:
         raise ImproperlyConfigured('Set DJANGO_SECRET_KEY when DJANGO_DEBUG=0.')
     SECRET_KEY = get_random_secret_key()
 
-ALLOWED_HOSTS = [
-    host.strip()
-    for host in environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1,[::1]').split(',')
-    if host.strip()
-]
+def csv_setting(name):
+    return [item.strip() for item in environ.get(name, '').split(',') if item.strip()]
+
+
+def vercel_hostname(value):
+    host = value.removeprefix('https://').removeprefix('http://').split('/')[0].lower()
+    if not host.endswith('.vercel.app') or not host or ':' in host:
+        raise ImproperlyConfigured('Vercel deployment URLs must be vercel.app hostnames.')
+    return host
+
+
+VERCEL_HOSTS = [vercel_hostname(environ[key]) for key in
+                ('VERCEL_URL', 'VERCEL_PROJECT_PRODUCTION_URL', 'VERCEL_BRANCH_URL')
+                if environ.get(key)]
+ALLOWED_HOSTS = list(dict.fromkeys([
+    'localhost', '127.0.0.1', '[::1]', 'bhu-3d.vercel.app',
+    *csv_setting('DJANGO_ALLOWED_HOSTS'),
+    *VERCEL_HOSTS,
+]))
+CSRF_TRUSTED_ORIGINS = list(dict.fromkeys([
+    'https://bhu-3d.vercel.app',
+    *csv_setting('DJANGO_CSRF_TRUSTED_ORIGINS'),
+    *(f'https://{host}' for host in VERCEL_HOSTS),
+]))
+if ON_VERCEL:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 
@@ -52,6 +73,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -94,7 +116,11 @@ DATABASES = {
 }
 
 database_backend = environ.get('BHU3D_DB_BACKEND', 'sqlite')
+if ON_VERCEL and database_backend != 'postgres':
+    raise ImproperlyConfigured('Vercel requires BHU3D_DB_BACKEND=postgres and a persistent PostgreSQL database.')
 if database_backend == 'postgres':
+    if ON_VERCEL and not all(environ.get(key) for key in ('BHU3D_PG_DATABASE', 'BHU3D_PG_USER', 'BHU3D_PG_PASSWORD', 'BHU3D_PG_HOST')):
+        raise ImproperlyConfigured('Set BHU3D_PG_DATABASE, BHU3D_PG_USER, BHU3D_PG_PASSWORD and BHU3D_PG_HOST on Vercel.')
     DATABASES['default'] = {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': environ.get('BHU3D_PG_DATABASE', 'bhu3d'),
@@ -102,6 +128,7 @@ if database_backend == 'postgres':
         'PASSWORD': environ.get('BHU3D_PG_PASSWORD', ''),
         'HOST': environ.get('BHU3D_PG_HOST', '127.0.0.1'),
         'PORT': environ.get('BHU3D_PG_PORT', '5432'),
+        'OPTIONS': {'sslmode': 'require'} if ON_VERCEL else {},
     }
 elif database_backend != 'sqlite':
     raise ImproperlyConfigured('BHU3D_DB_BACKEND must be sqlite or postgres.')
@@ -144,6 +171,10 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage'},
+}
 
 LOGIN_URL = '/officer-login/'
 LOGIN_REDIRECT_URL = '/'

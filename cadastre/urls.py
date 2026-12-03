@@ -1,8 +1,10 @@
 from django.urls import path
 from django.views.generic import TemplateView
-from . import document_views, floorplan_views, geojson, interest_views, registry_views, restructuring_views, views, workspace
+from . import document_views, floorplan_views, geojson, interest_views, registry_views, restructuring_views, staff_views, views, workspace
 
 urlpatterns = [
+    path('staff/accounts/', staff_views.staff_accounts, name='staff_accounts'),
+    path('staff/accounts/<int:user_id>/delete/', staff_views.delete_staff_account, name='delete_staff_account'),
     path('privacy/', TemplateView.as_view(template_name='legal/privacy.html'), name='privacy_policy'),
     path('terms/', TemplateView.as_view(template_name='legal/terms.html'), name='terms_policy'),
     path('cookies/', TemplateView.as_view(template_name='legal/cookies.html'), name='cookie_policy'),

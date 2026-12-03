@@ -319,3 +319,18 @@ backups also contain uploaded files. The submitter and officers with registry
 review permissions can download them. Reviewers can accept or reject a
 document once. Rejection requires a note. Document decisions are independent
 of the application decision. The intake checks PDF file markers and size.
+# Vercel deployment
+
+Set these project environment variables in Vercel for Production and Preview:
+`DJANGO_SECRET_KEY` (a stable, private random value), `BHU3D_DB_BACKEND=postgres`,
+`BHU3D_PG_DATABASE`, `BHU3D_PG_USER`, `BHU3D_PG_PASSWORD`, and `BHU3D_PG_HOST`.
+Set `BHU3D_PG_PORT` if your provider does not use 5432. The database must be
+persistent PostgreSQL with TLS and the schema migrated before serving requests.
+Use the deployment build command `python manage.py collectstatic --noinput` and
+run `python manage.py migrate --noinput` against the same database during setup.
+Do not run migrations on each serverless request. Vercel supplies `VERCEL` and
+`VERCEL_URL` automatically; the production alias `bhu-3d.vercel.app` is included.
+For additional custom domains set `DJANGO_ALLOWED_HOSTS` and
+`DJANGO_CSRF_TRUSTED_ORIGINS` as comma-separated hostnames and HTTPS origins.
+Local development continues to use SQLite without any cloud service.
+
