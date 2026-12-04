@@ -2,7 +2,7 @@
   "name": "bhu3d-frontend",
   "private": true,
   "scripts": {
-    "build": "esbuild registry.jsx --bundle --minify --legal-comments=inline --define:process.env.NODE_ENV=\\\"production\\\" --outfile=../cadastre/static/cadastre/registry-panel.js && esbuild AnimatedSelect.jsx --bundle --minify --legal-comments=inline --define:process.env.NODE_ENV=\\\"production\\\" --outfile=../cadastre/static/cadastre/animated-select.js --loader:.css=css && esbuild earth-glyphs.jsx --bundle --minify --legal-comments=inline --define:process.env.NODE_ENV=\\\"production\\\" --outfile=../cadastre/static/cadastre/earth-glyphs.js"
+    "build": "esbuild registry.jsx --bundle --minify --legal-comments=inline --define:process.env.NODE_ENV=\\\"production\\\" --outfile=../cadastre/static/cadastre/registry-panel.js && esbuild AnimatedSelect.jsx --bundle --minify --legal-comments=inline --define:process.env.NODE_ENV=\\\"production\\\" --outfile=../cadastre/static/cadastre/animated-select.js --loader:.css=css && esbuild earth-glyphs.jsx --bundle --minify --legal-comments=inline --define:process.env.NODE_ENV=\\\"production\\\" --outfile=../cadastre/static/cadastre/earth-glyphs.js && esbuild assistant-orb.jsx --bundle --minify --legal-comments=inline --define:process.env.NODE_ENV=\\\"production\\\" --outfile=../cadastre/static/cadastre/assistant-orb.js"
   },
   "dependencies": {
     "gsap": "^3.15.1",

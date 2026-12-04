@@ -4,6 +4,7 @@
 <head>
     <link rel="icon" href="data:,">
     <meta charset="UTF-8">
+    <meta name="csrf-token" content="{{ csrf_token }}">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Bhu-3D | 3D ULPIN & Vertical Property Mapping System{% endblock %}</title>
     <!-- Local Tailwind styles runtime -->
@@ -125,6 +126,10 @@
         </div>
     </footer>
 
+    <link rel="stylesheet" href="{% static 'cadastre/help-assistant.css' %}">
+    <script defer src="{% static 'cadastre/help-assistant.js' %}?v=ai-1"></script>
+    <link rel="stylesheet" href="{% static 'cadastre/assistant-orb.css' %}">
+    <script defer src="{% static 'cadastre/assistant-orb.js' %}?v=2"></script>
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>
