@@ -1,0 +1,62 @@
+/* Shared matte surfaces. Applied only to content panels, never map/3D/QR/PDF canvases. */
+:root {
+  --glass-surface: rgba(18, 20, 33, .62);
+  --glass-inset: rgba(12, 14, 26, .68);
+  --glass-raised: rgba(36, 38, 56, .72);
+  --glass-border: rgba(224, 228, 255, .13);
+  --glass-shadow: 0 8px 24px rgba(0, 0, 0, .16), inset 0 1px rgba(255, 255, 255, .04);
+  --glass-blur: blur(14px) saturate(115%);
+}
+:root[data-theme="light"] {
+  --glass-surface: rgba(249, 250, 255, .74);
+  --glass-inset: rgba(230, 235, 250, .78);
+  --glass-raised: rgba(250, 251, 255, .86);
+  --glass-border: rgba(53, 65, 111, .23);
+  --glass-shadow: 0 8px 24px rgba(32, 43, 83, .09), inset 0 1px rgba(255, 255, 255, .4);
+}
+:root[data-theme="light"] .app-footer .legal-links a { color: #304fa3; }
+.app-body main :is(.matte-glass, .record-panel, .registry-layout > form, .registry-layout > section, .dashboard-metrics > div, .dashboard-analytics > div, .legal-page) {
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+/* Compact inner cards inherit a matte tint without adding another expensive blur layer. */
+.app-body main .matte-glass :is(.bg-slate-900, .bg-slate-950, [class~="bg-slate-950/50"]):not(input,select,textarea) {
+  background-color: var(--glass-inset);
+}
+.app-body main :is(.matte-glass, .record-panel, .registry-layout) :is(input,select,textarea):not([type="checkbox"],[type="radio"],[type="range"],[type="hidden"]),
+.app-body main .animated-select__trigger {
+  background-color: var(--glass-inset);
+  color: var(--app-text);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+}
+.app-body main .animated-select__list { background: var(--glass-raised); border-color: var(--glass-border); }
+.app-body main .animated-select__list button { background: var(--glass-inset); color: var(--app-text); }
+.app-body main .animated-select__list button:is(:hover,.is-active) { background: var(--glass-raised); }
+.app-body main :is(.matte-glass, .record-panel, .registry-layout) :is(input,select,textarea):focus-visible,
+.app-body main .animated-select__trigger:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 2px;
+  border-color: var(--app-accent);
+}
+.app-body main :is(.matte-glass, .record-panel, .registry-layout) :is(button,a).record-secondary,
+.app-body main .matte-glass button:not([class*="bg-"]) {
+  border-color: var(--glass-border);
+}
+.app-body main .matte-glass :is(table,th,td) { border-color: var(--glass-border); }
+.app-body main .matte-glass :is(input[type="file"]){max-width:100%;}
+/* The 3D viewports, maps, QR and printable passport retain their own backgrounds. */
+.app-body main :is(#map,#canvas-container,#studio-root,#timeline-volume,#conflict-preview,#proposed-pane,#registered-pane,#draft-volume-preview,.passport-sheet,.certificate-sheet,.plan-surface,canvas,svg) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (max-width: 600px) {
+  .app-body main :is(.matte-glass,.record-panel,.registry-layout > form,.registry-layout > section){border-radius:14px;}
+}
+@media print {
+  .app-body main :is(.matte-glass,.record-panel,.registry-layout > form,.registry-layout > section){background:#fff!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:#111;}
+}
